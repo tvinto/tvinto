@@ -111,7 +111,8 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
 
         Intent intent = getIntent();
         String url = intent.getStringExtra(PlayerActivity.EXTRA_URL);
-        if (url == null || url.isEmpty()) {
+        // Brought back by Android after the app was killed under it (PlaybackCheckpoint.begun).
+        if (url == null || url.isEmpty() || !PlaybackCheckpoint.begun()) {
             finish();
             return;
         }

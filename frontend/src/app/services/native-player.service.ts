@@ -17,8 +17,7 @@ import { DesktopPlayerBridge, SwitchBridge, androidBridge, desktopBridge } from 
 import { tooBigToDecodeInSoftware } from '../utils/failure-messages.utils';
 import { AheadEpisode, EpisodesAhead, FilmPresentation, ShowSeasons } from '../utils/film-presentation.utils';
 import { currentLanguage, nativePlayerWords, t } from '../utils/i18n';
-import { PLAYING_KEY, ProgressEntry, readPlayingRecord, recoveredProgress } from '../utils/playback-checkpoint.utils';
-import { WatchProgressInput } from '@shared/types';
+import { PLAYING_KEY, ProgressEntry, readPlayingRecord, RecoveredViewing, recoveredViewings } from '../utils/playback-checkpoint.utils';
 import { rememberPlayedTitle } from '../utils/held-titles';
 import { reportFailure } from '../utils/failure-reports';
 import { streamContainer, streamFailure, streamKind } from '@shared/failureReports';
@@ -304,11 +303,13 @@ export class NativePlayerService {
    * A film or an episode whose player never closed -- the app or the device
    * went down mid-way -- as the history entry to save, once; null when there
    * is none. The player kept the position (PlaybackCheckpoint.java), the page
-   * what it belongs to (PLAYING_KEY).
+   * what it belongs to (PLAYING_KEY). Each with when the player reached it,
+   * the time the save is stamped with: a viewing since, on another device,
+   * is newer and stands.
    */
-  async takeUnfinished(): Promise<WatchProgressInput | null> {
+  async takeUnfinished(): Promise<RecoveredViewing[]> {
     if (!this.available || this.platform.platform === 'electron') {
-      return null;
+      return [];
     }
     const unfinished = await NativePlayer.takeUnfinished().catch(() => null);
     let stored: string | null = null;
@@ -316,9 +317,9 @@ export class NativePlayerService {
       stored = localStorage.getItem(PLAYING_KEY);
       localStorage.removeItem(PLAYING_KEY);
     } catch {
-      return null;
+      return [];
     }
-    return recoveredProgress(readPlayingRecord(stored), unfinished);
+    return recoveredViewings(readPlayingRecord(stored), unfinished);
   }
 
   /**

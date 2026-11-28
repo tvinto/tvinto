@@ -1,4 +1,4 @@
-import { PlayingRecord, readPlayingRecord, recoveredProgress } from './playback-checkpoint.utils';
+import { PlayingRecord, readPlayingRecord, recoveredProgress, recoveredViewings } from './playback-checkpoint.utils';
 
 describe('a viewing that never closed', () => {
   const record: PlayingRecord = {
@@ -27,6 +27,27 @@ describe('a viewing that never closed', () => {
     expect(recoveredProgress(record, { itemId: 'film', positionSeconds: 60, durationSeconds: 3000, at: 5_000 })).toBeNull();
     expect(recoveredProgress(record, { itemId: 'e1', positionSeconds: 60, durationSeconds: 3000, at: 500 })).toBeNull();
     expect(recoveredProgress(null, { itemId: 'e1', positionSeconds: 60, durationSeconds: 3000, at: 5_000 })).toBeNull();
+  });
+
+  it('saves the episodes the player went on from too, each dated when it left, before where it ended up', () => {
+    const viewings = recoveredViewings(record, {
+      itemId: 'e2',
+      positionSeconds: 30,
+      durationSeconds: 3000,
+      at: 9_000,
+      left: [{ itemId: 'e1', positionSeconds: 2950, durationSeconds: 3000, at: 8_000 }]
+    });
+
+    expect(viewings.map(one => [one.progress.itemId, one.progress.positionSeconds, one.at])).toEqual([
+      ['e1', 2950, new Date(8_000).toISOString()],
+      ['e2', 30, new Date(9_000).toISOString()]
+    ]);
+  });
+
+  it('saves an episode the player went on from when the next had not started yet', () => {
+    const viewings = recoveredViewings(record, { left: [{ itemId: 'e1', positionSeconds: 2950, durationSeconds: 3000, at: 8_000 }] });
+
+    expect(viewings.map(one => one.progress.itemId)).toEqual(['e1']);
   });
 
   it('reads back only a record it wrote', () => {

@@ -28,6 +28,14 @@ export interface UnfinishedPlayback {
   durationSeconds?: number;
   /** When it was last written, in milliseconds. */
   at?: number;
+  /** Episodes the player went on from by itself, each as it was when it did. */
+  left?: UnfinishedPlayback[];
+}
+
+/** A history entry to save, and when its position was reached (ISO). */
+export interface RecoveredViewing {
+  progress: WatchProgressInput;
+  at: string;
 }
 
 /**
@@ -51,6 +59,16 @@ export const recoveredProgress = (
   const entry = record.entries[itemId];
   return entry ? { ...entry, positionSeconds: position, durationSeconds: duration } : null;
 };
+
+/**
+ * Everything of a viewing that never closed that can still be saved: the
+ * episodes the player went on from, oldest first, then where it ended up.
+ */
+export const recoveredViewings = (record: PlayingRecord | null, unfinished: UnfinishedPlayback | null): RecoveredViewing[] =>
+  [...(unfinished?.left ?? []), unfinished].flatMap(one => {
+    const progress = recoveredProgress(record, one);
+    return progress ? [{ progress, at: new Date(one?.at ?? 0).toISOString() }] : [];
+  });
 
 /** The record as the page stored it, or null when there is none or it is not one. */
 export const readPlayingRecord = (stored: string | null): PlayingRecord | null => {

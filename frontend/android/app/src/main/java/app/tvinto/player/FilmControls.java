@@ -1911,6 +1911,7 @@ final class FilmControls {
         data.put("to", coming.itemId);
         player.stop();
         stoppedAt = android.os.SystemClock.uptimeMillis();
+        PlaybackCheckpoint.left(activity, data);
         NativePlayerPlugin.emit("episodeChanged", data);
 
         openNext(coming, episodes.rest(), 0L);
@@ -2708,6 +2709,7 @@ final class FilmControls {
         data.put("to", chosen.ahead.itemId);
         player.stop();
         stoppedAt = android.os.SystemClock.uptimeMillis();
+        PlaybackCheckpoint.left(activity, data);
         NativePlayerPlugin.emit("episodeChanged", data);
 
         openNext(chosen.ahead, rest, chosen.startAtMs);

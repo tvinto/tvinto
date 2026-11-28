@@ -8,6 +8,10 @@ import androidx.annotation.Nullable;
 
 import com.getcapacitor.JSObject;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 /**
  * Where a film or an episode had got to, kept while it plays.
  *
@@ -21,6 +25,9 @@ import com.getcapacitor.JSObject;
  * - once a minute it is sent to the web app, which saves it and syncs it as
  *   it would at the end. Sent and not waited on: the page behind the player is
  *   slowed to a crawl (CLAUDE.md), and nothing in playback may depend on it.
+ *   Often it does not run at all: on the TV emulator a page timer ran 0
+ *   times in 75 s behind the player, and no send was saved for six minutes
+ *   (28 November). What is written on the device is what counts.
  *
  * Only when the web app asked (`reportProgress`), which it does for films and
  * episodes and never for a live channel, whose position means nothing.
@@ -32,13 +39,29 @@ final class PlaybackCheckpoint {
 
     private static volatile boolean reporting = false;
     private static volatile long lastSentAt = 0L;
+    /** Whether the web app opened a player in this process. See `begun`. */
+    private static volatile boolean begun = false;
 
     private PlaybackCheckpoint() {}
 
     /** A new play: whether this one reports, and nothing sent for it yet. */
     static void begin(boolean report) {
         reporting = report;
+        begun = true;
         lastSentAt = SystemClock.elapsedRealtime();
+    }
+
+    /**
+     * Whether a player screen being created was opened by this process.
+     *
+     * Not when Android brings a player back after killing the app under it (a
+     * television in standby, 28 November): it would play from where the
+     * viewing began, report nowhere, and hand its result to a web app that is
+     * no longer waiting. Such a player closes at once, and the next launch
+     * saves where the viewing had got to (`take`).
+     */
+    static boolean begun() {
+        return begun;
     }
 
     /** The player is at this point of the item on screen. */
@@ -67,6 +90,27 @@ final class PlaybackCheckpoint {
         }
     }
 
+    /**
+     * An episode the player went on from by itself, as it told the web app
+     * (`episodeChanged`). Kept as well: the page behind the player may not run
+     * before the app is killed, and the episode watched to its credits would
+     * then never count as watched.
+     */
+    static void left(Context context, JSObject episode) {
+        if (!reporting) {
+            return;
+        }
+        SharedPreferences store = context.getSharedPreferences(STORE, Context.MODE_PRIVATE);
+        JSONArray left;
+        try {
+            left = new JSONArray(store.getString("left", "[]"));
+            left.put(new JSONObject(episode.toString()).put("at", System.currentTimeMillis()));
+        } catch (JSONException unreadable) {
+            return;
+        }
+        store.edit().putString("left", left.toString()).apply();
+    }
+
     /** The player closed and its result reached the web app: nothing is left to save. */
     static void finished(Context context) {
         reporting = false;
@@ -78,11 +122,17 @@ final class PlaybackCheckpoint {
     static JSObject take(Context context) {
         SharedPreferences store = context.getSharedPreferences(STORE, Context.MODE_PRIVATE);
         String itemId = store.getString("itemId", null);
-        if (itemId == null) {
+        String left = store.getString("left", null);
+        if (itemId == null && left == null) {
             return null;
         }
         JSObject held = new JSObject();
         held.put("itemId", itemId);
+        try {
+            held.put("left", new JSONArray(left == null ? "[]" : left));
+        } catch (JSONException unreadable) {
+            // The one in progress is still worth saving.
+        }
         held.put("positionSeconds", store.getLong("positionSeconds", 0L));
         held.put("durationSeconds", store.getLong("durationSeconds", 0L));
         held.put("at", store.getLong("at", 0L));

@@ -33,6 +33,8 @@ const PORT = Number(process.argv[process.argv.indexOf('--port') + 1]) || 8767;
 const SLOW_MS = process.argv.includes('--slow') ? Number(process.argv[process.argv.indexOf('--slow') + 1]) * 1000 : 0;
 /** --play <file>: a local video every stream address answers with, instead of 404. */
 const PLAY = process.argv.includes('--play') ? process.argv[process.argv.indexOf('--play') + 1] : null;
+/** What that file is, by its extension: VLC demuxes by the type it is told, and read an .mkv sent as MPEG-TS as nothing. */
+const PLAY_TYPE = { '.mkv': 'video/x-matroska', '.mp4': 'video/mp4' }[require('path').extname(PLAY ?? '').toLowerCase()] ?? 'video/mp2t';
 /**
  * --play-kbps <n>: that video sent no faster than this, as over a real line,
  * so a player's cache fills slowly and a request is still sending when the
@@ -674,14 +676,14 @@ const main = http
             return res.end();
           }
           res.writeHead(206, {
-            'Content-Type': 'video/mp2t',
+            'Content-Type': PLAY_TYPE,
             'Content-Length': end - start + 1,
             'Content-Range': `bytes ${start}-${end}/${size}`,
             'Accept-Ranges': 'bytes'
           });
           return sendFile(res, { start, end });
         }
-        res.writeHead(200, { 'Content-Type': 'video/mp2t', 'Content-Length': size, 'Accept-Ranges': 'bytes' });
+        res.writeHead(200, { 'Content-Type': PLAY_TYPE, 'Content-Length': size, 'Accept-Ranges': 'bytes' });
         return sendFile(res, {});
       }
       res.writeHead(404);

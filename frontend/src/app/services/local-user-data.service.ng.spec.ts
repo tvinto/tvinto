@@ -354,6 +354,26 @@ describe('LocalUserDataService', () => {
     });
   });
 
+  describe('a position saved at the next launch, dated when it was reached', () => {
+    const film = (positionSeconds: number) => ({ type: 'vod', itemId: '5', name: 'A film', positionSeconds, durationSeconds: 6000 }) as never;
+
+    it('is stamped with that time', () => {
+      const service = build();
+      service.saveProgress(film(1200), '2026-11-28T20:00:00.000Z');
+
+      expect(service.pending().progress[0].updatedAt).toBe('2026-11-28T20:00:00.000Z');
+    });
+
+    it('loses to a viewing since', () => {
+      const service = build();
+      service.saveProgress(film(3000));
+
+      const saved = service.saveProgress(film(1200), '2026-01-01T00:00:00.000Z');
+
+      expect(saved.positionSeconds).toBe(3000);
+    });
+  });
+
   describe('a report from a player closed before its stream loaded', () => {
     // The Last Bus E3: 28 min left, then Back on the opening panel sent where
     // it was asked to start, with the length not yet known.

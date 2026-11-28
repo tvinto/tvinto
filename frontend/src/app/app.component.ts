@@ -128,7 +128,7 @@ export class AppComponent {
     const xtream = inject(XtreamService);
     void inject(NativePlayerService)
       .takeUnfinished()
-      .then(entry => entry && xtream.saveProgress(entry).subscribe());
+      .then(viewings => viewings.forEach(held => xtream.saveProgress(held.progress, held.at).subscribe()));
 
     // Heard from the start, so work waiting for a quiet moment knows when the
     // remote was last used (utils/quiet.utils.ts).

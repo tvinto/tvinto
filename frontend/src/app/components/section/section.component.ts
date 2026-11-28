@@ -1570,6 +1570,14 @@ export class SectionComponent {
         this.play(this.asPlayingItem(stream, type), 0);
         return;
       }
+      // Play on a film's page resumes, from the history just read: this
+      // section's own progress has not loaded yet, and a film started from
+      // 0:00 every time (28 November).
+      if (type === 'vod' && entry) {
+        const film = this.asPlayingItem(stream, type);
+        this.play({ ...film, containerExtension: film.containerExtension ?? entry.containerExtension ?? undefined }, resumePosition(entry));
+        return;
+      }
       // From Search: the channel keys step through what that search found,
       // so the player opens in the live layout with somewhere to go (the
       // owner, 31 October) rather than with the favourites, or nothing.

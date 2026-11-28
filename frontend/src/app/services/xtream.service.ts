@@ -529,8 +529,11 @@ export class XtreamService {
    * lost position is not worth interrupting the viewer over. On a device it
    * cannot fail at all -- it is a write to local storage, and the queue carries
    * it onward whenever there is somewhere to carry it to.
+   *
+   * `at` dates a position reached earlier (a viewing saved at the next
+   * launch); without it the position is from now.
    */
-  saveProgress(entry: WatchProgressInput): Observable<WatchProgress | null> {
+  saveProgress(entry: WatchProgressInput, at?: string): Observable<WatchProgress | null> {
     // Watching is using the app, however long it goes without a key press.
     this.lock.noteActivity();
     // A report that says nothing must not replace one that does (saysNothing).
@@ -538,7 +541,7 @@ export class XtreamService {
       return of(null);
     }
     return this.personal<WatchProgress | null>(
-      () => this.local.saveProgress(entry),
+      () => this.local.saveProgress(entry, at),
       () =>
         this.http
           .post<{ success: boolean; data: WatchProgress }>(`${this.apiUrl}/streams/progress`, entry)

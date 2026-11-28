@@ -118,10 +118,12 @@ describe('NativePlayerService, saving progress along the way', () => {
     localStorage.setItem(PLAYING_KEY, JSON.stringify({ at: 1_000, entries: { f1: film } }));
     player.takeUnfinished.mockResolvedValue({ itemId: 'f1', positionSeconds: 1800, durationSeconds: 7200, at: 2_000 });
 
-    expect(await service.takeUnfinished()).toEqual({ ...film, positionSeconds: 1800, durationSeconds: 7200 });
+    expect(await service.takeUnfinished()).toEqual([
+      { progress: { ...film, positionSeconds: 1800, durationSeconds: 7200 }, at: new Date(2_000).toISOString() }
+    ]);
     expect(localStorage.getItem(PLAYING_KEY)).toBeNull();
 
     player.takeUnfinished.mockResolvedValue({});
-    expect(await service.takeUnfinished()).toBeNull();
+    expect(await service.takeUnfinished()).toEqual([]);
   });
 });

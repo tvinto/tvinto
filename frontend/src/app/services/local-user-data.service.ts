@@ -347,8 +347,16 @@ export class LocalUserDataService {
     return moved;
   }
 
-  saveProgress(entry: WatchProgressInput): WatchProgress {
-    const at = this.now();
+  /**
+   * `reachedAt` dates a position reached earlier, which loses to anything
+   * newer already held -- a viewing since on another device, or this one.
+   */
+  saveProgress(entry: WatchProgressInput, reachedAt?: string): WatchProgress {
+    const already = this.load().progress[progressKey(entry.type, String(entry.itemId))];
+    if (reachedAt && already && !this.isNewer(reachedAt, already.updatedAt)) {
+      return this.toWatchProgress(already);
+    }
+    const at = reachedAt ?? this.now();
     const change: ProgressChange = {
       type: entry.type,
       itemId: String(entry.itemId),
