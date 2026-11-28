@@ -37,10 +37,11 @@ import { StartupSettingsComponent } from '../startup-settings/startup-settings.c
 import { TvintoMarkComponent } from '../../ui/tvinto-mark.component';
 import { TmdbKeyComponent } from '../tmdb-key/tmdb-key.component';
 import { TmdbService } from '../../services/tmdb.service';
+import { OnboardingStep, numberedSteps, stepBeside } from '../../utils/onboarding-steps';
 import { FirstLoadService } from '../../services/first-load.service';
 import { FirstLoadStripComponent } from '../first-load-strip/first-load-strip.component';
 
-type Step = 'welcome' | 'provider' | 'guide' | 'tmdb' | 'startup' | 'done';
+type Step = OnboardingStep;
 
 /** How long checking a provider waits for its category list. */
 const CHECK_TIMEOUT_MS = 30_000;
@@ -55,7 +56,8 @@ const CHECK_TIMEOUT_MS = 30_000;
  *
  * The TMDB step asks for a key of the device's own (TmdbService): without an
  * account there is no sync service to hand one out, and Popular, New in your
- * shows and the film and show pages' details stay empty without one.
+ * shows and the film and show pages' details stay empty without one. With a
+ * key from anywhere -- an official build carries one -- there is no such step.
  */
 @Component({
   selector: 'app-onboarding',
@@ -99,10 +101,17 @@ export class OnboardingComponent {
 
   readonly step = signal<Step>(this.opened);
 
+  /** The TMDB step, once reached: kept in the steps so Back and the count stay put if a key is saved there. */
+  private readonly tmdbReached = signal(false);
+  /**
+   * Whether the TMDB step is there at all: only for a device with no key from
+   * anywhere -- the person's own, the account's sync service's, or the one an
+   * official build carries (TmdbService). With one, nothing is asked.
+   */
+  readonly asksForTmdbKey = computed(() => this.tmdbReached() || !this.tmdb.keySource());
+
   /** The numbered steps after Welcome, as this device has them. */
-  readonly numbered = computed<Step[]>(() =>
-    this.tv.isTelevision() ? ['provider', 'guide', 'tmdb', 'startup', 'done'] : ['provider', 'guide', 'tmdb', 'done']
-  );
+  readonly numbered = computed(() => numberedSteps({ television: this.tv.isTelevision(), asksForTmdbKey: this.asksForTmdbKey() }));
   readonly stepNumber = computed(() => this.numbered().indexOf(this.step()) + 1);
 
   /** Back goes to the step before, down to the one it opened on. */
@@ -175,6 +184,8 @@ export class OnboardingComponent {
   readonly opensOnLastChannel = computed(() => opensLastChannel(this.settings.get(SETTING_KEYS.openLastChannel)));
 
   constructor() {
+    // Whether a key is to be had from anywhere, before the steps are counted out.
+    void this.tmdb.client();
     if ((this.opened === 'welcome' || this.opened === 'provider') && !this.onboarding.shouldShow()) {
       void this.router.navigate(['/for-you'], { replaceUrl: true });
     } else if (this.step() === 'welcome' && this.reports.available) {
@@ -386,22 +397,15 @@ export class OnboardingComponent {
 
   /** The step after this one; Skip as well as Continue. */
   next(): void {
-    const order: Step[] = ['welcome', ...this.numbered()];
-    let at = order.indexOf(this.step()) + 1;
-    // Nothing to read a guide for without a provider.
-    if (order[at] === 'guide' && !this.providers.all().length) {
-      at++;
+    const step = stepBeside(this.numbered(), this.step(), 1, this.providers.all().length > 0);
+    if (step === 'tmdb') {
+      this.tmdbReached.set(true);
     }
-    this.step.set(order[Math.min(at, order.length - 1)]);
+    this.step.set(step);
   }
 
   back(): void {
-    const order: Step[] = ['welcome', ...this.numbered()];
-    let at = order.indexOf(this.step()) - 1;
-    if (order[at] === 'guide' && !this.providers.all().length) {
-      at--;
-    }
-    this.step.set(order[Math.max(at, 0)]);
+    this.step.set(stepBeside(this.numbered(), this.step(), -1, this.providers.all().length > 0));
   }
 
   /** The key in the field saved, as its own Save button does, and on to the next step once it is in. */

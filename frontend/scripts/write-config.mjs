@@ -15,6 +15,11 @@
 //                       (docs/error-reports.md). Without it this build sends
 //                       none, so a fork or a build of one's own reports nothing.
 //
+//   "tmdbKey": "<TMDB API key or read access token>"
+//                       Official builds only: the TMDB key used when the person
+//                       has none of their own and their sync service hands out
+//                       none (TmdbService). Without it, TMDB needs a key as before.
+//
 // See config.example.json. Without `updatesUrl` the app updates from the
 // project's releases on GitHub (feed.js, which the desktop build and the
 // publish scripts read as well).
@@ -36,6 +41,11 @@ const dsn = typeof local.errorReportsDsn === 'string' && local.errorReportsDsn.t
 if (dsn && !/^https?:\/\/[A-Za-z0-9]+@[^\s/'"\\]+\/\d+$/.test(dsn)) {
   throw new Error('config.local.json: errorReportsDsn is not a Sentry DSN');
 }
+const tmdbKey = typeof local.tmdbKey === 'string' && local.tmdbKey.trim() ? local.tmdbKey.trim() : null;
+// The same test as shared/tmdb/key.ts tmdbKeyKind, and it keeps quotes out of the script.
+if (tmdbKey && !/^([0-9a-f]{32}|eyJ[\w-]*\.[\w-]+\.[\w-]+)$/i.test(tmdbKey)) {
+  throw new Error('config.local.json: tmdbKey is not a TMDB key');
+}
 const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 
 if (apiUrl && !/^https?:\/\/[^\s'"\\]+$/.test(apiUrl)) {
@@ -55,10 +65,12 @@ const lines = [
   `window.__TVINTO_UPDATES_URL__ = '${updates}';`,
   '// Where error reports go: official builds only (docs/error-reports.md).',
   dsn ? `window.__TVINTO_ERROR_REPORTS__ = '${dsn}';` : '// None: this build sends no error reports.',
+  '// The TMDB key used when the person and their sync service have none: official builds only.',
+  tmdbKey ? `window.__TVINTO_TMDB_KEY__ = '${tmdbKey}';` : '// None: TMDB needs a key from the person or their sync service.',
   "// The web app's version, which error reports are grouped by.",
   `window.__TVINTO_VERSION__ = '${version}';`,
   ''
 ];
 writeFileSync(join(root, 'src', 'config.js'), lines.join('\n'));
 // Never the address itself: a log is no place for it.
-console.info(`config.js: ${apiUrl ? 'the sync service from config.local.json' : 'no sync service'}; updates from ${updates}; error reports ${dsn ? 'on' : 'off (no address)'}`);
+console.info(`config.js: ${apiUrl ? 'the sync service from config.local.json' : 'no sync service'}; updates from ${updates}; error reports ${dsn ? 'on' : 'off (no address)'}; TMDB key ${tmdbKey ? 'built in' : 'none built in'}`);

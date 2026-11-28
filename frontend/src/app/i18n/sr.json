@@ -1310,6 +1310,10 @@
     "ownKeyPlaceholder": "API ključ ili token za čitanje",
     "ownKeyInUse": "Koristi se ključ unet na ovom uređaju.",
     "ownKeyOnAccount": "Sačuvan na vašem nalogu: koristi ga svaki uređaj prijavljen na njega.",
+    "ownKeyOptional": "Sopstveni TMDB ključ (neobavezno)",
+    "keyServer": "Nije potreban: koristi se ključ vašeg servisa za sinhronizaciju. Dodajte svoj samo ako radije želite da koristite svoj, na primer ako taj prestane da radi.",
+    "keyBuiltIn": "Nije potreban: Tvinto ima ugrađen ključ. Dodajte svoj samo ako radije želite da koristite svoj, na primer ako ugrađeni prestane da radi.",
+    "useOwnKey": "Dodaj svoj",
     "ownKeySave": "Sačuvaj ključ",
     "ownKeyRemove": "Ukloni ključ",
     "ownKeyChecking": "Proveravam kod TMDB-a…",
@@ -1319,7 +1323,7 @@
     "fromTmdb": "Sa TMDB-a",
     "more": "Više",
     "read": "Opis",
-    "languageHelp": "Provajderi opise često šalju na drugom jeziku. Izaberite jezik i Tvinto će ih preuzeti sa TMDB-a na tom jeziku. Potreban je TMDB ključ: vaš sopstveni, ispod, ili ključ vašeg servisa za sinhronizaciju.",
+    "languageHelp": "Provajderi opise često šalju na drugom jeziku. Izaberite jezik i Tvinto će ih preuzeti sa TMDB-a na tom jeziku.",
     "needsKey": "Za ovo je potreban TMDB ključ, koji je besplatan. Dodajte svoj ispod. Ili se prijavite na servis za sinhronizaciju koji ga ima, pa ga dobijaju svi vaši uređaji bez kucanja."
   },
   "remind": {

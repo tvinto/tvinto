@@ -1276,6 +1276,10 @@
     "ownKeyPlaceholder": "API anahtarı veya okuma erişim belirteci",
     "ownKeyInUse": "Bu cihazda yazılan anahtar kullanılıyor.",
     "ownKeyOnAccount": "Hesabınızda saklanır: bu hesapla oturum açılan her cihaz onu kullanır.",
+    "ownKeyOptional": "Kendi TMDB anahtarınız (isteğe bağlı)",
+    "keyServer": "Gerekmez: senkronizasyon hizmetinizin anahtarı kullanılıyor. Kendinizinkini yalnızca onu kullanmayı tercih ederseniz ekleyin, örneğin o anahtar çalışmayı bırakırsa.",
+    "keyBuiltIn": "Gerekmez: Tvinto'da yerleşik bir anahtar var. Kendinizinkini yalnızca onu kullanmayı tercih ederseniz ekleyin, örneğin yerleşik anahtar çalışmayı bırakırsa.",
+    "useOwnKey": "Kendiminkini ekle",
     "ownKeySave": "Anahtarı kaydet",
     "ownKeyRemove": "Anahtarı kaldır",
     "ownKeyChecking": "TMDB ile kontrol ediliyor…",
@@ -1285,7 +1289,7 @@
     "fromTmdb": "TMDB'den",
     "more": "Daha fazla",
     "read": "Açıklama",
-    "languageHelp": "Sağlayıcılar açıklamaları çoğu zaman başka bir dilde gönderir. Bir dil seçin, Tvinto onları TMDB'den o dilde getirsin. Bir TMDB anahtarı gerekir: aşağıdaki kendi anahtarınız ya da eşitleme hizmetinizinki.",
+    "languageHelp": "Sağlayıcılar açıklamaları çoğu zaman başka bir dilde gönderir. Bir dil seçin, Tvinto onları TMDB'den o dilde getirsin.",
     "needsKey": "Bunun için ücretsiz bir TMDB anahtarı gerekir. Kendi anahtarınızı aşağıya ekleyin. Ya da anahtarı olan bir eşitleme hizmetinde oturum açın; tüm cihazlarınız hiçbir şey yazmadan onu alır."
   },
   "remind": {

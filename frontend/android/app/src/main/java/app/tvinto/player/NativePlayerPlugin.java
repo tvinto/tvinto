@@ -311,7 +311,12 @@ public class NativePlayerPlugin extends Plugin {
      */
     @ActivityCallback
     private void playerClosed(PluginCall call, ActivityResult result) {
-        if (call == null) {
+        // A call Capacitor rebuilt after the app was killed under the player
+        // answers nobody, and this process never saw the viewing: the
+        // checkpoint is all that is left of it, for the next launch to take.
+        // Clearing it here lost every viewing a television in standby was
+        // killed under (28 November).
+        if (call == null || PluginCall.CALLBACK_ID_DANGLING.equals(call.getCallbackId())) {
             return;
         }
 

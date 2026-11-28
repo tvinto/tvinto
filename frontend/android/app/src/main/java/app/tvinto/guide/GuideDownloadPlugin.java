@@ -13,7 +13,6 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.UUID;
 
 /**
@@ -92,12 +91,12 @@ public class GuideDownloadPlugin extends Plugin {
             HttpURLConnection connection = null;
 
             try {
-                connection = (HttpURLConnection) new URL(address).openConnection();
-                connection.setConnectTimeout(connectTimeout);
-                connection.setReadTimeout(idleTimeout);
-                connection.setInstanceFollowRedirects(true);
-                connection.setRequestProperty("Accept", "application/xml, text/xml, */*");
-                connection.setRequestProperty("Accept-Encoding", "gzip");
+                connection = app.tvinto.player.Redirects.open(address, open -> {
+                    open.setConnectTimeout(connectTimeout);
+                    open.setReadTimeout(idleTimeout);
+                    open.setRequestProperty("Accept", "application/xml, text/xml, */*");
+                    open.setRequestProperty("Accept-Encoding", "gzip");
+                });
 
                 int status = connection.getResponseCode();
                 if (status >= 400) {

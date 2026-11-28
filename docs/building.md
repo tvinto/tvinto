@@ -171,6 +171,7 @@ maintainer:
 | Secret | What |
 |---|---|
 | `TVINTO_ERROR_REPORTS_DSN` | Written into `frontend/config.local.json` as `errorReportsDsn`, so official builds report errors. The build fails without it. |
+| `TVINTO_TMDB_KEY` | Written in as `tmdbKey`: the TMDB key official builds use when the person and their sync service have none, so nobody has to register with TMDB. Anyone can pull it out of an APK; TMDB can revoke it, and its rate limits are per IP, not per key. The build fails without it: a fork that releases with this workflow adds a free key of its own from themoviedb.org/settings/api. A build made anywhere else carries none, and the app then asks for one or uses the sync service's. |
 | `TVINTO_KEYSTORE_BASE64` | The APK signing keystore, base64. |
 | `TVINTO_KEYSTORE_PASSWORD`, `TVINTO_KEY_ALIAS`, `TVINTO_KEY_PASSWORD` | Its password, the key's alias and the key's password. |
 

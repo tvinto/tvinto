@@ -27,7 +27,6 @@ import androidx.annotation.Nullable;
 
 import java.io.InputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
 
 /**
  * The pieces section 5b is drawn with: its colours, text, the panel with a
@@ -1093,10 +1092,10 @@ final class FilmUi {
     private static Bitmap fetch(String address, int width) {
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(address).openConnection();
-            connection.setConnectTimeout(5000);
-            connection.setReadTimeout(8000);
-            connection.setInstanceFollowRedirects(true);
+            connection = Redirects.open(address, open -> {
+                open.setConnectTimeout(5000);
+                open.setReadTimeout(8000);
+            });
             byte[] bytes;
             try (InputStream in = connection.getInputStream()) {
                 java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();

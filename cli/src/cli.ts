@@ -199,8 +199,9 @@ Asked of the app, which does it on a click (a password it makes shows there only
   tvinto server tmdb-key [folder]
                         The service's TMDB key (free, from
                         themoviedb.org/settings/api), checked with TMDB and set
-                        with wrangler. Every app signed in to it then gets
-                        posters, descriptions and Popular without a key of its own.
+                        with wrangler. Every app signed in to it then uses it
+                        before the key official builds carry; optional, and
+                        needed only by builds without one (forks, your own).
 
   tvinto mcp            An MCP server on stdin/stdout, for an AI agent, using
                         this sign-in. Reads and previews only; apply needs a code.
@@ -970,7 +971,7 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
         const current = await acting();
         if (args[0] === 'remove') {
           await current.service.forgetTmdbKey();
-          print(["The account's TMDB key is removed from every device of it. They use the service's, if it has one."], { tmdbKey: false });
+          print(["The account's TMDB key is removed from every device of it. They use the service's, if it has one, or else the one official builds carry."], { tmdbKey: false });
           return 0;
         }
         // A key is typed by a person, never passed as an argument where a shell keeps it.

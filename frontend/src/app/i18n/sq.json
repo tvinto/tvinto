@@ -1276,6 +1276,10 @@
     "ownKeyPlaceholder": "Çelës API ose token leximi",
     "ownKeyInUse": "Po përdoret çelësi i shkruar në këtë pajisje.",
     "ownKeyOnAccount": "Ruhet në llogarinë tuaj: e përdor çdo pajisje e lidhur me të.",
+    "ownKeyOptional": "Çelësi juaj TMDB (opsional)",
+    "keyServer": "Nuk nevojitet: po përdoret çelësi i shërbimit tuaj të sinkronizimit. Shtoni tuajin vetëm nëse preferoni ta përdorni, për shembull nëse ai ndalon së punuari.",
+    "keyBuiltIn": "Nuk nevojitet: Tvinto ka një çelës të integruar. Shtoni tuajin vetëm nëse preferoni ta përdorni, për shembull nëse i integruari ndalon së punuari.",
+    "useOwnKey": "Shto timin",
     "ownKeySave": "Ruaj çelësin",
     "ownKeyRemove": "Hiq çelësin",
     "ownKeyChecking": "Po kontrollohet te TMDB…",
@@ -1285,7 +1289,7 @@
     "fromTmdb": "Nga TMDB",
     "more": "Më shumë",
     "read": "Përshkrimi",
-    "languageHelp": "Ofruesit shpesh i dërgojnë përshkrimet në një gjuhë tjetër. Zgjidhni një gjuhë dhe Tvinto i merr nga TMDB në atë gjuhë. Duhet një çelës TMDB: i juaji, më poshtë, ose ai i shërbimit tuaj të sinkronizimit.",
+    "languageHelp": "Ofruesit shpesh i dërgojnë përshkrimet në një gjuhë tjetër. Zgjidhni një gjuhë dhe Tvinto i merr nga TMDB në atë gjuhë.",
     "needsKey": "Për këtë duhet një çelës TMDB, që është falas. Shtoni tuajin më poshtë. Ose hyni në një shërbim sinkronizimi që ka një të tillë, dhe e marrin të gjitha pajisjet tuaja pa shkruar asgjë."
   },
   "remind": {

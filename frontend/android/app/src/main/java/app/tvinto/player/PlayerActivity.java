@@ -170,7 +170,8 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
 
         Intent intent = getIntent();
         String url = intent.getStringExtra(EXTRA_URL);
-        if (url == null || url.isEmpty()) {
+        // Brought back by Android after the app was killed under it (PlaybackCheckpoint.begun).
+        if (url == null || url.isEmpty() || !PlaybackCheckpoint.begun()) {
             finish();
             return;
         }
@@ -237,7 +238,9 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
         androidx.media3.datasource.DefaultHttpDataSource.Factory http =
             new androidx.media3.datasource.DefaultHttpDataSource.Factory()
                 .setConnectTimeoutMs(15_000)
-                .setReadTimeoutMs(20_000);
+                .setReadTimeoutMs(20_000)
+                // A provider's 302 from http to https or back (Sentry TVINTO-5).
+                .setAllowCrossProtocolRedirects(true);
 
         // The preview above the guide, when it is playing this channel: taken
         // over rather than opened again (ChannelPreviewPlugin.takeOver).

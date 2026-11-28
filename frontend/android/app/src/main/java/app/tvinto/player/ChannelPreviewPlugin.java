@@ -289,7 +289,9 @@ public class ChannelPreviewPlugin extends Plugin {
         androidx.media3.datasource.DefaultHttpDataSource.Factory http =
             new androidx.media3.datasource.DefaultHttpDataSource.Factory()
                 .setConnectTimeoutMs(15_000)
-                .setReadTimeoutMs(20_000);
+                .setReadTimeoutMs(20_000)
+                // A provider's 302 from http to https or back (Sentry TVINTO-5).
+                .setAllowCrossProtocolRedirects(true);
         ExoPlayer made = new ExoPlayer.Builder(
             getContext(),
             new androidx.media3.exoplayer.DefaultRenderersFactory(getContext()).setEnableDecoderFallback(true)

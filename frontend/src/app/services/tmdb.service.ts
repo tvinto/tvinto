@@ -3,7 +3,7 @@ import { reportingFetch } from '../utils/failure-reports';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { TmdbClient, TmdbFetch, tmdbClient } from '@shared/tmdb/client';
-import { normaliseTmdbKey } from '@shared/tmdb/key';
+import { TmdbKeySource, chooseTmdbKey, normaliseTmdbKey } from '@shared/tmdb/key';
 import { ACCOUNT_TMDB_KEY_PATH, openTmdbKey, sealCheckedTmdbKey } from '@shared/tmdb/accountKey';
 import { seal } from '@shared/auth/secretBox';
 import { API_URL } from './api-url';
@@ -39,6 +39,9 @@ const forgetDeviceKey = (): void => {
   }
 };
 
+/** The key this build carries, if it is an official one; validated by chooseTmdbKey. */
+const builtInKey = (): unknown => (typeof window === 'undefined' ? undefined : (window as { __TVINTO_TMDB_KEY__?: unknown }).__TVINTO_TMDB_KEY__);
+
 /**
  * Which TMDB key this device uses, for descriptions and
  * "Popular now".
@@ -47,7 +50,10 @@ const forgetDeviceKey = (): void => {
  * one: signed in, it is kept on the account, sealed like the provider login
  * (shared/tmdb/accountKey.ts), so every device of the account uses it; used
  * without an account, on this device. Otherwise the sync service's, which it
- * hands to signed-in apps. Either way the device calls TMDB itself.
+ * hands to signed-in apps. Last, the key an official build carries
+ * (window.__TVINTO_TMDB_KEY__, scripts/write-config.mjs), so nobody has to
+ * register with TMDB; a build without one has none. Either way the device
+ * calls TMDB itself.
  *
  * Per account: a family member or profile has its own, as with the
  * OpenSubtitles login, and uses the service's when it has none.
@@ -70,6 +76,11 @@ export class TmdbService {
 
   /** The person's own key in use here -- the account's, or this device's without one -- or ''. */
   readonly ownKey = signal(readOwnKey());
+
+  /** Whose key is in use -- own, the sync service's, the build's -- or null for none, or not asked yet (client()). */
+  readonly keySource = computed<TmdbKeySource | null>(() => (this.ownKey() ? 'own' : this.otherSource()));
+  /** Which key client() found without an own key; the build's from the start, so nothing asks for one meanwhile. */
+  private readonly otherSource = signal<TmdbKeySource | null>(chooseTmdbKey(null, null, builtInKey())?.source ?? null);
 
   private serviceKey: Promise<string | null> | null = null;
   private accountKey: Promise<void> | null = null;
@@ -106,10 +117,15 @@ export class TmdbService {
     if (this.onAccount()) {
       await this.readAccountKey();
     }
-    const key = this.ownKey() || (await this.keyFromService());
-    if (!key) {
+    const own = this.ownKey();
+    const chosen = chooseTmdbKey(own, own ? null : await this.keyFromService(), builtInKey());
+    if (!own) {
+      this.otherSource.set(chosen?.source ?? null);
+    }
+    if (!chosen) {
       return null;
     }
+    const key = chosen.key;
     if (this.built?.key !== key) {
       this.built = { key, client: tmdbClient((url, init) => this.fetchImpl(url, init), key) };
     }
@@ -150,6 +166,8 @@ export class TmdbService {
       forgetDeviceKey();
     }
     this.ownKey.set('');
+    // Which key takes over, for Settings to say.
+    void this.client();
   }
 
   /** Signed in to an account, rather than used without one: where a key is kept. */

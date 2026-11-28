@@ -1276,6 +1276,10 @@
     "ownKeyPlaceholder": "Chiave API o token di accesso in lettura",
     "ownKeyInUse": "Si usa la chiave inserita su questo dispositivo.",
     "ownKeyOnAccount": "Salvata sul tuo account: la usa ogni dispositivo connesso con esso.",
+    "ownKeyOptional": "La tua chiave TMDB (facoltativa)",
+    "keyServer": "Non serve: viene usata la chiave del tuo servizio di sincronizzazione. Aggiungi la tua solo se preferisci usarla, per esempio se quella smette di funzionare.",
+    "keyBuiltIn": "Non serve: Tvinto ha una chiave integrata. Aggiungi la tua solo se preferisci usarla, per esempio se quella integrata smette di funzionare.",
+    "useOwnKey": "Aggiungi la mia",
     "ownKeySave": "Salva chiave",
     "ownKeyRemove": "Rimuovi chiave",
     "ownKeyChecking": "Verifica con TMDB…",
@@ -1285,7 +1289,7 @@
     "fromTmdb": "Da TMDB",
     "more": "Altro",
     "read": "Descrizione",
-    "languageHelp": "I fornitori mandano spesso le descrizioni in un'altra lingua. Scegline una e Tvinto le prende da TMDB in quella lingua. Serve una chiave TMDB: la tua, qui sotto, o quella del tuo servizio di sincronizzazione.",
+    "languageHelp": "I fornitori mandano spesso le descrizioni in un'altra lingua. Scegline una e Tvinto le prende da TMDB in quella lingua.",
     "needsKey": "Per questo serve una chiave TMDB, che è gratuita. Aggiungi la tua qui sotto. Oppure accedi a un servizio di sincronizzazione che ne ha una, e tutti i tuoi dispositivi la ricevono senza scrivere nulla."
   },
   "remind": {

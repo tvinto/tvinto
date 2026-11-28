@@ -294,10 +294,13 @@
               <span class="w-28 shrink-0 text-sm text-muted-foreground">{{ 'onboarding.doneGuide' | t }}</span>
               <span class="text-sm font-semibold">{{ guideCount() ? ('onboarding.guides' | t: { count: guideCount() }) : '–' }}</span>
             </div>
-            <div class="flex items-center gap-3 border-b border-border py-3">
-              <span class="w-28 shrink-0 text-sm text-muted-foreground">TMDB</span>
-              <span class="text-sm font-semibold">{{ tmdb.ownKey() ? ('onboarding.tmdbAdded' | t) : '–' }}</span>
-            </div>
+            <!-- Only where the TMDB step was asked: with a key from anywhere, TMDB is not the person's concern. -->
+            @if (asksForTmdbKey()) {
+              <div class="flex items-center gap-3 border-b border-border py-3">
+                <span class="w-28 shrink-0 text-sm text-muted-foreground">TMDB</span>
+                <span class="text-sm font-semibold">{{ tmdb.ownKey() ? ('onboarding.tmdbAdded' | t) : '–' }}</span>
+              </div>
+            }
             @if (tv.isTelevision()) {
               <div class="flex items-center gap-3 border-b border-border py-3">
                 <span class="w-28 shrink-0 text-sm text-muted-foreground">{{ 'startup.title' | t }}</span>
