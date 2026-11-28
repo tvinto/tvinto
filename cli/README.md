@@ -87,7 +87,8 @@ tvinto family role anna kid
 
 `tvinto tmdb-key` keeps your own TMDB key on the account, sealed, so every
 device signed in to it uses it (`tvinto tmdb-key remove` takes it away). It
-asks for the key at a terminal and is not a change you apply.
+asks for the key at a terminal and is not a change you apply. It is optional:
+the app from this project's releases carries a TMDB key of its own.
 
 `tvinto --help` lists everything. Add `--json` to any command for output a
 script can read, and `--for <name>` to work on a family member's settings.
@@ -139,5 +140,5 @@ Its tests run in the backend's Jest (`cd backend && npx jest`).
 
 `tvinto server init` sets up a sync service on your own Cloudflare account.
 See [server/README.md](https://github.com/tvinto/tvinto/blob/main/server/README.md). `tvinto server tmdb-key`, in the
-same folder, gives it a TMDB key, so every app signed in to it gets posters,
-descriptions and Popular without typing a key of its own.
+same folder, gives it a TMDB key, which apps signed in to it use before the
+one official builds carry; only builds without one (a fork, your own) need it.

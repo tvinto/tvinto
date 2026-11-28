@@ -1258,10 +1258,10 @@
     "ownKeyPlaceholder": "API key or read access token",
     "ownKeyInUse": "Using the key typed on this device.",
     "ownKeyOnAccount": "Kept on your account: every device signed in to it uses it.",
-    "keyInUse": "TMDB key",
-    "keyServer": "Using your sync service's key.",
-    "keyBuiltIn": "Using the key built into Tvinto.",
-    "useOwnKey": "Use my own key",
+    "ownKeyOptional": "Your own TMDB key (optional)",
+    "keyServer": "Not needed: your sync service's key is in use. Add your own only if you would rather use yours, for example if that one stops working.",
+    "keyBuiltIn": "Not needed: Tvinto has a key built in. Add your own only if you would rather use yours, for example if the built-in one stops working.",
+    "useOwnKey": "Add my own",
     "ownKeySave": "Save key",
     "ownKeyRemove": "Remove key",
     "ownKeyChecking": "Checking with TMDB…",
@@ -1271,7 +1271,7 @@
     "fromTmdb": "From TMDB",
     "more": "More",
     "read": "Description",
-    "languageHelp": "Providers often send descriptions in another language. Choose one and Tvinto gets them from TMDB in that language. Needs a TMDB key: your own, below, or your sync service's.",
+    "languageHelp": "Providers often send descriptions in another language. Choose one and Tvinto gets them from TMDB in that language.",
     "needsKey": "This needs a TMDB key, which is free. Add your own below. Or sign in to a sync service that has one, and all your devices get it without typing anything."
   },
   "remind": {
@@ -1422,10 +1422,7 @@
     "tmdbWithout": "Without one, Popular and the film and show pages stay mostly empty. You can add it later on Account, under Descriptions.",
     "tmdbSkip": "Skip for now",
     "tmdbSaveContinue": "Save and continue",
-    "tmdbAdded": "Key added",
-    "tmdbReady": "Tvinto already has a key, so there is nothing to add here. You can use your own instead.",
-    "tmdbServer": "Sync service's key",
-    "tmdbBuiltIn": "Built-in key"
+    "tmdbAdded": "Key added"
   },
   "startup": {
     "title": "Starting up",

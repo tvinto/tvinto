@@ -1276,10 +1276,10 @@
     "ownKeyPlaceholder": "Chave de API ou token de leitura",
     "ownKeyInUse": "Usando a chave digitada neste aparelho.",
     "ownKeyOnAccount": "Guardada na sua conta: todo aparelho conectado a ela a usa.",
-    "keyInUse": "Chave do TMDB",
-    "keyServer": "A usar a chave do seu serviço de sincronização.",
-    "keyBuiltIn": "A usar a chave incluída no Tvinto.",
-    "useOwnKey": "Usar a minha chave",
+    "ownKeyOptional": "A sua própria chave do TMDB (opcional)",
+    "keyServer": "Não é precisa: está a ser usada a chave do seu serviço de sincronização. Adicione a sua só se preferir usá-la, por exemplo se essa deixar de funcionar.",
+    "keyBuiltIn": "Não é precisa: o Tvinto tem uma chave incluída. Adicione a sua só se preferir usá-la, por exemplo se a incluída deixar de funcionar.",
+    "useOwnKey": "Adicionar a minha",
     "ownKeySave": "Salvar chave",
     "ownKeyRemove": "Remover chave",
     "ownKeyChecking": "Verificando no TMDB…",
@@ -1289,7 +1289,7 @@
     "fromTmdb": "Do TMDB",
     "more": "Mais",
     "read": "Descrição",
-    "languageHelp": "Os provedores costumam mandar as descrições em outro idioma. Escolha um e o Tvinto busca no TMDB nesse idioma. Precisa de uma chave do TMDB: a sua, abaixo, ou a do seu serviço de sincronização.",
+    "languageHelp": "Os provedores costumam mandar as descrições em outro idioma. Escolha um e o Tvinto busca no TMDB nesse idioma.",
     "needsKey": "Isto precisa de uma chave do TMDB, que é grátis. Adicione a sua abaixo. Ou entre em um serviço de sincronização que tenha uma, e todos os seus aparelhos a recebem sem digitar nada."
   },
   "remind": {
@@ -1449,10 +1449,7 @@
     "tmdbWithout": "Sem ela, Populares e as páginas de filmes e séries ficam quase vazias. Você pode adicioná-la depois em Conta, em Descrições.",
     "tmdbSkip": "Pular por enquanto",
     "tmdbSaveContinue": "Guardar e continuar",
-    "tmdbAdded": "Chave adicionada",
-    "tmdbReady": "O Tvinto já tem uma chave, por isso não há nada a adicionar. Pode usar a sua, se preferir.",
-    "tmdbServer": "Chave do serviço de sincronização",
-    "tmdbBuiltIn": "Chave incluída"
+    "tmdbAdded": "Chave adicionada"
   },
   "startup": {
     "title": "Inicialização",

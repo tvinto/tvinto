@@ -28,8 +28,8 @@ export const TMDB_LOGO =
  * the key on a phone.
  *
  * With a key from elsewhere -- the sync service's, or the one an official
- * build carries -- it says which, and asks for nothing unless "Use my own
- * key" is chosen. Never the key itself.
+ * build carries -- it asks for nothing: one's own key is a quiet, optional
+ * row after TMDB's notice, saying whose key is in use but never the key.
  */
 @Component({
   selector: 'app-tmdb-key',
@@ -37,13 +37,19 @@ export const TMDB_LOGO =
   imports: [TPipe, HlmButton, HlmInput, HlmLabel, SettingRowComponent, PhoneFormOfferComponent],
   host: { class: 'contents' },
   template: `
+    @if (tucked()) {
+      <!-- A key from elsewhere is in use: TMDB's notice, and one's own key as a quiet option after it. -->
+      <div class="setting-block flex items-center gap-3" data-tmdb-attribution>
+        <img [src]="logo" alt="TMDB" class="h-4 w-auto shrink-0" />
+        <p class="text-xs text-muted-foreground">{{ 'describe.attribution' | t }}</p>
+      </div>
+      <app-setting-row [label]="'describe.ownKeyOptional' | t" [sub]="(keys.keySource() === 'server' ? 'describe.keyServer' : 'describe.keyBuiltIn') | t" kind="static" data-tmdb-key-in-use>
+        <button rowEnd hlmBtn variant="quiet" size="sm" type="button" (click)="useOwnKey()" data-tmdb-use-own>{{ 'describe.useOwnKey' | t }}</button>
+      </app-setting-row>
+    } @else {
     @if (keys.ownKey()) {
       <app-setting-row [label]="'describe.ownKey' | t" [sub]="(keys.onAccount() ? 'describe.ownKeyOnAccount' : 'describe.ownKeyInUse') | t" kind="static" data-tmdb-own-key>
         <button rowEnd hlmBtn variant="quiet" size="sm" type="button" (click)="removeKey()">{{ 'describe.ownKeyRemove' | t }}</button>
-      </app-setting-row>
-    } @else if ((keys.keySource() === 'server' || keys.keySource() === 'built-in') && !wantOwn()) {
-      <app-setting-row [label]="'describe.keyInUse' | t" [sub]="(keys.keySource() === 'server' ? 'describe.keyServer' : 'describe.keyBuiltIn') | t" kind="static" data-tmdb-key-in-use>
-        <button rowEnd hlmBtn variant="quiet" size="sm" type="button" (click)="useOwnKey()" data-tmdb-use-own>{{ 'describe.useOwnKey' | t }}</button>
       </app-setting-row>
     } @else {
       <div class="setting-block flex flex-col gap-4" data-tmdb-own-key>
@@ -113,6 +119,7 @@ export const TMDB_LOGO =
       <img [src]="logo" alt="TMDB" class="h-4 w-auto shrink-0" />
       <p class="text-xs text-muted-foreground">{{ 'describe.attribution' | t }}</p>
     </div>
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -129,6 +136,9 @@ export class TmdbKeyComponent {
 
   /** The field for a key of one's own, though another is in use. */
   readonly wantOwn = signal(false);
+
+  /** Another key in use and none of one's own asked for: nothing to set up, one's own only offered. */
+  readonly tucked = computed(() => !this.keys.ownKey() && (this.keys.keySource() === 'server' || this.keys.keySource() === 'built-in') && !this.wantOwn());
 
   readonly logo = TMDB_LOGO;
   readonly address = TMDB_KEY_ADDRESS;

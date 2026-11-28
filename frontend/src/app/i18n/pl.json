@@ -1344,10 +1344,10 @@
     "ownKeyPlaceholder": "Klucz API lub token odczytu",
     "ownKeyInUse": "Używany jest klucz wpisany na tym urządzeniu.",
     "ownKeyOnAccount": "Zapisany na Twoim koncie: używa go każde urządzenie zalogowane na to konto.",
-    "keyInUse": "Klucz TMDB",
-    "keyServer": "Używany jest klucz Twojej usługi synchronizacji.",
-    "keyBuiltIn": "Używany jest klucz wbudowany w Tvinto.",
-    "useOwnKey": "Użyj własnego klucza",
+    "ownKeyOptional": "Własny klucz TMDB (opcjonalnie)",
+    "keyServer": "Niepotrzebny: używany jest klucz Twojej usługi synchronizacji. Dodaj własny tylko wtedy, gdy wolisz używać swojego, na przykład gdy tamten przestanie działać.",
+    "keyBuiltIn": "Niepotrzebny: Tvinto ma wbudowany klucz. Dodaj własny tylko wtedy, gdy wolisz używać swojego, na przykład gdy wbudowany przestanie działać.",
+    "useOwnKey": "Dodaj własny",
     "ownKeySave": "Zapisz klucz",
     "ownKeyRemove": "Usuń klucz",
     "ownKeyChecking": "Sprawdzam w TMDB…",
@@ -1357,7 +1357,7 @@
     "fromTmdb": "Z TMDB",
     "more": "Więcej",
     "read": "Opis",
-    "languageHelp": "Dostawcy często wysyłają opisy w innym języku. Wybierz język, a Tvinto pobierze je z TMDB w tym języku. Potrzebny jest klucz TMDB: Twój własny, poniżej, albo klucz Twojej usługi synchronizacji.",
+    "languageHelp": "Dostawcy często wysyłają opisy w innym języku. Wybierz język, a Tvinto pobierze je z TMDB w tym języku.",
     "needsKey": "Do tego potrzebny jest klucz TMDB, który jest darmowy. Dodaj swój poniżej. Albo zaloguj się do usługi synchronizacji, która go ma, a dostaną go wszystkie Twoje urządzenia bez wpisywania."
   },
   "remind": {
@@ -1523,10 +1523,7 @@
     "tmdbWithout": "Bez niego Popularne oraz strony filmów i seriali są prawie puste. Możesz go dodać później w Koncie, w sekcji Opisy.",
     "tmdbSkip": "Na razie pomiń",
     "tmdbSaveContinue": "Zapisz i kontynuuj",
-    "tmdbAdded": "Klucz dodany",
-    "tmdbReady": "Tvinto ma już klucz, więc nie trzeba nic dodawać. Możesz zamiast tego użyć własnego.",
-    "tmdbServer": "Klucz usługi synchronizacji",
-    "tmdbBuiltIn": "Wbudowany klucz"
+    "tmdbAdded": "Klucz dodany"
   },
   "startup": {
     "title": "Uruchamianie",

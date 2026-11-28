@@ -1276,10 +1276,10 @@
     "ownKeyPlaceholder": "API-sleutel of leestoken",
     "ownKeyInUse": "De op dit apparaat getypte sleutel wordt gebruikt.",
     "ownKeyOnAccount": "Bewaard in je account: elk apparaat dat ermee is aangemeld gebruikt hem.",
-    "keyInUse": "TMDB-sleutel",
-    "keyServer": "De sleutel van je synchronisatiedienst wordt gebruikt.",
-    "keyBuiltIn": "De sleutel die in Tvinto is ingebouwd wordt gebruikt.",
-    "useOwnKey": "Mijn eigen sleutel gebruiken",
+    "ownKeyOptional": "Je eigen TMDB-sleutel (optioneel)",
+    "keyServer": "Niet nodig: de sleutel van je synchronisatiedienst wordt gebruikt. Voeg je eigen alleen toe als je die liever gebruikt, bijvoorbeeld als die niet meer werkt.",
+    "keyBuiltIn": "Niet nodig: Tvinto heeft een ingebouwde sleutel. Voeg je eigen alleen toe als je die liever gebruikt, bijvoorbeeld als de ingebouwde niet meer werkt.",
+    "useOwnKey": "Eigen sleutel toevoegen",
     "ownKeySave": "Sleutel opslaan",
     "ownKeyRemove": "Sleutel verwijderen",
     "ownKeyChecking": "Bezig met controleren bij TMDB…",
@@ -1289,7 +1289,7 @@
     "fromTmdb": "Van TMDB",
     "more": "Meer",
     "read": "Beschrijving",
-    "languageHelp": "Aanbieders sturen beschrijvingen vaak in een andere taal. Kies een taal en Tvinto haalt ze in die taal van TMDB. Daarvoor is een TMDB-sleutel nodig: je eigen, hieronder, of die van je synchronisatiedienst.",
+    "languageHelp": "Aanbieders sturen beschrijvingen vaak in een andere taal. Kies een taal en Tvinto haalt ze in die taal van TMDB.",
     "needsKey": "Hiervoor is een TMDB-sleutel nodig, en die is gratis. Voeg hieronder je eigen toe. Of meld je aan bij een synchronisatiedienst die er een heeft, dan krijgen al je apparaten hem zonder dat je iets typt."
   },
   "remind": {
@@ -1449,10 +1449,7 @@
     "tmdbWithout": "Zonder blijven Populair en de film- en seriepagina's grotendeels leeg. Je kunt hem later toevoegen bij Account, onder Beschrijvingen.",
     "tmdbSkip": "Nu overslaan",
     "tmdbSaveContinue": "Opslaan en doorgaan",
-    "tmdbAdded": "Sleutel toegevoegd",
-    "tmdbReady": "Tvinto heeft al een sleutel, dus hier hoeft niets bij. Je kunt ook je eigen sleutel gebruiken.",
-    "tmdbServer": "Sleutel van de synchronisatiedienst",
-    "tmdbBuiltIn": "Ingebouwde sleutel"
+    "tmdbAdded": "Sleutel toegevoegd"
   },
   "startup": {
     "title": "Opstarten",

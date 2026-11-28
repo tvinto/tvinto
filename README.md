@@ -75,13 +75,15 @@ Tvinto costs nothing. Most of it works as soon as you add your provider.
 | --- | --- |
 | **Straight away**, no account, no keys | Live TV, the guide and catch-up, guides from your provider or any XMLTV address, films and series with your provider's posters and descriptions, every copy of a film grouped together, the player, favourites, history, search, hiding, locking and arranging, several providers, and the TV extras |
 | **With a sync service** (your own, free on Cloudflare) | Sync between your devices, family and friends, invites, subtitles saved for every device, and the command line working on your account |
-| **With a free TMDB key** | Descriptions in your language, genres, Popular this week, More like this, scores, trailers, locking films and shows by age rating, and grouping copies that are listed under a translated title |
+| **From TMDB** (official builds carry a key; a build of your own needs a free one) | Descriptions in your language, genres, Popular this week, More like this, scores, trailers, locking films and shows by age rating, and grouping copies that are listed under a translated title |
 | **With a free OpenSubtitles key** | Adding subtitles to films and episodes |
 
-**Who adds the keys.** Whoever runs the sync service adds the TMDB key and
-the OpenSubtitles API key once, and everyone on that service gets them (see
-[server/README.md](server/README.md)). Without an account, you can enter your
-own TMDB key in the app instead. For subtitles, each person also links their
+**Who adds the keys.** The app from this project's releases carries a TMDB
+key, so nobody has to register with TMDB. A build of your own has none:
+whoever runs the sync service can add one for everyone on it, or anyone can
+enter their own in the app. Whoever runs the sync service adds the
+OpenSubtitles API key once, and everyone on that service gets it (see
+[server/README.md](server/README.md)). For subtitles, each person also links their
 own free OpenSubtitles account, which allows 20 downloads a day. The keys are
 free from [themoviedb.org](https://www.themoviedb.org/settings/api) and
 [opensubtitles.com](https://www.opensubtitles.com/consumers).

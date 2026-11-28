@@ -79,8 +79,8 @@ export class TmdbService {
 
   /** Whose key is in use -- own, the sync service's, the build's -- or null for none, or not asked yet (client()). */
   readonly keySource = computed<TmdbKeySource | null>(() => (this.ownKey() ? 'own' : this.otherSource()));
-  /** Which key client() found without an own key. */
-  private readonly otherSource = signal<TmdbKeySource | null>(null);
+  /** Which key client() found without an own key; the build's from the start, so nothing asks for one meanwhile. */
+  private readonly otherSource = signal<TmdbKeySource | null>(chooseTmdbKey(null, null, builtInKey())?.source ?? null);
 
   private serviceKey: Promise<string | null> | null = null;
   private accountKey: Promise<void> | null = null;

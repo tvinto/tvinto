@@ -1310,10 +1310,10 @@
     "ownKeyPlaceholder": "API ključ ili token za čitanje",
     "ownKeyInUse": "Koristi se ključ upisan na ovom uređaju.",
     "ownKeyOnAccount": "Sačuvan na vašem računu: koristi ga svaki uređaj prijavljen na njega.",
-    "keyInUse": "TMDB ključ",
-    "keyServer": "Koristi se ključ vašeg servisa za sinhronizaciju.",
-    "keyBuiltIn": "Koristi se ključ ugrađen u Tvinto.",
-    "useOwnKey": "Koristi moj ključ",
+    "ownKeyOptional": "Vlastiti TMDB ključ (neobavezno)",
+    "keyServer": "Nije potreban: koristi se ključ vašeg servisa za sinhronizaciju. Dodajte svoj samo ako radije želite koristiti svoj, na primjer ako taj prestane raditi.",
+    "keyBuiltIn": "Nije potreban: Tvinto ima ugrađen ključ. Dodajte svoj samo ako radije želite koristiti svoj, na primjer ako ugrađeni prestane raditi.",
+    "useOwnKey": "Dodaj svoj",
     "ownKeySave": "Spremi ključ",
     "ownKeyRemove": "Ukloni ključ",
     "ownKeyChecking": "Provjeravam kod TMDB-a…",
@@ -1323,7 +1323,7 @@
     "fromTmdb": "S TMDB-a",
     "more": "Više",
     "read": "Opis",
-    "languageHelp": "Pružaoci opise često šalju na drugom jeziku. Izaberite jezik i Tvinto će ih preuzeti s TMDB-a na tom jeziku. Treba TMDB ključ: vaš vlastiti, ispod, ili ključ vašeg servisa za sinhronizaciju.",
+    "languageHelp": "Pružaoci opise često šalju na drugom jeziku. Izaberite jezik i Tvinto će ih preuzeti s TMDB-a na tom jeziku.",
     "needsKey": "Za ovo treba TMDB ključ, koji je besplatan. Dodajte svoj ispod. Ili se prijavite na servis za sinhronizaciju koji ga ima, pa ga dobijaju svi vaši uređaji bez kucanja."
   },
   "remind": {
@@ -1486,10 +1486,7 @@
     "tmdbWithout": "Bez njega su Popularno i stranice filmova i serija uglavnom prazne. Možete ga dodati i kasnije, na Računu, pod Opisi.",
     "tmdbSkip": "Preskoči zasad",
     "tmdbSaveContinue": "Sačuvaj i nastavi",
-    "tmdbAdded": "Ključ dodan",
-    "tmdbReady": "Tvinto već ima ključ, pa ovdje nema šta dodati. Možete koristiti i svoj.",
-    "tmdbServer": "Ključ servisa za sinhronizaciju",
-    "tmdbBuiltIn": "Ugrađeni ključ"
+    "tmdbAdded": "Ključ dodan"
   },
   "startup": {
     "title": "Pokretanje",

@@ -1276,10 +1276,10 @@
     "ownKeyPlaceholder": "API-Schlüssel oder Lese-Zugriffstoken",
     "ownKeyInUse": "Der auf diesem Gerät eingegebene Schlüssel wird verwendet.",
     "ownKeyOnAccount": "Auf deinem Konto gespeichert: Jedes damit angemeldete Gerät verwendet ihn.",
-    "keyInUse": "TMDB-Schlüssel",
-    "keyServer": "Der Schlüssel deines Sync-Dienstes wird verwendet.",
-    "keyBuiltIn": "Der in Tvinto eingebaute Schlüssel wird verwendet.",
-    "useOwnKey": "Eigenen Schlüssel verwenden",
+    "ownKeyOptional": "Eigener TMDB-Schlüssel (optional)",
+    "keyServer": "Nicht nötig: Der Schlüssel deines Sync-Dienstes wird verwendet. Füg deinen eigenen nur hinzu, wenn du lieber deinen verwendest, etwa falls dieser nicht mehr funktioniert.",
+    "keyBuiltIn": "Nicht nötig: Tvinto hat einen Schlüssel eingebaut. Füg deinen eigenen nur hinzu, wenn du lieber deinen verwendest, etwa falls der eingebaute nicht mehr funktioniert.",
+    "useOwnKey": "Eigenen hinzufügen",
     "ownKeySave": "Schlüssel speichern",
     "ownKeyRemove": "Schlüssel entfernen",
     "ownKeyChecking": "Wird bei TMDB geprüft…",
@@ -1289,7 +1289,7 @@
     "fromTmdb": "Von TMDB",
     "more": "Mehr",
     "read": "Beschreibung",
-    "languageHelp": "Anbieter schicken Beschreibungen oft in einer anderen Sprache. Wähl eine Sprache, und Tvinto holt sie in dieser Sprache von TMDB. Dafür braucht es einen TMDB-Schlüssel: deinen eigenen, unten, oder den deines Sync-Dienstes.",
+    "languageHelp": "Anbieter schicken Beschreibungen oft in einer anderen Sprache. Wähl eine Sprache, und Tvinto holt sie in dieser Sprache von TMDB.",
     "needsKey": "Dafür braucht es einen TMDB-Schlüssel, und der ist kostenlos. Füg unten deinen eigenen hinzu. Oder melde dich bei einem Sync-Dienst an, der einen hat. Dann bekommen ihn alle deine Geräte, ohne dass du etwas eintippst."
   },
   "remind": {
@@ -1449,10 +1449,7 @@
     "tmdbWithout": "Ohne ihn bleiben Beliebt und die Film- und Serienseiten größtenteils leer. Du kannst ihn auch später unter Konto, Beschreibungen hinzufügen.",
     "tmdbSkip": "Vorerst überspringen",
     "tmdbSaveContinue": "Speichern und weiter",
-    "tmdbAdded": "Schlüssel hinzugefügt",
-    "tmdbReady": "Tvinto hat bereits einen Schlüssel, hier ist nichts hinzuzufügen. Du kannst stattdessen deinen eigenen verwenden.",
-    "tmdbServer": "Schlüssel des Sync-Dienstes",
-    "tmdbBuiltIn": "Eingebauter Schlüssel"
+    "tmdbAdded": "Schlüssel hinzugefügt"
   },
   "startup": {
     "title": "Start",

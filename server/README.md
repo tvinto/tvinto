@@ -66,6 +66,10 @@ Secrets, and add them as secrets named `TMDB_API_KEY` and
 them. Without them the app tells you those features aren't set up, and
 everything else still works.
 
+The app from this project's releases already carries a TMDB key, so
+`TMDB_API_KEY` matters only to builds without one (a fork, your own build).
+When set, the apps on your service use it before their built-in one.
+
 With the tvinto command line tool, `tvinto server tmdb-key` in the folder
 `tvinto server init` made asks for the TMDB key without showing it, checks it
 with TMDB, and sets it for you.
