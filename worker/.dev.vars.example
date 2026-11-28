@@ -7,8 +7,9 @@
 # exist.
 ACCOUNT_SALT_SECRET=
 
-# Optional: descriptions and pictures from TMDB, and subtitles from
-# OpenSubtitles. Free keys from those sites. Without them the app says
-# those are not set up, and everything else works.
+# Optional: subtitles from OpenSubtitles, and a TMDB key for apps built
+# without one (official builds carry their own). Free keys from those
+# sites. Without them the app says those are not set up, and everything
+# else works.
 TMDB_API_KEY=
 OPENSUBTITLES_API_KEY=

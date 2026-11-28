@@ -53,26 +53,26 @@ once you confirm it. See the [command line guide](https://github.com/tvinto/tvin
 
 ## Optional: descriptions and subtitles
 
+OpenSubtitles lets people add subtitles to films and episodes. It needs a
+free API key from [opensubtitles.com](https://www.opensubtitles.com/consumers):
+in the Cloudflare dashboard, open your Worker, then Settings, then Variables
+and Secrets, and add it as a secret named `OPENSUBTITLES_API_KEY`. You add it
+once, and everyone on your service gets it. Without it the app says subtitles
+aren't set up, and everything else still works.
+
 TMDB gives films and shows their descriptions in your language, genres,
 Popular this week, More like this, scores, trailers and the age rating lock.
-OpenSubtitles lets people add subtitles to films and episodes.
+**The app from this project's releases carries a TMDB key, so your server
+needs none.** A secret named `TMDB_API_KEY` (a free key from
+[themoviedb.org](https://www.themoviedb.org/settings/api)) is for apps built
+without one, a fork or your own build: they then get TMDB from your server.
+When it is set, apps with a built-in key use your server's instead, which
+changes nothing anyone sees. Older app versions, from before the key was built
+in, still need it.
 
-Each needs its own free key: from
-[themoviedb.org](https://www.themoviedb.org/settings/api) and
-[opensubtitles.com](https://www.opensubtitles.com/consumers). In the
-Cloudflare dashboard, open your Worker, then Settings, then Variables and
-Secrets, and add them as secrets named `TMDB_API_KEY` and
-`OPENSUBTITLES_API_KEY`. You add them once, and everyone on your service gets
-them. Without them the app tells you those features aren't set up, and
-everything else still works.
-
-The app from this project's releases already carries a TMDB key, so
-`TMDB_API_KEY` matters only to builds without one (a fork, your own build).
-When set, the apps on your service use it before their built-in one.
-
-With the tvinto command line tool, `tvinto server tmdb-key` in the folder
-`tvinto server init` made asks for the TMDB key without showing it, checks it
-with TMDB, and sets it for you.
+If you do want one, `tvinto server tmdb-key` in the folder `tvinto server
+init` made asks for the TMDB key without showing it, checks it with TMDB, and
+sets it for you.
 
 For subtitles, each person also links their own free OpenSubtitles account in
 the app (Account, then Subtitles). A free account allows 20 downloads a day,
