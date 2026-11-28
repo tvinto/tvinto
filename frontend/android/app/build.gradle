@@ -22,8 +22,8 @@ android {
          * is what makes a freshly installed APK win over a bundle downloaded
          * before it.
          */
-        versionCode 43
-        versionName "1.0.145"
+        versionCode 44
+        versionName "1.0.146"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         /*
