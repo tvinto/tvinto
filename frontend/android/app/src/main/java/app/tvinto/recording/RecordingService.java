@@ -24,7 +24,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -228,10 +227,11 @@ public class RecordingService extends Service {
             try (OutputStream out = new FileOutputStream(video, true)) {
                 while (!stopped && System.currentTimeMillis() < endsAt && url != null) {
                     try {
-                        HttpURLConnection open = (HttpURLConnection) new URL(url).openConnection();
-                        connection = open;
-                        open.setConnectTimeout(CONNECT_TIMEOUT_MS);
-                        open.setReadTimeout(READ_TIMEOUT_MS);
+                        HttpURLConnection open = app.tvinto.player.Redirects.open(url, hop -> {
+                            connection = hop;
+                            hop.setConnectTimeout(CONNECT_TIMEOUT_MS);
+                            hop.setReadTimeout(READ_TIMEOUT_MS);
+                        });
                         int status = open.getResponseCode();
                         if (status != 200) {
                             // A refusal is said by its status only, never with the address.

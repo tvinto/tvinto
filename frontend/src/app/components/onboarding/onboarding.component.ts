@@ -40,6 +40,8 @@ import { TmdbService } from '../../services/tmdb.service';
 import { FirstLoadService } from '../../services/first-load.service';
 import { FirstLoadStripComponent } from '../first-load-strip/first-load-strip.component';
 
+const TMDB_SUMMARY = { own: 'onboarding.tmdbAdded', server: 'onboarding.tmdbServer', 'built-in': 'onboarding.tmdbBuiltIn' } as const;
+
 type Step = 'welcome' | 'provider' | 'guide' | 'tmdb' | 'startup' | 'done';
 
 /** How long checking a provider waits for its category list. */
@@ -55,7 +57,9 @@ const CHECK_TIMEOUT_MS = 30_000;
  *
  * The TMDB step asks for a key of the device's own (TmdbService): without an
  * account there is no sync service to hand one out, and Popular, New in your
- * shows and the film and show pages' details stay empty without one.
+ * shows and the film and show pages' details stay empty without one. A key
+ * already in use -- the sync service's, or the one an official build carries
+ * -- leaves nothing to ask for; the step says so and offers one's own.
  */
 @Component({
   selector: 'app-onboarding',
@@ -111,6 +115,11 @@ export class OnboardingComponent {
   /** The TMDB step's key field, and whether a key waits in it unsaved. */
   readonly tmdbKey = viewChild(TmdbKeyComponent);
   readonly keyTyped = computed(() => !!this.tmdbKey()?.draft().trim());
+  /** The last step's TMDB line: whose key is in use. */
+  readonly tmdbSummary = computed(() => {
+    const source = this.tmdb.keySource();
+    return source ? TMDB_SUMMARY[source] : null;
+  });
 
   /** On the last screen, the libraries or the guide still coming in: it waits, and opens the app once they are in. */
   readonly waiting = computed(() => this.step() === 'done' && this.firstLoad.started() && !this.firstLoad.allIn());

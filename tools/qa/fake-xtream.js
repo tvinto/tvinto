@@ -11,7 +11,7 @@
  * seasons and one of none), and answers every stream address with 404:
  * nothing can play.
  *
- *   node tools/qa/fake-xtream.js [--port 8767] [--play <local .ts file>] [--art <image address>] [--demo] [--slow <seconds>] [--pad <films>] [--pad-guide <programmes>] [--library-kbps <n>]
+ *   node tools/qa/fake-xtream.js [--port 8767] [--play <local .ts file>] [--art <image address>] [--demo] [--slow <seconds>] [--pad <films>] [--pad-guide <programmes>] [--library-kbps <n>] [--redirect http|https [--tls <folder>]]
  *
  * --demo answers with demo-catalogue.js instead: a believable, invented
  * line-up with drawn posters and logos, for screenshots people will see.
@@ -544,12 +544,29 @@ const pacedJson = (res, body) => {
   }, 100);
 };
 
-http
+/**
+ * --redirect <http|https>: every stream address answers 302 to the same
+ * address under /hop/, over that scheme and on the same port, the way a
+ * provider hands streams to another server (Sentry TVINTO-5, 28 November).
+ * https needs --tls <folder> holding key.pem and cert.pem; any self-signed pair
+ * does, and a player that checks certificates then fails on the certificate
+ * rather than on the 302. The port then speaks both, told apart by the first byte.
+ */
+const REDIRECT = process.argv.includes('--redirect') ? process.argv[process.argv.indexOf('--redirect') + 1] : null;
+const TLS = process.argv.includes('--tls') ? process.argv[process.argv.indexOf('--tls') + 1] : null;
+
+const main = http
   .createServer((req, res) => {
-    const url = new URL(req.url, `http://${req.headers.host}`);
+    // Where a --redirect sent it: served as the address it came from.
+    const url = new URL(req.url.replace(/^\/hop\//, '/'), `http://${req.headers.host}`);
     const q = url.searchParams;
     // Stream requests (a playlist or a piece) say how many were open at once.
     const stream = /^\/(hls|live|movie|series)\//.test(url.pathname);
+    if (REDIRECT && !req.url.startsWith('/hop/') && stream) {
+      console.log(new Date().toISOString().slice(11, 23), url.pathname, `302 to ${REDIRECT}`);
+      res.writeHead(302, { Location: `${REDIRECT}://${req.headers.host}/hop${url.pathname}${url.search}` });
+      return res.end();
+    }
     if (stream) {
       logRequest(req, res, url.pathname);
       openRequests++;
@@ -704,5 +721,27 @@ http
   })
   .on('connection', socket => {
     socket.acceptedAt = performance.now();
-  })
-  .listen(PORT, () => console.log(`fake Xtream on ${PORT}: user and password "${USER}"`));
+  });
+
+const listening = () => console.log(`fake Xtream on ${PORT}: user and password "${USER}"`);
+if (TLS) {
+  // One port, both schemes: a TLS client's first byte is a handshake (22).
+  const fs = require('fs');
+  const path = require('path');
+  const secure = require('https').createServer({ key: fs.readFileSync(path.join(TLS, 'key.pem')), cert: fs.readFileSync(path.join(TLS, 'cert.pem')) }, main.listeners('request')[0]);
+  // Whether a player followed the redirect, and whether it then refused the certificate.
+  secure.on('secureConnection', () => console.log(new Date().toISOString().slice(11, 23), 'TLS connection'));
+  secure.on('tlsClientError', error => console.log(new Date().toISOString().slice(11, 23), 'TLS refused by the client:', error.code ?? error.message));
+  require('net')
+    .createServer(socket => {
+      socket.once('data', first => {
+        socket.pause();
+        socket.unshift(first);
+        (first[0] === 22 ? secure : main).emit('connection', socket);
+        process.nextTick(() => socket.resume());
+      });
+    })
+    .listen(PORT, listening);
+} else {
+  main.listen(PORT, listening);
+}

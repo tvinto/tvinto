@@ -45,3 +45,26 @@ export function tmdbKeyKind(key: string): TmdbKeyKind | null {
   }
   return null;
 }
+
+/** Whose key is in use: the person's own, their sync service's, or the one this build carries. */
+export type TmdbKeySource = 'own' | 'server' | 'built-in';
+
+/**
+ * Which key to use, in that order: the person's own (on the device or the
+ * account), then the account's sync service's, then the build's own -- an
+ * official build carries one (scripts/write-config.mjs), so nobody has to
+ * register with TMDB. Null when there is none, or only something that is no key.
+ */
+export function chooseTmdbKey(
+  own: string | null | undefined,
+  server: string | null | undefined,
+  builtIn: unknown
+): { key: string; source: TmdbKeySource } | null {
+  if (own) {
+    return { key: own, source: 'own' };
+  }
+  if (server) {
+    return { key: server, source: 'server' };
+  }
+  return typeof builtIn === 'string' && tmdbKeyKind(builtIn) ? { key: builtIn, source: 'built-in' } : null;
+}

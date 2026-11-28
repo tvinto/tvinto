@@ -1276,6 +1276,10 @@
     "ownKeyPlaceholder": "API anahtarı veya okuma erişim belirteci",
     "ownKeyInUse": "Bu cihazda yazılan anahtar kullanılıyor.",
     "ownKeyOnAccount": "Hesabınızda saklanır: bu hesapla oturum açılan her cihaz onu kullanır.",
+    "keyInUse": "TMDB anahtarı",
+    "keyServer": "Senkronizasyon hizmetinizin anahtarı kullanılıyor.",
+    "keyBuiltIn": "Tvinto'ya yerleşik anahtar kullanılıyor.",
+    "useOwnKey": "Kendi anahtarımı kullan",
     "ownKeySave": "Anahtarı kaydet",
     "ownKeyRemove": "Anahtarı kaldır",
     "ownKeyChecking": "TMDB ile kontrol ediliyor…",
@@ -1445,7 +1449,10 @@
     "tmdbWithout": "Anahtar olmadan Popüler ile film ve dizi sayfaları büyük ölçüde boş kalır. Daha sonra Hesap'ta, Açıklamalar altında ekleyebilirsiniz.",
     "tmdbSkip": "Şimdilik atla",
     "tmdbSaveContinue": "Kaydet ve devam et",
-    "tmdbAdded": "Anahtar eklendi"
+    "tmdbAdded": "Anahtar eklendi",
+    "tmdbReady": "Tvinto'nun zaten bir anahtarı var, burada eklenecek bir şey yok. İsterseniz kendi anahtarınızı kullanabilirsiniz.",
+    "tmdbServer": "Senkronizasyon hizmetinin anahtarı",
+    "tmdbBuiltIn": "Yerleşik anahtar"
   },
   "startup": {
     "title": "Başlangıç",

@@ -1310,6 +1310,10 @@
     "ownKeyPlaceholder": "API ključ ili token za čitanje",
     "ownKeyInUse": "Koristi se ključ unet na ovom uređaju.",
     "ownKeyOnAccount": "Sačuvan na vašem nalogu: koristi ga svaki uređaj prijavljen na njega.",
+    "keyInUse": "TMDB ključ",
+    "keyServer": "Koristi se ključ vašeg servisa za sinhronizaciju.",
+    "keyBuiltIn": "Koristi se ključ ugrađen u Tvinto.",
+    "useOwnKey": "Koristi moj ključ",
     "ownKeySave": "Sačuvaj ključ",
     "ownKeyRemove": "Ukloni ključ",
     "ownKeyChecking": "Proveravam kod TMDB-a…",
@@ -1482,7 +1486,10 @@
     "tmdbWithout": "Bez njega su Popularno i stranice filmova i serija uglavnom prazne. Možete ga dodati i kasnije, na Nalogu, pod Opisi.",
     "tmdbSkip": "Preskoči za sada",
     "tmdbSaveContinue": "Sačuvaj i nastavi",
-    "tmdbAdded": "Ključ dodat"
+    "tmdbAdded": "Ključ dodat",
+    "tmdbReady": "Tvinto već ima ključ, pa ovde nema šta da se doda. Možete koristiti i svoj.",
+    "tmdbServer": "Ključ servisa za sinhronizaciju",
+    "tmdbBuiltIn": "Ugrađeni ključ"
   },
   "startup": {
     "title": "Pokretanje",

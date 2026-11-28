@@ -1344,6 +1344,10 @@
     "ownKeyPlaceholder": "Ključ API ali žeton za branje",
     "ownKeyInUse": "Uporablja se ključ, vpisan na tej napravi.",
     "ownKeyOnAccount": "Shranjen v vašem računu: uporablja ga vsaka naprava, ki je vanj prijavljena.",
+    "keyInUse": "Ključ TMDB",
+    "keyServer": "Uporablja se ključ vaše storitve za sinhronizacijo.",
+    "keyBuiltIn": "Uporablja se ključ, vgrajen v Tvinto.",
+    "useOwnKey": "Uporabi svoj ključ",
     "ownKeySave": "Shrani ključ",
     "ownKeyRemove": "Odstrani ključ",
     "ownKeyChecking": "Preverjam pri TMDB…",
@@ -1519,7 +1523,10 @@
     "tmdbWithout": "Brez njega so Priljubljeno ter strani filmov in serij večinoma prazne. Dodate ga lahko tudi pozneje, v Računu, pod Opisi.",
     "tmdbSkip": "Za zdaj preskoči",
     "tmdbSaveContinue": "Shrani in nadaljuj",
-    "tmdbAdded": "Ključ dodan"
+    "tmdbAdded": "Ključ dodan",
+    "tmdbReady": "Tvinto že ima ključ, zato tukaj ni treba ničesar dodati. Lahko uporabite tudi svojega.",
+    "tmdbServer": "Ključ storitve za sinhronizacijo",
+    "tmdbBuiltIn": "Vgrajeni ključ"
   },
   "startup": {
     "title": "Zagon",

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal } from '@angular/core';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
@@ -26,6 +26,10 @@ export const TMDB_LOGO =
  * (PhoneFormOfferComponent), whose page links to TMDB's API page; elsewhere
  * the address is a link, with a QR code beside it on a computer for getting
  * the key on a phone.
+ *
+ * With a key from elsewhere -- the sync service's, or the one an official
+ * build carries -- it says which, and asks for nothing unless "Use my own
+ * key" is chosen. Never the key itself.
  */
 @Component({
   selector: 'app-tmdb-key',
@@ -36,6 +40,10 @@ export const TMDB_LOGO =
     @if (keys.ownKey()) {
       <app-setting-row [label]="'describe.ownKey' | t" [sub]="(keys.onAccount() ? 'describe.ownKeyOnAccount' : 'describe.ownKeyInUse') | t" kind="static" data-tmdb-own-key>
         <button rowEnd hlmBtn variant="quiet" size="sm" type="button" (click)="removeKey()">{{ 'describe.ownKeyRemove' | t }}</button>
+      </app-setting-row>
+    } @else if ((keys.keySource() === 'server' || keys.keySource() === 'built-in') && !wantOwn()) {
+      <app-setting-row [label]="'describe.keyInUse' | t" [sub]="(keys.keySource() === 'server' ? 'describe.keyServer' : 'describe.keyBuiltIn') | t" kind="static" data-tmdb-key-in-use>
+        <button rowEnd hlmBtn variant="quiet" size="sm" type="button" (click)="useOwnKey()" data-tmdb-use-own>{{ 'describe.useOwnKey' | t }}</button>
       </app-setting-row>
     } @else {
       <div class="setting-block flex flex-col gap-4" data-tmdb-own-key>
@@ -112,6 +120,15 @@ export class TmdbKeyComponent {
   readonly keys = inject(TmdbService);
   readonly tv = inject(TvNavigationService);
   private readonly toasts = inject(ToastService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  constructor() {
+    // Which key is in use, so a key from elsewhere is not asked for again.
+    void this.keys.client();
+  }
+
+  /** The field for a key of one's own, though another is in use. */
+  readonly wantOwn = signal(false);
 
   readonly logo = TMDB_LOGO;
   readonly address = TMDB_KEY_ADDRESS;
@@ -131,6 +148,14 @@ export class TmdbKeyComponent {
     const typed = normaliseTmdbKey(this.draft());
     return typed.length >= 8 && tmdbKeyKind(typed) === null;
   });
+
+  /** Opens the field, and moves focus there: the button pressed went with it. */
+  useOwnKey(): void {
+    this.wantOwn.set(true);
+    requestAnimationFrame(() => {
+      this.host.nativeElement.parentElement?.querySelector<HTMLElement>('[data-tmdb-key-input]')?.focus();
+    });
+  }
 
   /** What came from a phone: into the field, saved with Save on the TV like anything typed. */
   fromPhone(fields: Record<string, string>): void {

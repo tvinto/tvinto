@@ -14,7 +14,6 @@ import java.net.HttpURLConnection;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.UUID;
@@ -577,11 +576,11 @@ final class LivePause {
             if (stopped) {
                 throw new IOException("stopped");
             }
-            HttpURLConnection open = (HttpURLConnection) new URL(to).openConnection();
-            connection = open;
-            open.setConnectTimeout(CONNECT_TIMEOUT_MS);
-            open.setReadTimeout(READ_TIMEOUT_MS);
-            return open;
+            return Redirects.open(to, open -> {
+                connection = open;
+                open.setConnectTimeout(CONNECT_TIMEOUT_MS);
+                open.setReadTimeout(READ_TIMEOUT_MS);
+            });
         }
 
         /**

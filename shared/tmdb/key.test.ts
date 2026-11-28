@@ -1,4 +1,4 @@
-import { TMDB_KEY_EXAMPLES, normaliseTmdbKey, tmdbKeyKind } from './key';
+import { TMDB_KEY_EXAMPLES, chooseTmdbKey, normaliseTmdbKey, tmdbKeyKind } from './key';
 
 /** A made-up token of the real shape: three base64url parts, about 200 characters. */
 const TOKEN = `eyJhbGciOiJIUzI1NiJ9.${'eyJhdWQiOiJmYWtlIn0'.repeat(8)}.${'c2lnbmF0dXJl'.repeat(4)}`;
@@ -33,5 +33,26 @@ describe('normaliseTmdbKey', () => {
 
   it('leaves a key alone', () => {
     expect(normaliseTmdbKey(TOKEN)).toBe(TOKEN);
+  });
+});
+
+describe('chooseTmdbKey', () => {
+  const builtIn = TMDB_KEY_EXAMPLES.apiKey;
+
+  it("uses the person's own key first", () => {
+    expect(chooseTmdbKey('own', 'server', builtIn)).toEqual({ key: 'own', source: 'own' });
+  });
+
+  it("uses the sync service's when there is no own key", () => {
+    expect(chooseTmdbKey('', 'server', builtIn)).toEqual({ key: 'server', source: 'server' });
+  });
+
+  it("uses the build's own last", () => {
+    expect(chooseTmdbKey('', null, builtIn)).toEqual({ key: builtIn, source: 'built-in' });
+  });
+
+  it('has none in a build without one, or with something that is no key', () => {
+    expect(chooseTmdbKey(null, null, undefined)).toBeNull();
+    expect(chooseTmdbKey(null, null, 'not a key')).toBeNull();
   });
 });

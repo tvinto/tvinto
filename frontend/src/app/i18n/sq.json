@@ -1276,6 +1276,10 @@
     "ownKeyPlaceholder": "Çelës API ose token leximi",
     "ownKeyInUse": "Po përdoret çelësi i shkruar në këtë pajisje.",
     "ownKeyOnAccount": "Ruhet në llogarinë tuaj: e përdor çdo pajisje e lidhur me të.",
+    "keyInUse": "Çelësi TMDB",
+    "keyServer": "Po përdoret çelësi i shërbimit tuaj të sinkronizimit.",
+    "keyBuiltIn": "Po përdoret çelësi i integruar në Tvinto.",
+    "useOwnKey": "Përdor çelësin tim",
     "ownKeySave": "Ruaj çelësin",
     "ownKeyRemove": "Hiq çelësin",
     "ownKeyChecking": "Po kontrollohet te TMDB…",
@@ -1445,7 +1449,10 @@
     "tmdbWithout": "Pa të, Popullore dhe faqet e filmave e serialeve mbeten pothuajse bosh. Mund ta shtoni më vonë te Llogaria, nën Përshkrimet.",
     "tmdbSkip": "Kapërce tani për tani",
     "tmdbSaveContinue": "Ruaj dhe vazhdo",
-    "tmdbAdded": "Çelësi u shtua"
+    "tmdbAdded": "Çelësi u shtua",
+    "tmdbReady": "Tvinto ka tashmë një çelës, kështu që s'ka asgjë për të shtuar. Mund të përdorni edhe tuajin.",
+    "tmdbServer": "Çelësi i shërbimit të sinkronizimit",
+    "tmdbBuiltIn": "Çelës i integruar"
   },
   "startup": {
     "title": "Nisja",

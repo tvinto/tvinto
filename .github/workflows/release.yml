@@ -127,9 +127,11 @@ jobs:
         working-directory: frontend
         env:
           DSN: ${{ secrets.TVINTO_ERROR_REPORTS_DSN }}
+          TMDB_KEY: ${{ secrets.TVINTO_TMDB_KEY }}
         run: |
           [ -n "$DSN" ] || { echo "::error::Secret TVINTO_ERROR_REPORTS_DSN is not set."; exit 1; }
-          node -e "require('fs').writeFileSync('config.local.json', JSON.stringify({ errorReportsDsn: process.env.DSN }))"
+          [ -n "$TMDB_KEY" ] || { echo "::error::Secret TVINTO_TMDB_KEY is not set."; exit 1; }
+          node -e "require('fs').writeFileSync('config.local.json', JSON.stringify({ errorReportsDsn: process.env.DSN, tmdbKey: process.env.TMDB_KEY }))"
       - run: npm run build
         working-directory: frontend
       - name: Publish
@@ -173,9 +175,11 @@ jobs:
         working-directory: frontend
         env:
           DSN: ${{ secrets.TVINTO_ERROR_REPORTS_DSN }}
+          TMDB_KEY: ${{ secrets.TVINTO_TMDB_KEY }}
         run: |
           [ -n "$DSN" ] || { echo "::error::Secret TVINTO_ERROR_REPORTS_DSN is not set."; exit 1; }
-          node -e "require('fs').writeFileSync('config.local.json', JSON.stringify({ errorReportsDsn: process.env.DSN }))"
+          [ -n "$TMDB_KEY" ] || { echo "::error::Secret TVINTO_TMDB_KEY is not set."; exit 1; }
+          node -e "require('fs').writeFileSync('config.local.json', JSON.stringify({ errorReportsDsn: process.env.DSN, tmdbKey: process.env.TMDB_KEY }))"
       - run: npm run build
         working-directory: frontend
       # copy, never sync: sync puts back the SQLite plugin the desktop cannot load.
@@ -223,9 +227,11 @@ jobs:
         working-directory: frontend
         env:
           DSN: ${{ secrets.TVINTO_ERROR_REPORTS_DSN }}
+          TMDB_KEY: ${{ secrets.TVINTO_TMDB_KEY }}
         run: |
           [ -n "$DSN" ] || { echo "::error::Secret TVINTO_ERROR_REPORTS_DSN is not set."; exit 1; }
-          node -e "require('fs').writeFileSync('config.local.json', JSON.stringify({ errorReportsDsn: process.env.DSN }))"
+          [ -n "$TMDB_KEY" ] || { echo "::error::Secret TVINTO_TMDB_KEY is not set."; exit 1; }
+          node -e "require('fs').writeFileSync('config.local.json', JSON.stringify({ errorReportsDsn: process.env.DSN, tmdbKey: process.env.TMDB_KEY }))"
       - run: npm run build
         working-directory: frontend
       # sync, not copy: Android needs its plugins registered.

@@ -1258,6 +1258,10 @@
     "ownKeyPlaceholder": "API key or read access token",
     "ownKeyInUse": "Using the key typed on this device.",
     "ownKeyOnAccount": "Kept on your account: every device signed in to it uses it.",
+    "keyInUse": "TMDB key",
+    "keyServer": "Using your sync service's key.",
+    "keyBuiltIn": "Using the key built into Tvinto.",
+    "useOwnKey": "Use my own key",
     "ownKeySave": "Save key",
     "ownKeyRemove": "Remove key",
     "ownKeyChecking": "Checking with TMDB…",
@@ -1418,7 +1422,10 @@
     "tmdbWithout": "Without one, Popular and the film and show pages stay mostly empty. You can add it later on Account, under Descriptions.",
     "tmdbSkip": "Skip for now",
     "tmdbSaveContinue": "Save and continue",
-    "tmdbAdded": "Key added"
+    "tmdbAdded": "Key added",
+    "tmdbReady": "Tvinto already has a key, so there is nothing to add here. You can use your own instead.",
+    "tmdbServer": "Sync service's key",
+    "tmdbBuiltIn": "Built-in key"
   },
   "startup": {
     "title": "Starting up",

@@ -1344,6 +1344,10 @@
     "ownKeyPlaceholder": "Klucz API lub token odczytu",
     "ownKeyInUse": "Używany jest klucz wpisany na tym urządzeniu.",
     "ownKeyOnAccount": "Zapisany na Twoim koncie: używa go każde urządzenie zalogowane na to konto.",
+    "keyInUse": "Klucz TMDB",
+    "keyServer": "Używany jest klucz Twojej usługi synchronizacji.",
+    "keyBuiltIn": "Używany jest klucz wbudowany w Tvinto.",
+    "useOwnKey": "Użyj własnego klucza",
     "ownKeySave": "Zapisz klucz",
     "ownKeyRemove": "Usuń klucz",
     "ownKeyChecking": "Sprawdzam w TMDB…",
@@ -1519,7 +1523,10 @@
     "tmdbWithout": "Bez niego Popularne oraz strony filmów i seriali są prawie puste. Możesz go dodać później w Koncie, w sekcji Opisy.",
     "tmdbSkip": "Na razie pomiń",
     "tmdbSaveContinue": "Zapisz i kontynuuj",
-    "tmdbAdded": "Klucz dodany"
+    "tmdbAdded": "Klucz dodany",
+    "tmdbReady": "Tvinto ma już klucz, więc nie trzeba nic dodawać. Możesz zamiast tego użyć własnego.",
+    "tmdbServer": "Klucz usługi synchronizacji",
+    "tmdbBuiltIn": "Wbudowany klucz"
   },
   "startup": {
     "title": "Uruchamianie",

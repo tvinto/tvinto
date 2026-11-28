@@ -41,6 +41,15 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
     private LibVLC libVlc;
     @Nullable
     private MediaPlayer player;
+    /**
+     * Where libvlc is stopped, given media and released, one call after
+     * another. Stopping waits for VLC's input thread to end (input_Close,
+     * vlc_join), which on a stream that has stopped answering takes long
+     * enough for Android to call the app not responding -- the Grundig TV
+     * closing the player, Sentry TVINTO-6, 28 November.
+     */
+    private final java.util.concurrent.ExecutorService vlcWork =
+        java.util.concurrent.Executors.newSingleThreadExecutor(work -> new Thread(work, "vlc-stop"));
 
     /** The sleep timer, on a television (SleepTimerPanel). */
     @Nullable
@@ -370,12 +379,16 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
             }
         }
 
-        player.setMedia(media);
-        // Released here rather than kept: the player retains what it needs, and
-        // holding a second reference leaks the whole demuxer.
-        media.release();
-
-        player.play();
+        // After any stop asked for before it, and like it off the main thread:
+        // setting media stops whatever was playing.
+        MediaPlayer playing = player;
+        vlcWork.execute(() -> {
+            playing.setMedia(media);
+            // Released here rather than kept: the player retains what it needs, and
+            // holding a second reference leaks the whole demuxer.
+            media.release();
+            playing.play();
+        });
     }
 
     /** Whether something has been opened already; see the added subtitles above. */
@@ -563,7 +576,8 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
                 } catch (Exception ignored) {
                     // Nothing to carry; the options from the start stand.
                 }
-                player.stop();
+                MediaPlayer stopping = player;
+                vlcWork.execute(stopping::stop);
             }
         }
 
@@ -596,7 +610,8 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
         public void stopStream() {
             startWatch.disarm();
             if (player != null) {
-                player.stop();
+                MediaPlayer stopping = player;
+                vlcWork.execute(stopping::stop);
             }
             failed = false;
         }
@@ -961,16 +976,26 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
             film.destroy();
         }
 
-        if (player != null) {
-            player.stop();
-            player.detachViews();
-            player.release();
-            player = null;
+        // The views go now, with the activity, and nothing more reaches it;
+        // VLC stops and lets go behind it, after anything already asked of it.
+        MediaPlayer closing = player;
+        LibVLC instance = libVlc;
+        player = null;
+        libVlc = null;
+        if (closing != null) {
+            closing.setEventListener(null);
+            closing.detachViews();
         }
-        if (libVlc != null) {
-            libVlc.release();
-            libVlc = null;
-        }
+        vlcWork.execute(() -> {
+            if (closing != null) {
+                closing.stop();
+                closing.release();
+            }
+            if (instance != null) {
+                instance.release();
+            }
+        });
+        vlcWork.shutdown();
 
         super.onDestroy();
     }

@@ -1276,6 +1276,10 @@
     "ownKeyPlaceholder": "API-sleutel of leestoken",
     "ownKeyInUse": "De op dit apparaat getypte sleutel wordt gebruikt.",
     "ownKeyOnAccount": "Bewaard in je account: elk apparaat dat ermee is aangemeld gebruikt hem.",
+    "keyInUse": "TMDB-sleutel",
+    "keyServer": "De sleutel van je synchronisatiedienst wordt gebruikt.",
+    "keyBuiltIn": "De sleutel die in Tvinto is ingebouwd wordt gebruikt.",
+    "useOwnKey": "Mijn eigen sleutel gebruiken",
     "ownKeySave": "Sleutel opslaan",
     "ownKeyRemove": "Sleutel verwijderen",
     "ownKeyChecking": "Bezig met controleren bij TMDB…",
@@ -1445,7 +1449,10 @@
     "tmdbWithout": "Zonder blijven Populair en de film- en seriepagina's grotendeels leeg. Je kunt hem later toevoegen bij Account, onder Beschrijvingen.",
     "tmdbSkip": "Nu overslaan",
     "tmdbSaveContinue": "Opslaan en doorgaan",
-    "tmdbAdded": "Sleutel toegevoegd"
+    "tmdbAdded": "Sleutel toegevoegd",
+    "tmdbReady": "Tvinto heeft al een sleutel, dus hier hoeft niets bij. Je kunt ook je eigen sleutel gebruiken.",
+    "tmdbServer": "Sleutel van de synchronisatiedienst",
+    "tmdbBuiltIn": "Ingebouwde sleutel"
   },
   "startup": {
     "title": "Opstarten",

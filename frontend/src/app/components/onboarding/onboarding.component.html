@@ -48,7 +48,7 @@
           @case ('guide') { <p class="text-sm text-muted-foreground">{{ 'onboarding.guideLead' | t }}</p> }
           @case ('tmdb') {
             <p class="text-sm text-muted-foreground">{{ 'onboarding.tmdbLead' | t }}</p>
-            <p class="text-sm text-muted-foreground">{{ 'onboarding.tmdbWithout' | t }}</p>
+            <p class="text-sm text-muted-foreground">{{ (tmdb.keySource() && tmdb.keySource() !== 'own' ? 'onboarding.tmdbReady' : 'onboarding.tmdbWithout') | t }}</p>
           }
           @case ('startup') { <p class="text-sm text-muted-foreground">{{ 'onboarding.startupLead' | t }}</p> }
           @case ('done') {
@@ -242,7 +242,8 @@
                A key typed or sent from a phone and not saved yet makes saving it the step's
                action: Skip stayed the primary button beside it (the owner, 26 November). -->
           <div class="mt-auto flex flex-col gap-2 sm:flex-row" data-onboarding-actions>
-            @if (tmdb.ownKey()) {
+            <!-- A key already in use, the person's or one from elsewhere: nothing to ask for. -->
+            @if (tmdb.keySource() && !keyTyped()) {
               <button hlmBtn variant="primary" type="button" class="sm:flex-1" data-onboarding-first (click)="next()">{{ 'onboarding.continue' | t }}</button>
             } @else if (keyTyped()) {
               <button hlmBtn variant="primary" type="button" class="sm:flex-1" [attr.aria-disabled]="tmdbKey()?.checking() ? true : null" data-onboarding-tmdb-save (click)="saveKeyAndContinue()">
@@ -296,7 +297,7 @@
             </div>
             <div class="flex items-center gap-3 border-b border-border py-3">
               <span class="w-28 shrink-0 text-sm text-muted-foreground">TMDB</span>
-              <span class="text-sm font-semibold">{{ tmdb.ownKey() ? ('onboarding.tmdbAdded' | t) : '–' }}</span>
+              <span class="text-sm font-semibold">{{ tmdbSummary() ? ($any(tmdbSummary()) | t) : '–' }}</span>
             </div>
             @if (tv.isTelevision()) {
               <div class="flex items-center gap-3 border-b border-border py-3">

@@ -1276,6 +1276,10 @@
     "ownKeyPlaceholder": "Clave de API o token de acceso de lectura",
     "ownKeyInUse": "Se usa la clave escrita en este dispositivo.",
     "ownKeyOnAccount": "Guardada en tu cuenta: la usa cada dispositivo con la sesión iniciada en ella.",
+    "keyInUse": "Clave de TMDB",
+    "keyServer": "Se usa la clave de tu servicio de sincronización.",
+    "keyBuiltIn": "Se usa la clave incluida en Tvinto.",
+    "useOwnKey": "Usar mi propia clave",
     "ownKeySave": "Guardar clave",
     "ownKeyRemove": "Quitar clave",
     "ownKeyChecking": "Comprobando con TMDB…",
@@ -1445,7 +1449,10 @@
     "tmdbWithout": "Sin ella, Popular y las páginas de películas y series quedan casi vacías. Puedes añadirla más tarde en Cuenta, en Descripciones.",
     "tmdbSkip": "Omitir por ahora",
     "tmdbSaveContinue": "Guardar y continuar",
-    "tmdbAdded": "Clave añadida"
+    "tmdbAdded": "Clave añadida",
+    "tmdbReady": "Tvinto ya tiene una clave, así que no hay nada que añadir. Puedes usar la tuya si prefieres.",
+    "tmdbServer": "Clave del servicio de sincronización",
+    "tmdbBuiltIn": "Clave incluida"
   },
   "startup": {
     "title": "Inicio",
