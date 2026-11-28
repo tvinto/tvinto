@@ -37,10 +37,11 @@ import { StartupSettingsComponent } from '../startup-settings/startup-settings.c
 import { TvintoMarkComponent } from '../../ui/tvinto-mark.component';
 import { TmdbKeyComponent } from '../tmdb-key/tmdb-key.component';
 import { TmdbService } from '../../services/tmdb.service';
+import { OnboardingStep, numberedSteps, stepBeside } from '../../utils/onboarding-steps';
 import { FirstLoadService } from '../../services/first-load.service';
 import { FirstLoadStripComponent } from '../first-load-strip/first-load-strip.component';
 
-type Step = 'welcome' | 'provider' | 'guide' | 'tmdb' | 'startup' | 'done';
+type Step = OnboardingStep;
 
 /** How long checking a provider waits for its category list. */
 const CHECK_TIMEOUT_MS = 30_000;
@@ -110,13 +111,7 @@ export class OnboardingComponent {
   readonly asksForTmdbKey = computed(() => this.tmdbReached() || !this.tmdb.keySource());
 
   /** The numbered steps after Welcome, as this device has them. */
-  readonly numbered = computed<Step[]>(() => [
-    'provider',
-    'guide',
-    ...(this.asksForTmdbKey() ? (['tmdb'] as const) : []),
-    ...(this.tv.isTelevision() ? (['startup'] as const) : []),
-    'done'
-  ]);
+  readonly numbered = computed(() => numberedSteps({ television: this.tv.isTelevision(), asksForTmdbKey: this.asksForTmdbKey() }));
   readonly stepNumber = computed(() => this.numbered().indexOf(this.step()) + 1);
 
   /** Back goes to the step before, down to the one it opened on. */
@@ -402,13 +397,7 @@ export class OnboardingComponent {
 
   /** The step after this one; Skip as well as Continue. */
   next(): void {
-    const order: Step[] = ['welcome', ...this.numbered()];
-    let at = order.indexOf(this.step()) + 1;
-    // Nothing to read a guide for without a provider.
-    if (order[at] === 'guide' && !this.providers.all().length) {
-      at++;
-    }
-    const step = order[Math.min(at, order.length - 1)];
+    const step = stepBeside(this.numbered(), this.step(), 1, this.providers.all().length > 0);
     if (step === 'tmdb') {
       this.tmdbReached.set(true);
     }
@@ -416,12 +405,7 @@ export class OnboardingComponent {
   }
 
   back(): void {
-    const order: Step[] = ['welcome', ...this.numbered()];
-    let at = order.indexOf(this.step()) - 1;
-    if (order[at] === 'guide' && !this.providers.all().length) {
-      at--;
-    }
-    this.step.set(order[Math.max(at, 0)]);
+    this.step.set(stepBeside(this.numbered(), this.step(), -1, this.providers.all().length > 0));
   }
 
   /** The key in the field saved, as its own Save button does, and on to the next step once it is in. */
