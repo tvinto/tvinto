@@ -27,7 +27,17 @@ import { XtreamService } from './xtream.service';
 
 describe('ChannelPreviewService', () => {
   const stream = (id: number) => ({ stream_id: String(id), name: `Channel ${id}` }) as unknown as Stream;
-  const box = () => ({ left: 10, top: 20, width: 320, height: 180 }) as DOMRect;
+  /** The guide's box, at `rect` -- which a test may change -- or gone when that is null. */
+  const boxAt = (rect: () => Partial<DOMRect> | null) => {
+    const element = document.createElement('div');
+    element.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0, ...rect() }) as DOMRect;
+    document.body.appendChild(element);
+    return () => (rect() ? element : null);
+  };
+  const box = boxAt(() => ({ left: 10, top: 20, width: 320, height: 180 }));
+  /** What the page has on top at each point: the box, unless a test covers it. */
+  let covering: HTMLElement | null = null;
+  document.elementFromPoint = () => covering;
   let asked: string[];
 
   const setup = (preview = 'on') => {
@@ -140,39 +150,134 @@ describe('ChannelPreviewService', () => {
   });
 
   describe('when the box moves', () => {
-    beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
+    let placed: unknown[][];
+    beforeEach(() => {
+      jest.useFakeTimers();
+      placed = [];
+      (window as unknown as { TvintoPreview: unknown }).TvintoPreview = { place: (...at: unknown[]) => placed.push(at) };
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+      delete (window as unknown as { TvintoPreview?: unknown }).TvintoPreview;
+      covering = null;
+    });
+    /** The page with the box on top everywhere the box is. */
+    const onTop = (area: () => HTMLElement | null) => {
+      document.elementFromPoint = () => covering ?? area();
+      return area;
+    };
 
     // A user's TV, 24 October: the category list opened, the box moved
     // right, and the picture stayed where it had been, over the menu.
-    it('moves the window with it, and plays on', async () => {
+    it('moves the window with it on the next frame, and plays on', async () => {
       const preview = setup();
-      mockNative.move.mockClear();
-      let where = { left: 10, top: 20, width: 320, height: 180 } as DOMRect;
-      await preview.start(stream(1), () => where);
+      let where = { left: 10, top: 20, width: 320, height: 180 };
+      await preview.start(stream(1), onTop(boxAt(() => where)));
 
-      where = { left: 500, top: 20, width: 320, height: 180 } as DOMRect;
-      await jest.advanceTimersByTimeAsync(300);
+      where = { left: 500, top: 20, width: 320, height: 180 };
+      await jest.advanceTimersByTimeAsync(20);
 
-      expect(mockNative.move).toHaveBeenCalledWith(expect.objectContaining({ x: 500, y: 20, width: 320, height: 180 }));
+      expect(placed.at(-1)).toEqual([500, 20, 320, 180, true, 1]);
       expect(mockNative.hide).not.toHaveBeenCalled();
       await preview.stop();
     });
 
-    it('lets the preview go when the box is gone, or the window cannot move', async () => {
+    it('tells the window only when something changed', async () => {
       const preview = setup();
-      let where: DOMRect | null = { left: 10, top: 20, width: 320, height: 180 } as DOMRect;
-      await preview.start(stream(1), () => where);
-      where = null;
-      await jest.advanceTimersByTimeAsync(300);
-      expect(preview.state()).toBe('idle');
+      await preview.start(stream(1), onTop(boxAt(() => ({ left: 10, top: 20, width: 320, height: 180 }))));
+      await jest.advanceTimersByTimeAsync(500);
+      expect(placed).toEqual([]);
+      await preview.stop();
+    });
 
-      mockNative.hide.mockClear();
-      mockNative.move.mockRejectedValueOnce(new Error('not implemented'));
-      where = { left: 10, top: 20, width: 320, height: 180 } as DOMRect;
-      await preview.start(stream(2), () => where);
-      where = { left: 600, top: 20, width: 320, height: 180 } as DOMRect;
-      await jest.advanceTimersByTimeAsync(300);
+    // The owner's TV, 29 November: Poredaj's panel opened under the picture.
+    it('hides the window while anything in the page covers the box, and plays on', async () => {
+      const preview = setup();
+      await preview.start(stream(1), onTop(boxAt(() => ({ left: 10, top: 20, width: 320, height: 180 }))));
+      covering = document.createElement('aside');
+      await jest.advanceTimersByTimeAsync(20);
+      expect(placed.at(-1)).toEqual([10, 20, 320, 180, false, 1]);
+
+      covering = null;
+      await jest.advanceTimersByTimeAsync(20);
+      expect(placed.at(-1)).toEqual([10, 20, 320, 180, true, 1]);
+      expect(preview.state()).toBe('opening');
+      expect(mockNative.hide).not.toHaveBeenCalled();
+      await preview.stop();
+    });
+
+    it('sees a cover that comes long after the box settled: at once when the page changes, within 8 frames when it does not', async () => {
+      const preview = setup();
+      await preview.start(stream(1), onTop(boxAt(() => ({ left: 10, top: 20, width: 320, height: 180 }))));
+      await jest.advanceTimersByTimeAsync(1000);
+
+      covering = document.createElement('aside');
+      document.body.appendChild(covering);
+      await jest.advanceTimersByTimeAsync(20);
+      expect(placed.at(-1)).toEqual([10, 20, 320, 180, false, 1]);
+      covering.remove();
+      covering = null;
+      await jest.advanceTimersByTimeAsync(1000);
+      expect(placed.at(-1)).toEqual([10, 20, 320, 180, true, 1]);
+
+      // Nothing in the page changed that it could hear: a native-looking cover, say.
+      covering = document.createElement('aside');
+      await jest.advanceTimersByTimeAsync(8 * 17);
+      expect(placed.at(-1)).toEqual([10, 20, 320, 180, false, 1]);
+      await preview.stop();
+    });
+
+    it('stops watching the page once nothing plays, however the preview ended', async () => {
+      const observing = jest.spyOn(MutationObserver.prototype, 'observe');
+      const letGo = jest.spyOn(MutationObserver.prototype, 'disconnect');
+      const preview = setup();
+      const area = onTop(boxAt(() => ({ left: 10, top: 20, width: 320, height: 180 })));
+      await preview.start(stream(1), area);
+      await jest.advanceTimersByTimeAsync(50);
+      await preview.stop();
+      await jest.advanceTimersByTimeAsync(50);
+
+      await preview.start(stream(2), area);
+      await jest.advanceTimersByTimeAsync(50);
+      // The window gave up by itself, between two frames.
+      mockNative.addListener.mock.calls.at(-1)![0]({ state: 'failed', detail: '' });
+      await jest.advanceTimersByTimeAsync(50);
+      expect(observing).toHaveBeenCalledTimes(2);
+      expect(letGo).toHaveBeenCalledTimes(2);
+      observing.mockRestore();
+      letGo.mockRestore();
+    });
+
+    // A sort or a refresh draws the list, box and all, again.
+    it('hides the window while the box is drawn again, and lets the preview go if it does not come back', async () => {
+      const preview = setup();
+      let where: { left: number; top: number; width: number; height: number } | null = { left: 10, top: 20, width: 320, height: 180 };
+      await preview.start(stream(1), onTop(boxAt(() => where)));
+      where = null;
+      await jest.advanceTimersByTimeAsync(20);
+      expect(placed.at(-1)).toEqual([10, 20, 320, 180, false, 1]);
+      where = { left: 10, top: 60, width: 320, height: 180 };
+      await jest.advanceTimersByTimeAsync(20);
+      expect(placed.at(-1)).toEqual([10, 60, 320, 180, true, 1]);
+
+      where = null;
+      await jest.advanceTimersByTimeAsync(2500);
+      expect(preview.state()).toBe('idle');
+      expect(mockNative.hide).toHaveBeenCalled();
+    });
+
+    it('on an APK without the direct path, moves through the plugin, and lets go of a covered box', async () => {
+      delete (window as unknown as { TvintoPreview?: unknown }).TvintoPreview;
+      const preview = setup();
+      mockNative.move.mockClear();
+      let where = { left: 10, top: 20, width: 320, height: 180 };
+      await preview.start(stream(1), onTop(boxAt(() => where)));
+      where = { left: 500, top: 20, width: 320, height: 180 };
+      await jest.advanceTimersByTimeAsync(20);
+      expect(mockNative.move).toHaveBeenCalledWith(expect.objectContaining({ x: 500, y: 20, width: 320, height: 180 }));
+
+      covering = document.createElement('aside');
+      await jest.advanceTimersByTimeAsync(20);
       expect(preview.state()).toBe('idle');
       expect(mockNative.hide).toHaveBeenCalled();
     });

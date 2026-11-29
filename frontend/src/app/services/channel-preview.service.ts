@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { SETTING_KEYS, Stream } from '@shared/types';
 import { SettingsService } from './settings.service';
 import { XtreamService } from './xtream.service';
+import { Placement, placementFor, samePlacement } from '../utils/preview-placement';
 
 interface ChannelPreviewPlugin {
   show(options: { url: string; x: number; y: number; width: number; height: number; scale: number }): Promise<void>;
@@ -18,8 +19,14 @@ const ChannelPreview = registerPlugin<ChannelPreviewPlugin>('ChannelPreview');
 
 export type PreviewState = 'idle' | 'waiting' | 'opening' | 'playing' | 'failed';
 
-/** How often the window checks it is still on its box (`following`): a quarter second of lag as the guide moves. */
-const FOLLOW_EVERY_MS = 250;
+/** How long the box may be gone -- the list drawing it again -- before the preview lets go: no sound without a picture. */
+const BOX_GONE_MS = 2000;
+
+/** How many frames to keep looking for anything over the box after the page changes, and while something slides. */
+const SETTLE_FRAMES = 6;
+const MOVING_FRAMES = 40;
+/** And every so many frames whatever happens: something that covers the box without a change the page can hear of. */
+const LOOK_EVERY = 8;
 
 /**
  * A channel playing in a small window over the guide while it is browsed, as
@@ -147,7 +154,7 @@ export class ChannelPreviewService {
    * Plays this channel in the box `area` gives -- the first OK on it. What
    * was playing before is let go first.
    */
-  async start(stream: Stream, area: () => DOMRect | null): Promise<void> {
+  async start(stream: Stream, area: () => HTMLElement | null): Promise<void> {
     if (!this.enabled() || this.showing(stream.stream_id)) {
       return;
     }
@@ -177,66 +184,122 @@ export class ChannelPreviewService {
   /** Whether the current request has reached the window (`pending`). */
   private handed = false;
 
-  /** Where the box is, as the screen showing it says. */
-  private area: (() => DOMRect | null) | null = null;
-  private placed: DOMRect | null = null;
-  private follow: ReturnType<typeof setInterval> | null = null;
+  /** The box the window goes over, as the screen showing it gives it. */
+  private area: (() => HTMLElement | null) | null = null;
+  /** Where the window was last put, and whether it shows. */
+  private placed: Placement | null = null;
+  private frame: number | null = null;
+  /** Since when the box has been gone: the list re-renders it on a sort or a refresh. */
+  private goneSince: number | null = null;
+  /** Frames still to look for anything covering the box: the page changed, or is moving something. */
+  private unsettled = 0;
+  private frames = 0;
+  private changes: MutationObserver | null = null;
 
   /**
-   * Keeps the window on its box while it plays, or stops following. The box
-   * moves when the guide makes room for the category list, and the window,
-   * placed once, stayed where the box had been, over the menu (a user's
-   * TV, 24 October). A box that has gone lets the preview go; an APK
-   * without `move` (before 1.0.120) does the same rather than leave it there.
+   * Keeps the window on its box, every frame, while it plays. It was looked
+   * at on a quarter-second interval and after each key, and anything else
+   * that moved the box -- the sort panel, the list re-rendering, a scroll --
+   * left the picture where the box had been, over whatever came there (the
+   * owner's TV, 29 November). Reading the box's place costs little and is
+   * done every frame; looking for anything over it costs a hit test per
+   * point (0.14 ms each on the TV emulator), so it is done when the page has
+   * changed or is moving something, when the box moved, and every
+   * LOOK_EVERY frames whatever happens.
    */
   private following(): void {
     const wanted = this.active && this.area !== null;
-    if (!wanted && this.follow !== null) {
-      clearInterval(this.follow);
-      this.follow = null;
-      window.removeEventListener('keydown', this.afterKey, true);
-    } else if (wanted && this.follow === null) {
-      this.follow = setInterval(() => void this.keepOnBox(), FOLLOW_EVERY_MS);
-      window.addEventListener('keydown', this.afterKey, true);
+    if (!wanted) {
+      // Whether or not a frame is waiting: the loop may have ended by itself.
+      if (this.frame !== null) {
+        cancelAnimationFrame(this.frame);
+        this.frame = null;
+      }
+      this.changes?.disconnect();
+      this.changes = null;
+      document.removeEventListener('transitionrun', this.moving, true);
+      document.removeEventListener('animationstart', this.moving, true);
+    } else if (this.frame === null) {
+      this.frame = requestAnimationFrame(this.tick);
+      this.unsettled = SETTLE_FRAMES;
+      if (typeof MutationObserver !== 'undefined' && this.changes === null) {
+        this.changes = new MutationObserver(() => (this.unsettled = Math.max(this.unsettled, SETTLE_FRAMES)));
+        this.changes.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
+      }
+      document.addEventListener('transitionrun', this.moving, true);
+      document.addEventListener('animationstart', this.moving, true);
     }
   }
 
-  /**
-   * A key moves the box, if it moves at all: going to the categories makes
-   * room for them. Looked at on the frame after and once more a little later,
-   * for a page that draws it late, so the window keeps up with the box
-   * instead of trailing it by up to FOLLOW_EVERY_MS (the owner's TV,
-   * 10 November). The interval stays, for anything else that moves it.
-   */
-  private readonly afterKey = (): void => {
-    requestAnimationFrame(() => requestAnimationFrame(() => void this.keepOnBox()));
-    setTimeout(() => void this.keepOnBox(), 120);
+  /** A transition or an animation: something may slide over the box over the next frames. */
+  private readonly moving = (): void => {
+    this.unsettled = Math.max(this.unsettled, MOVING_FRAMES);
   };
 
-  private async keepOnBox(): Promise<void> {
-    const box = this.area?.();
-    if (!this.active) {
+  private readonly tick = (): void => {
+    this.frame = null;
+    if (!this.active || this.area === null) {
       this.following();
       return;
     }
-    if (!box || box.width < 40) {
-      void this.stop();
-      return;
-    }
+    this.frame = requestAnimationFrame(this.tick);
+    this.keepOnBox();
+  };
+
+  private keepOnBox(): void {
+    const box = this.area?.() ?? null;
+    const rect = box?.isConnected ? box.getBoundingClientRect() : null;
     const was = this.placed;
-    if (was && Math.abs(was.left - box.left) < 1 && Math.abs(was.top - box.top) < 1 && Math.abs(was.width - box.width) < 1 && Math.abs(was.height - box.height) < 1) {
+    const moved = !was || !rect || !samePlacement(was, { x: rect.left, y: rect.top, width: rect.width, height: rect.height, visible: was.visible });
+    const look = moved || this.unsettled > 0 || ++this.frames % LOOK_EVERY === 0;
+    this.unsettled = Math.max(0, this.unsettled - 1);
+    let wanted = placementFor(
+      rect,
+      look
+        ? (x, y) => {
+            const top = document.elementFromPoint?.(x, y);
+            return !!top && !!box?.contains(top);
+          }
+        : () => was?.visible ?? true
+    );
+    if (wanted) {
+      this.goneSince = null;
+    } else {
+      // Hidden while the list draws the box again; let go if it does not come back.
+      const now = performance.now();
+      this.goneSince ??= now;
+      if (now - this.goneSince > BOX_GONE_MS) {
+        void this.stop();
+        return;
+      }
+      wanted = { ...(was ?? { x: 0, y: 0, width: 1, height: 1 }), visible: false };
+    }
+    if (samePlacement(was, wanted)) {
       return;
     }
-    this.placed = box;
-    try {
-      await ChannelPreview.move({ x: box.left, y: box.top, width: box.width, height: box.height, scale: window.devicePixelRatio || 1 });
-    } catch {
+    this.placed = wanted;
+    this.place(wanted);
+  }
+
+  /**
+   * Straight to the window, past the plugin queue every other plugin call
+   * waits in (APK 1.0.147 and later). An older APK's `move` cannot hide the
+   * window, so there a covered or missing box lets the preview go.
+   */
+  private place(at: Placement): void {
+    const scale = window.devicePixelRatio || 1;
+    const direct = (window as { TvintoPreview?: { place(x: number, y: number, width: number, height: number, visible: boolean, scale: number): void } }).TvintoPreview;
+    if (direct) {
+      direct.place(at.x, at.y, at.width, at.height, at.visible, scale);
+    } else if (!at.visible) {
       void this.stop();
+    } else {
+      ChannelPreview.move({ x: at.x, y: at.y, width: at.width, height: at.height, scale }).catch(() => void this.stop());
     }
   }
 
-  private async open(turn: number, stream: Stream, area: () => DOMRect | null): Promise<void> {
-    const box = area();
+  private async open(turn: number, stream: Stream, area: () => HTMLElement | null): Promise<void> {
+    const box = area()?.getBoundingClientRect();
     if (turn !== this.turn || !box || box.width < 40) {
       return;
     }
@@ -254,7 +317,8 @@ export class ChannelPreviewService {
     }
     this.active = true;
     this.handed = true;
-    this.placed = box;
+    this.placed = { x: box.left, y: box.top, width: box.width, height: box.height, visible: true };
+    this.goneSince = null;
     this.following();
     try {
       await ChannelPreview.show({ url, x: box.left, y: box.top, width: box.width, height: box.height, scale: window.devicePixelRatio || 1 });
