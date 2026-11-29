@@ -12,8 +12,9 @@ import { profileFace } from '../../utils/profile-face.utils';
 /**
  * "Who's watching?" (board TV-20): the people of this device's household, one
  * straight row, focus on whoever was here last. Asked when the app opens on a
- * device with somebody to choose between and nobody here in the last four
- * hours, and reached from Account at any time.
+ * device with somebody to choose between, and again when it comes back after
+ * half an hour away (`shouldAskOnReturn`); reached from Account, and from the
+ * TV's menu, at any time.
  *
  * No "add person" here: adding somebody means choosing a password, which is
  * done on Account → Family, not with a remote.
@@ -92,8 +93,7 @@ export class ProfilePickerComponent {
   constructor() {
     // Nobody to choose between: nothing to ask.
     if (this.profiles.choices().length < 2) {
-      this.profiles.stay();
-      void this.router.navigate(['/for-you'], { replaceUrl: true });
+      this.leave();
       return;
     }
     // On whoever was here last (TV-20). Placed here rather than left to the
@@ -104,12 +104,20 @@ export class ProfilePickerComponent {
     });
   }
 
+  private leave(): void {
+    const back = this.profiles.returnTo();
+    this.profiles.stay();
+    void this.router.navigateByUrl(back ?? '/for-you', { replaceUrl: true });
+  }
+
   async pick(choice: ProfileChoice): Promise<void> {
     this.error.set('');
     try {
+      // The same person carries on where they were, if this was asked on coming back.
+      const back = this.profiles.returnTo();
       await this.profiles.switchTo(choice);
       if (choice.active) {
-        void this.router.navigate(['/for-you'], { replaceUrl: true });
+        void this.router.navigateByUrl(back ?? '/for-you', { replaceUrl: true });
       }
     } catch (error) {
       this.error.set(

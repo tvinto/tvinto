@@ -210,6 +210,33 @@
           Tvinto
         </span>
 
+        <!-- Who is watching, Netflix-style (task 50): the chip of the top bar,
+             which a television does not have. With a household it opens the
+             same panel as the chip; without one it is the way to Account. -->
+        @if (hasProfiles()) {
+          <button type="button" data-tv-nav-item data-tv-nav-profile (click)="openProfiles()">
+            <ng-container *ngTemplateOutlet="menuFace" />
+          </button>
+        } @else {
+          <a routerLink="/account" data-tv-nav-item data-tv-nav-profile (click)="drawer.shut()">
+            <ng-container *ngTemplateOutlet="menuFace" />
+          </a>
+        }
+        <ng-template #menuFace>
+          @if (accounts.account(); as user) {
+            @let face = faceOf(user.username, user.picture);
+            <span data-tv-nav-face [style.background]="face.background" aria-hidden="true">
+              <img [src]="face.picture" alt="" [class]="face.own ? 'size-full object-cover' : 'size-[80%] object-contain'" draggable="false" />
+            </span>
+            <span class="min-w-0 truncate">{{ user.username }}</span>
+          } @else {
+            <span data-tv-nav-face class="bg-foreground font-bold text-background uppercase" aria-hidden="true">
+              {{ ('local.chip' | t).charAt(0) }}
+            </span>
+            <span class="min-w-0 truncate">{{ 'local.chip' | t }}</span>
+          }
+        </ng-template>
+
         @for (section of sections; track section.path) {
           <a
             [routerLink]="section.path"

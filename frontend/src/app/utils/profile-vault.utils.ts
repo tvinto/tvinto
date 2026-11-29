@@ -185,9 +185,36 @@ export const forgetProfile = (storage: Storage, vault: ProfileVault, name: strin
 /**
  * Whether to ask who is watching when the app opens.
  *
- * Only on a device with somebody to choose between, and not when it was in
- * use in the last four hours -- standby, or an afternoon break, carries on as
- * whoever was there (board TV-20).
+ * Only on a device with somebody to choose between (board TV-20). Coming
+ * back from standby is `shouldAskOnReturn`.
  */
 export const shouldAskWhoIsWatching = (vault: ProfileVault | null): boolean =>
   vault !== null && vault.household.length > 0 && vault.scope !== 'setup';
+
+/**
+ * How long the app must have been away -- a television in standby, a computer
+ * asleep -- before coming back asks again. Long enough that a trip to the TV's
+ * own settings or the kitchen carries on as whoever was there; short enough
+ * that an evening's standby is a new sitting (task 50).
+ */
+export const ASK_AGAIN_AFTER_MS = 30 * 60 * 1000;
+
+/** The app coming back to the foreground, as the rule below needs it. */
+export interface Return {
+  /** How long it was away. */
+  awayMs: number;
+  /** The full player has the screen. */
+  playing: boolean;
+  /** "Who's watching?" is already on screen or waiting. */
+  asking: boolean;
+  /** How long ago this run of the app started, if a profile switch started it. */
+  sinceSwitchMs: number | null;
+}
+
+/** Whether coming back to the app should ask who is watching, as a cold start does. */
+export const shouldAskOnReturn = (vault: ProfileVault | null, back: Return, afterMs = ASK_AGAIN_AFTER_MS): boolean =>
+  shouldAskWhoIsWatching(vault) &&
+  back.awayMs >= afterMs &&
+  !back.playing &&
+  !back.asking &&
+  !(back.sinceSwitchMs !== null && back.sinceSwitchMs < afterMs);
