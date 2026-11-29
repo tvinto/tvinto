@@ -98,8 +98,10 @@ Nothing reaches their account until you press Save & Close.
 - **Invites.** Make a one-time code in the app (Account, Invite someone). It's
   valid for a week, and they type it in when creating their account.
 - **Household.** People who live with you appear under *Who's watching?* when
-  the app opens on your devices. Friends are left out of it and use their own
-  devices.
+  the app opens on your devices, and again when it comes back after half an
+  hour away (a TV woken from standby). Switch at any time from your picture,
+  in the top bar or at the top of the TV's menu. Friends are left out of it and
+  use their own devices.
 - **Roles.** *Admins* can add and set up people. *Members* manage their own
   account. *Kids* can watch and keep favourites, and everything else is set up
   for them.

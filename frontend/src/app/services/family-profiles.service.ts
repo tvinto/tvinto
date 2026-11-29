@@ -1,5 +1,7 @@
 import { Injectable, Injector, inject, signal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { App } from '@capacitor/app';
 import { firstValueFrom } from 'rxjs';
 import { fromBase64, toBase64 } from '@shared/auth/accountKeys';
 import { openPrivateKey, openWith } from '@shared/auth/keyPair';
@@ -13,6 +15,8 @@ import { ToastService } from './toast.service';
 import { t } from '../utils/i18n';
 import { FamilyService } from './family.service';
 import { ParentalLockService } from './parental-lock.service';
+import { NativePlayerService } from './native-player.service';
+import { PlatformService } from './platform.service';
 import { SETTING_KEYS } from '@shared/types';
 import { readLockSettings } from '../utils/category-lock.utils';
 import {
@@ -22,6 +26,8 @@ import {
   fold,
   forgetProfile,
   readVault,
+  ASK_AGAIN_AFTER_MS,
+  shouldAskOnReturn,
   shouldAskWhoIsWatching,
   stashActive,
   stashedValue,
@@ -72,20 +78,28 @@ export class FamilyProfilesService {
   private readonly lock = inject(ParentalLockService);
   private readonly injector = inject(Injector);
 
-  /** Whether "Who's watching?" should be asked before anything else, decided once at start. */
+  /** Whether "Who's watching?" should be asked before anything else: at start, and on coming back after a while. */
   readonly askWhoIsWatching = signal(false);
 
   /** Set while a switch is being made, for the picker to show it is busy. */
   readonly switching = signal<string | null>(null);
 
+  /** The page to go back to once the question asked on coming back is answered with the same person. */
+  readonly returnTo = signal<string | null>(null);
+
   private seenTimer: ReturnType<typeof setInterval> | null = null;
+  private readonly platform = inject(PlatformService);
+  /** When this run of the app was started by a profile switch; null if it was not. */
+  private readonly switchedAt: number | null;
+  private hiddenAt: number | null = null;
 
   constructor() {
     const vault = this.vault();
     // Not again straight after a switch: the app restarts to become the
     // person chosen, and asking at that start made every switch take two
     // picks (the owner's TV, 10 November).
-    this.askWhoIsWatching.set(this.accounts.signedIn() && shouldAskWhoIsWatching(vault) && !answeredBeforeRestart());
+    this.switchedAt = answeredBeforeRestart() ? Date.now() : null;
+    this.askWhoIsWatching.set(this.accounts.signedIn() && shouldAskWhoIsWatching(vault) && this.switchedAt === null);
   }
 
   /** Starts saying, every few minutes, that this device is in use. */
@@ -103,6 +117,67 @@ export class FamilyProfilesService {
         this.touch();
       }
     }, SEEN_EVERY_MS);
+    this.watchForReturns();
+  }
+
+  /**
+   * A television woken from standby resumes the app rather than starting it,
+   * so the start's question has to be asked again here (task 50). Android says
+   * so through the app's state; a desktop window says so by being shown again,
+   * and a computer waking from sleep by its clock having jumped -- timers do
+   * not run while it sleeps. Not the clock on Android: there the WebView's
+   * timers also stop while the native player has the screen, and a film's
+   * end would read as a night away.
+   */
+  private watchForReturns(): void {
+    const wentAway = () => {
+      // The app's own player taking the screen is not leaving (WebUpdateService).
+      if (this.hiddenAt === null && !this.player().active()) {
+        this.hiddenAt = Date.now();
+      }
+    };
+    const cameBack = () => {
+      const away = this.hiddenAt === null ? 0 : Date.now() - this.hiddenAt;
+      this.hiddenAt = null;
+      this.askIfAwayFor(away);
+    };
+    if (this.platform.platform === 'android') {
+      void App.addListener('appStateChange', ({ isActive }) => (isActive ? cameBack() : wentAway()));
+      return;
+    }
+    document.addEventListener('visibilitychange', () => (document.visibilityState === 'visible' ? cameBack() : wentAway()));
+    let lastTick = Date.now();
+    setInterval(() => {
+      const gap = Date.now() - lastTick;
+      lastTick = Date.now();
+      this.askIfAwayFor(gap);
+    }, CLOCK_TICK_MS);
+  }
+
+  private askIfAwayFor(awayMs: number): void {
+    const router = this.injector.get(Router);
+    const ask = shouldAskOnReturn(
+      this.accounts.signedIn() ? this.vault() : null,
+      {
+        awayMs,
+        playing: this.player().active(),
+        asking: this.askWhoIsWatching() || router.url.startsWith('/profiles'),
+        sinceSwitchMs: this.switchedAt === null ? null : Date.now() - this.switchedAt
+      },
+      askAgainAfterMs()
+    );
+    if (!ask) {
+      return;
+    }
+    console.info(`Who's watching: asked again after ${Math.round(awayMs / 60000)} min away`);
+    this.returnTo.set(router.url);
+    this.askWhoIsWatching.set(true);
+    void router.navigate(['/profiles']);
+  }
+
+  /** Asked for when needed: the player service is built late, and this one early. */
+  private player(): NativePlayerService {
+    return this.injector.get(NativePlayerService);
   }
 
   /** The profiles this device offers, the home account first. */
@@ -137,6 +212,7 @@ export class FamilyProfilesService {
   /** Carries on as whoever is in use: the question is answered. */
   stay(): void {
     this.askWhoIsWatching.set(false);
+    this.returnTo.set(null);
     this.touch();
   }
 
@@ -409,6 +485,21 @@ export class FamilyProfilesService {
       // It starts at For You instead.
     }
     window.location.replace(document.baseURI);
+  }
+}
+
+/** How often the desktop looks at the clock, to notice it has been asleep. */
+const CLOCK_TICK_MS = 60 * 1000;
+
+/** Testing only: a shorter wait before asking again, in localStorage, so standby can be tried in minutes. */
+const ASK_AFTER_KEY = 'tvinto_ask_again_after_ms';
+
+function askAgainAfterMs(): number {
+  try {
+    const set = Number(localStorage.getItem(ASK_AFTER_KEY));
+    return set > 0 ? set : ASK_AGAIN_AFTER_MS;
+  } catch {
+    return ASK_AGAIN_AFTER_MS;
   }
 }
 

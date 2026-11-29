@@ -140,6 +140,7 @@ export class ShellComponent {
       return;
     }
     if (picked.value === 'account') {
+      this.drawer.shut();
       void this.router.navigate(['/account']);
       return;
     }

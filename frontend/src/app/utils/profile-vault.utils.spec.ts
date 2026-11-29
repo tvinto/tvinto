@@ -4,6 +4,7 @@ import {
   forgetProfile,
   homeVault,
   readVault,
+  shouldAskOnReturn,
   shouldAskWhoIsWatching,
   stashActive,
   storageNameOf,
@@ -139,5 +140,32 @@ describe("asking who's watching", () => {
 
   it('never asks in the middle of setting somebody up', () => {
     expect(shouldAskWhoIsWatching({ ...withHousehold, scope: 'setup' })).toBe(false);
+  });
+});
+
+describe("asking again when the app comes back", () => {
+  const withHousehold = { ...homeVault('petar'), household: [{ id: 2, username: 'ana', role: 'member' }] };
+  const back = { awayMs: 31 * 60 * 1000, playing: false, asking: false, sinceSwitchMs: null };
+
+  it('asks after a long time away, not after a short one', () => {
+    expect(shouldAskOnReturn(withHousehold, back)).toBe(true);
+    expect(shouldAskOnReturn(withHousehold, { ...back, awayMs: 29 * 60 * 1000 })).toBe(false);
+    expect(shouldAskOnReturn(withHousehold, { ...back, awayMs: 60_000 }, 30_000)).toBe(true);
+  });
+
+  it('asks only where there is somebody to choose between', () => {
+    expect(shouldAskOnReturn(homeVault('petar'), back)).toBe(false);
+    expect(shouldAskOnReturn(null, back)).toBe(false);
+    expect(shouldAskOnReturn({ ...withHousehold, scope: 'setup' }, back)).toBe(false);
+  });
+
+  it('never while the full player plays, nor while the question is already up', () => {
+    expect(shouldAskOnReturn(withHousehold, { ...back, playing: true })).toBe(false);
+    expect(shouldAskOnReturn(withHousehold, { ...back, asking: true })).toBe(false);
+  });
+
+  it('not straight after a switch restarted the app', () => {
+    expect(shouldAskOnReturn(withHousehold, { ...back, sinceSwitchMs: 60_000 })).toBe(false);
+    expect(shouldAskOnReturn(withHousehold, { ...back, sinceSwitchMs: 2 * 60 * 60 * 1000 })).toBe(true);
   });
 });

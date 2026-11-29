@@ -1113,6 +1113,26 @@ html:not(.tv) [data-arrange-rows] {
   width: 2.5rem;
 }
 
+/* Who is watching, at the top of the menu (task 50): one of its pills, with
+   the person's picture where the others have a dot, a little apart from the
+   places below it. */
+.tv [data-tv-nav-profile] {
+  margin-bottom: 0.75rem;
+  padding-left: 0.75rem;
+  color: var(--foreground);
+}
+.tv [data-tv-nav-face] {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  height: 2.75rem;
+  width: 2.75rem;
+  border-radius: 999px;
+  font-size: 1.125rem;
+}
+
 /* The menu's places (round 14): grey, the one you are on white and bold,
    focus the white fill -- the player's pills, where they were a blue fill. */
 .tv [data-tv-nav-item] {
