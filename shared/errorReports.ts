@@ -110,6 +110,9 @@ const ADDRESS_PATTERNS: readonly Pattern[] = [
   [/\b(?:[0-9a-f]{1,4}:){4,7}[0-9a-f]{1,4}\b/gi, '[address]']
 ];
 
+/** The most of one string a report keeps; more is never needed to read an error. */
+const MAX_TEXT = 4000;
+
 /** After the known values: credentials, queries and keys wherever they are left. */
 const OTHER_PATTERNS: readonly Pattern[] = [
   // name=value and name: value for anything that names a secret or a person.
@@ -133,7 +136,9 @@ const OTHER_PATTERNS: readonly Pattern[] = [
 export function cleanText(text: string, personal: readonly string[] = []): string {
   // Addresses first; then the known values, since a username in a sentence
   // ("walk could not sign in") is found only by name; then everything else.
-  let out = text;
+  // Cut first: some patterns take quadratic time on a long unbroken run, and
+  // 50 KB of one held the app 2 s (SonarCloud S8786).
+  let out = text.length > MAX_TEXT ? cut(text) : text;
   for (const [pattern, replacement] of ADDRESS_PATTERNS) {
     out = out.replace(pattern, replacement as string);
   }
@@ -148,6 +153,13 @@ export function cleanText(text: string, personal: readonly string[] = []): strin
     out = out.replace(pattern, replacement as string);
   }
   return out;
+}
+
+/** The first MAX_TEXT characters, less the word the cut fell in: a password's first half would match nothing. */
+function cut(text: string): string {
+  const head = text.slice(0, MAX_TEXT);
+  const end = Math.max(head.lastIndexOf(' '), head.lastIndexOf('\n'), head.lastIndexOf('\t'));
+  return `${head.slice(0, end + 1)}…`;
 }
 
 /**

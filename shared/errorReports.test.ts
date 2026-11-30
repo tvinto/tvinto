@@ -75,6 +75,18 @@ describe('cleanText', () => {
   });
 });
 
+describe('cleanText on a very long string', () => {
+  it('cuts it quickly, without the half of a password the cut fell in', () => {
+    const long = `${'a.'.repeat(1995)} ${PASSWORD}${'b'.repeat(40_000)}`;
+    const started = Date.now();
+    const out = cleanText(long, [PASSWORD]);
+    expect(Date.now() - started).toBeLessThan(500);
+    expect(out.length).toBeLessThanOrEqual(4001);
+    expect(out).not.toContain('Pa55');
+    expect(out.endsWith('…')).toBe(true);
+  });
+});
+
 describe('cleanReport', () => {
   const event = {
     event_id: '0123456789abcdef0123456789abcdef',

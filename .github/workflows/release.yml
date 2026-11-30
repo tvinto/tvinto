@@ -183,7 +183,7 @@ jobs:
       - run: npm run build
         working-directory: frontend
       # copy, never sync: sync puts back the SQLite plugin the desktop cannot load.
-      - run: npx cap copy electron
+      - run: npx --no cap copy electron
         working-directory: frontend
       # fetch:mpv (the deps-mpv-* release), build:player (fetches its own
       # pinned Zig; needs nothing installed but Windows' tar.exe), build:cli,
@@ -235,7 +235,7 @@ jobs:
       - run: npm run build
         working-directory: frontend
       # sync, not copy: Android needs its plugins registered.
-      - run: npx cap sync android
+      - run: npx --no cap sync android
         working-directory: frontend
       # The keystore lives outside the checkout for this job only. Every APK
       # published must carry the same key, or it cannot update the installed one.
