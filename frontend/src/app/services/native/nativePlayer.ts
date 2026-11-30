@@ -215,6 +215,13 @@ export interface NativePlayResult {
   subtitleTitle?: string | null;
   subtitlesEnabled?: boolean | null;
 
+  /**
+   * When the player closed because nobody could see it -- the television
+   * switched off, Home -- in ms since 1970; absent otherwise. The page's own
+   * clock stands still meanwhile, so this is when the time away began.
+   */
+  closedOutOfSightAt?: number | null;
+
   /** Set when the viewer closed the player to change channel: which way. */
   channelStep?: 'next' | 'previous' | 'last' | null;
 

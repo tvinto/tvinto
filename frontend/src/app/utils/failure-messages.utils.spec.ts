@@ -2,6 +2,7 @@ import {
   describePlaybackFailure,
   describeProviderError,
   failedPictureSize,
+  reconnectRanOut,
   technicalDetail,
   tooBigToDecodeInSoftware
 } from './failure-messages.utils';
@@ -70,5 +71,14 @@ describe('the details behind a failure', () => {
 
   it('are empty when there is nothing to say', () => {
     expect(technicalDetail(null)).toBe('');
+  });
+});
+
+describe('reconnectRanOut', () => {
+  it('is a failure the player had already tried again, worth a Try again button', () => {
+    expect(reconnectRanOut('ERROR_CODE_IO_BAD_HTTP_STATUS (HTTP 403), after 4 retries')).toBe(true);
+    expect(reconnectRanOut('ERROR_CODE_IO_BAD_HTTP_STATUS (HTTP 404)')).toBe(false);
+    expect(reconnectRanOut(FOUR_K_DOLBY)).toBe(false);
+    expect(reconnectRanOut(null)).toBe(false);
   });
 });

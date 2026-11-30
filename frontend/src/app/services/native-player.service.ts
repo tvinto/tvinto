@@ -220,10 +220,12 @@ export class NativePlayerService {
     const stopCheckpoint = await this.beginCheckpoint(request);
     try {
       const result = await this.playAndReturn(request);
+      this.closedOutOfSightAt = result?.closedOutOfSightAt ?? null;
       this.reportFailure(request, result);
       return result;
     } finally {
       stopCheckpoint();
+      this.endedAt = Date.now();
       this.active.set(false);
     }
   }
@@ -245,7 +247,7 @@ export class NativePlayerService {
   }
 
   private reportStreamFailure(request: PlayRequest, errorCode: string, positionSeconds = 0): void {
-    const { code, codec, http, waitedSeconds } = streamFailure(errorCode);
+    const { code, codec, http, waitedSeconds, retries } = streamFailure(errorCode);
     reportFailure('stream', code, {
       player: this.lastEngine,
       kind: streamKind(request.item?.type, request.url),
@@ -253,6 +255,7 @@ export class NativePlayerService {
       codec,
       http,
       waitedSeconds,
+      retries,
       playedSeconds: Math.max(0, Math.round((positionSeconds || 0) - (request.startAtSeconds || 0)))
     });
   }
@@ -330,6 +333,10 @@ export class NativePlayerService {
    * viewer did nothing to deserve.
    */
   readonly active = signal(false);
+  /** When the page last heard a play end: watching counts as being there (WebUpdateService). */
+  endedAt = 0;
+  /** When the last play closed out of sight, the television switched off (FamilyProfilesService). */
+  closedOutOfSightAt: number | null = null;
 
   private async playAndReturn(request: PlayRequest): Promise<NativePlayResult | null> {
     request = { ...request, subtitles: request.subtitles ?? (await this.addedSubtitles(request)) };

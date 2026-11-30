@@ -22,7 +22,7 @@ import { ProgressEntry } from '../../utils/playback-checkpoint.utils';
 import { TvNavigationService } from '../../services/tv-navigation.service';
 import { DeviceSyncService } from '../../services/device-sync.service';
 import { ToastService } from '../../services/toast.service';
-import { describePlaybackFailure, withoutAddresses } from '../../utils/failure-messages.utils';
+import { describePlaybackFailure, reconnectRanOut, withoutAddresses } from '../../utils/failure-messages.utils';
 import { searchWordsFor } from '../../utils/other-versions.utils';
 import { COPY_SWITCH_PAUSE_MS, CopyFallbackService } from '../../services/copy-fallback.service';
 import { PlatformService } from '../../services/platform.service';
@@ -1027,7 +1027,11 @@ export class SeriesDetailComponent implements OnInit {
 
     if (result.errorCode) {
       const said = describePlaybackFailure(result.errorCode, t('show.thisEpisode'));
-      this.toasts.error(said.title, said.message, { detail: said.detail });
+      const from = Math.max(startAt, result.positionSeconds || 0);
+      this.toasts.error(said.title, said.message, {
+        detail: said.detail,
+        action: reconnectRanOut(result.errorCode) ? { label: t('common.tryAgain'), run: () => this.playEpisode(episode, from) } : undefined
+      });
     }
 
     // After going on to later episodes inside the player, the one on screen at

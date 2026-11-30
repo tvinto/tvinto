@@ -27,6 +27,7 @@ import {
   forgetProfile,
   readVault,
   ASK_AGAIN_AFTER_MS,
+  awayFor,
   shouldAskOnReturn,
   shouldAskWhoIsWatching,
   stashActive,
@@ -65,6 +66,9 @@ export interface ProfileChoice extends HouseholdProfile {
  * set aside while a member's profile is in use; so it always goes through the
  * home account, whichever profile is in front.
  */
+/** How long a return waits for the player's result before asking who is watching. */
+const RESULT_SETTLES_MS = 1000;
+
 @Injectable({ providedIn: 'root' })
 export class FamilyProfilesService {
   private readonly http = inject(HttpClient);
@@ -130,16 +134,24 @@ export class FamilyProfilesService {
    * end would read as a night away.
    */
   private watchForReturns(): void {
+    let leftAt = 0;
     const wentAway = () => {
+      leftAt = Date.now();
       // The app's own player taking the screen is not leaving (WebUpdateService).
       if (this.hiddenAt === null && !this.player().active()) {
         this.hiddenAt = Date.now();
       }
     };
     const cameBack = () => {
-      const away = this.hiddenAt === null ? 0 : Date.now() - this.hiddenAt;
+      const hiddenAt = this.hiddenAt;
       this.hiddenAt = null;
-      this.askIfAwayFor(away);
+      // A player closed out of sight -- the television switched off mid-film
+      // (task 51) -- counts as away from when it closed. Its result reaches
+      // the page around the same moment as the return, in either order, so
+      // the question waits a moment for it.
+      setTimeout(() => {
+        this.askIfAwayFor(awayFor({ now: Date.now(), hiddenAt, leftAt, playerClosedOutOfSightAt: this.player().closedOutOfSightAt }));
+      }, RESULT_SETTLES_MS);
     };
     if (this.platform.platform === 'android') {
       void App.addListener('appStateChange', ({ isActive }) => (isActive ? cameBack() : wentAway()));

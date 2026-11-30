@@ -91,6 +91,13 @@ export const tooBigToDecodeInSoftware = (errorCode: string | null): boolean => {
 export const isDecodingFailure = (errorCode: string | null): boolean =>
   !!errorCode && /decod|format_exceeds|format_unsupported|no decoder/i.test(errorCode);
 
+/**
+ * Whether the player tried again for a while before giving up ("..., after 4
+ * retries", Reconnect.java): a provider still holding an old connection, most
+ * likely, which a little later lets go. Worth a Try again button.
+ */
+export const reconnectRanOut = (errorCode: string | null): boolean => !!errorCode && /, after \d+ retries$/.test(errorCode.trim());
+
 /** A film, an episode or a channel that would not play. */
 export const describePlaybackFailure = (errorCode: string, what = t('playback.this')): FailureMessage => ({
   ...playbackWords(errorCode, what),

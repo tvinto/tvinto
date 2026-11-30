@@ -136,14 +136,16 @@ export function failureCode(code: string): string {
  * "no decoder on this device managed hevc 3840x2160 (ERROR_CODE_DECODING_FAILED)"
  * and "ERROR_CODE_IO_BAD_HTTP_STATUS (HTTP 404)"; mpv's are "mpv exited with code 2".
  */
-export function streamFailure(errorCode: string): { code: string; codec: string | null; http: number | null; waitedSeconds: number | null } {
+export function streamFailure(errorCode: string): { code: string; codec: string | null; http: number | null; waitedSeconds: number | null; retries: number | null } {
   // "no picture in 20 s", every player's give-up on a channel that never started.
   const waited = /^no picture in (\d+) s$/.exec(errorCode.trim());
   if (waited) {
-    return { code: 'no picture', codec: null, http: null, waitedSeconds: Number(waited[1]) };
+    return { code: 'no picture', codec: null, http: null, waitedSeconds: Number(waited[1]), retries: null };
   }
   const named = /\bERROR_CODE_[A-Z0-9_]+/.exec(errorCode)?.[0];
   const codec = /\b(hevc|avc|h264|h265|hev1|hvc1|mpeg2video|mpeg4|vp8|vp9|av01|av1|dvhe|dolby-vision|ac3|eac3|e-ac3|dts|aac|mp4a-latm|opus|truehd|mp3)\b/i.exec(errorCode)?.[1]?.toLowerCase() ?? null;
   const http = Number(/\bHTTP (\d{3})\b/.exec(errorCode)?.[1]) || null;
-  return { code: named ?? failureCode(errorCode), codec, http, waitedSeconds: null };
+  // ", after 4 retries": how often the player tried again first (Reconnect.java).
+  const retries = Number(/, after (\d+) retries$/.exec(errorCode.trim())?.[1]) || null;
+  return { code: named ?? failureCode(errorCode.replace(/, after \d+ retries$/, '')), codec, http, waitedSeconds: null, retries };
 }

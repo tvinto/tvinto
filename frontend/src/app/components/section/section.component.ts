@@ -130,6 +130,7 @@ import { PlatformService } from '../../services/platform.service';
 import {
   describePlaybackFailure,
   isDecodingFailure,
+  reconnectRanOut,
   tooBigToDecodeInSoftware,
   withoutAddresses
 } from '../../utils/failure-messages.utils';
@@ -2908,7 +2909,8 @@ export class SectionComponent {
     if (result.errorCode) {
       // Otherwise the player simply vanishes and nothing anywhere says why,
       // which is exactly how a whole section failing went unnoticed.
-      void this.sayWhyItStopped(item, result.errorCode);
+      const again = item.type !== 'live' && reconnectRanOut(result.errorCode) ? item : null;
+      void this.sayWhyItStopped(item, result.errorCode, again ? () => this.play(again, Math.max(startAt, result.positionSeconds || 0)) : undefined);
     }
 
     if (result.played) {
@@ -2947,7 +2949,7 @@ export class SectionComponent {
    * (ERROR_CODE_DECODING_FAILED)" -- or, for a 4K film, a black screen and
    * then nothing (24 September).
    */
-  private async sayWhyItStopped(item: PlayingItem, errorCode: string): Promise<void> {
+  private async sayWhyItStopped(item: PlayingItem, errorCode: string, tryAgain?: () => void): Promise<void> {
     const what = t(item.type === 'live' ? 'section.thisChannel' : item.type === 'vod' ? 'section.thisFilm' : 'show.thisEpisode');
     const said = describePlaybackFailure(errorCode, what);
 
@@ -2959,7 +2961,7 @@ export class SectionComponent {
         item.type === 'vod' && tooBigToDecodeInSoftware(errorCode)
           ? `${said.message.replace(t('playback.lowerQualityWillPlay'), '').trim()} ${t('section.noOtherVersion')}`
           : said.message,
-        { detail: said.detail }
+        { detail: said.detail, action: tryAgain && { label: t('common.tryAgain'), run: tryAgain } }
       );
       return;
     }

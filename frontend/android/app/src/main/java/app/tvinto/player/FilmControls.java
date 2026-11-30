@@ -1988,6 +1988,15 @@ final class FilmControls {
         return true;
     }
 
+    /** The player is trying the film again (Reconnect): said where the person is looking. */
+    void reconnecting() {
+        if (started) {
+            onBuffering(true);
+        } else {
+            setOpeningLine(Texts.t("film.reconnecting"));
+        }
+    }
+
     private static boolean refusal(String errorCode) {
         return errorCode != null && (errorCode.contains("BAD_HTTP_STATUS") || errorCode.contains("NETWORK")
             || errorCode.startsWith("VLC could not play"));

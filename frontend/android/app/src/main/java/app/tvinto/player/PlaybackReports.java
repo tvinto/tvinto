@@ -17,6 +17,8 @@ public final class PlaybackReports {
 
     private static volatile PlaybackReport last = null;
     private static volatile TrackReport chosen = null;
+    /** When the player closed because nobody could see it (the television off), or 0. */
+    private static volatile long closedOutOfSightAt = 0L;
 
     private PlaybackReports() {}
 
@@ -103,6 +105,17 @@ public final class PlaybackReports {
     }
 
     /** Reads and clears, so one report is never collected twice. */
+    public static void closedOutOfSight() {
+        closedOutOfSightAt = System.currentTimeMillis();
+    }
+
+    /** When it closed out of sight, once, or 0: the web app's own clock stood still meanwhile. */
+    public static long takeClosedOutOfSight() {
+        long at = closedOutOfSightAt;
+        closedOutOfSightAt = 0L;
+        return at;
+    }
+
     @Nullable
     public static PlaybackReport take() {
         PlaybackReport held = last;

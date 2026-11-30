@@ -4,7 +4,15 @@
 <!-- Updates, which a device that cannot get past this page needs most (24 November). -->
 <div class="sticky top-0 z-50" data-update-bars><app-update-bars /></div>
 <main class="flex min-h-dvh items-center justify-center bg-background p-5" data-login-page>
-  @if (!passingThrough) {
+  @if (checkingSession()) {
+  <!-- A kept session being checked: the mark, and after a moment one quiet line, never the form. -->
+  <div class="flex flex-col items-center gap-3 text-center" data-login-checking>
+    <app-tvinto-mark class="size-11" />
+    @if (slowSession()) {
+      <p class="text-sm text-muted-foreground" role="status">{{ 'login.reaching' | t }}</p>
+    }
+  </div>
+  } @else if (!passingThrough) {
   <!-- One column on a phone and a desktop. On a television, two: who and
        where on the left, the form on the right, so the page is as wide as
        the screen and fits on it (25 October; styles.css). -->
