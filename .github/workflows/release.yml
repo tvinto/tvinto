@@ -93,6 +93,8 @@ jobs:
           if [ "$desktop" = true ] && exists "desktop-$deskv"; then echo "::error::desktop-$deskv is already released. Bump frontend/electron/package.json."; failed=1; fi
           if [ "$apk" = true ] && exists "android-$apkv"; then echo "::error::android-$apkv is already released. Bump versionName and versionCode."; failed=1; fi
           if [ "$apk" = true ] && [ "$apkv" != "$webv" ]; then echo "::error::versionName $apkv is not the web version $webv; they must be the same."; failed=1; fi
+          # A web bundle newer than the newest APK makes every fresh install update at once (1 December).
+          if [ "$web" = true ] && [ "$apk" != true ]; then echo "::error::Release the APK with web $webv (and min_native for older APKs), or a fresh install updates as soon as it opens."; failed=1; fi
           if [ "$web" = true ] && [ "$apk" = true ] && [ -z "$MIN_NATIVE" ]; then echo "::error::The APK carries web $webv itself; release it alone, or give min_native to offer this code to older APKs too."; failed=1; fi
           if [ "$cli" = true ] && [ "$(npm view "tvinto@$cliv" version 2>/dev/null)" = "$cliv" ]; then echo "::error::tvinto $cliv is already on npm. Bump cli/package.json."; failed=1; fi
           exit $failed
