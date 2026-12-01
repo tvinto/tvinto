@@ -49,6 +49,9 @@ type Field = 'server' | 'username' | 'password' | 'invite';
  * favourites with it each time, so the subscription is asked for separately,
  * after you are already someone.
  */
+/** How long a kept session's check may take before the page says it is still trying. */
+const SLOW_SESSION_MS = 1000;
+
 @Component({
   selector: 'app-login',
   standalone: true,
@@ -76,6 +79,16 @@ export class LoginComponent {
   /** Making an account, when the first launch's "Sync with an account" sent somebody here. */
   readonly mode = signal<Mode>(this.route.queryParamMap.get('create') === '1' ? 'register' : 'signIn');
   readonly loading = signal(false);
+  /**
+   * A session kept from before is being checked: no form meanwhile. Every
+   * launch comes through here, and a television woken from standby often has
+   * no network yet, so the form showed with "Signing in…" for the check's
+   * 4 s and then went on by itself -- "it goes back to login and signs in
+   * again" (30 November).
+   */
+  readonly checkingSession = signal(false);
+  /** That check is taking a while: one line says so. */
+  readonly slowSession = signal(false);
   /** What the server said no to (a wrong password, a name taken): above the form. */
   readonly error = signal('');
 
@@ -163,8 +176,13 @@ export class LoginComponent {
     // form that asks for something the user has effectively already given.
     if (this.accounts.getToken()) {
       this.loading.set(true);
+      this.checkingSession.set(true);
+      const slow = setTimeout(() => this.slowSession.set(true), SLOW_SESSION_MS);
       this.accounts.refresh().subscribe(valid => {
+        clearTimeout(slow);
         this.loading.set(false);
+        // Refused: the form, for signing back in. Otherwise on, without it.
+        this.checkingSession.set(valid);
         if (valid) {
           this.goOnward();
         }

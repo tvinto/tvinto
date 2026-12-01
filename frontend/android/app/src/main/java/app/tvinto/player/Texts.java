@@ -78,6 +78,7 @@ final class Texts {
         word("film.play", "Play", "Pusti");
         word("film.pause", "Pause", "Pauza");
         word("film.turnedAway", "Your provider turned it away. Trying once more", "Pružatelj je odbio. Pokušavam još jednom");
+        word("film.reconnecting", "Reconnecting…", "Ponovno povezivanje…");
         word("film.ends", "ends ", "završava ");
         word("film.from", "from ", "od ");
         word("film.audio", "Audio {0}", "Zvuk {0}");

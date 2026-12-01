@@ -58,10 +58,16 @@ describe('streamFailure', () => {
       code: 'ERROR_CODE_DECODING_FAILED',
       codec: 'hevc',
       http: null,
-      waitedSeconds: null
+      waitedSeconds: null,
+      retries: null
     });
-    expect(streamFailure('ERROR_CODE_IO_BAD_HTTP_STATUS (HTTP 404)')).toEqual({ code: 'ERROR_CODE_IO_BAD_HTTP_STATUS', codec: null, http: 404, waitedSeconds: null });
-    expect(streamFailure('mpv exited with code 2')).toEqual({ code: 'mpv exited with code 2', codec: null, http: null, waitedSeconds: null });
+    expect(streamFailure('ERROR_CODE_IO_BAD_HTTP_STATUS (HTTP 404)')).toEqual({ code: 'ERROR_CODE_IO_BAD_HTTP_STATUS', codec: null, http: 404, waitedSeconds: null, retries: null });
+    expect(streamFailure('mpv exited with code 2')).toEqual({ code: 'mpv exited with code 2', codec: null, http: null, waitedSeconds: null, retries: null });
+  });
+
+  it('reads how often the player tried again before it gave up', () => {
+    expect(streamFailure('ERROR_CODE_IO_BAD_HTTP_STATUS (HTTP 403), after 4 retries')).toEqual({ code: 'ERROR_CODE_IO_BAD_HTTP_STATUS', codec: null, http: 403, waitedSeconds: null, retries: 4 });
+    expect(streamFailure('VLC could not play this, after 4 retries')).toEqual({ code: 'VLC could not play this', codec: null, http: null, waitedSeconds: null, retries: 4 });
   });
 });
 
@@ -76,7 +82,7 @@ describe('failureTitle', () => {
   });
 
   it('reads how long a channel waited for its picture', () => {
-    expect(streamFailure('no picture in 20 s')).toEqual({ code: 'no picture', codec: null, http: null, waitedSeconds: 20 });
+    expect(streamFailure('no picture in 20 s')).toEqual({ code: 'no picture', codec: null, http: null, waitedSeconds: 20, retries: null });
   });
 });
 

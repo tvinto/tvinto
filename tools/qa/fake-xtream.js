@@ -112,6 +112,9 @@ const hlsPieces = () => {
  *   /qa/fault?segment=fail&times=1      the next piece answers 500
  *   /qa/fault?cut=1                     closes every open stream request
  *   /qa/fault?live=hang                 every live channel answers 200 and sends nothing, until cleared
+ *   /qa/fault?hold=20                   for 20 s every --play request is refused with 403, as a provider
+ *                                       that still counts a connection which died without closing
+ *                                       (a television switched off mid-film, 30 November)
  *   /qa/fault                           clears them all
  *
  * And /qa/count says how many stream requests were made, and the most ever
@@ -125,7 +128,7 @@ const hlsPieces = () => {
  * connections to a provider that allows one (a subtitle chosen mid-film, 22
  * November). It is reset with /qa/count.
  */
-const fault = { live: null, playlist: null, segment: null, ms: 0, times: 0, segmentTimes: 0 };
+const fault = { holdUntil: 0, live: null, playlist: null, segment: null, ms: 0, times: 0, segmentTimes: 0 };
 let lastPlaylist = null;
 let skipAhead = 0;
 const counts = { playlists: 0, segments: 0, streams: 0, mostOpen: 0 };
@@ -180,6 +183,7 @@ function serveFault(q, res) {
     }
   }
   fault.live = q.get('live');
+  fault.holdUntil = q.get('hold') ? Date.now() + Number(q.get('hold')) * 1000 : 0;
   fault.playlist = q.get('playlist');
   fault.segment = q.get('segment');
   fault.ms = Number(q.get('ms') ?? 0);
@@ -662,6 +666,11 @@ const main = http
       }
       if (LIVE && /\/live\/[^/]+\/[^/]+\/\d+\.(ts|m3u8)$/.test(url.pathname)) {
         return serveLive(req, res);
+      }
+      if (PLAY && Date.now() < fault.holdUntil) {
+        console.log('fault: held connection, refused');
+        res.writeHead(403);
+        return res.end();
       }
       if (PLAY) {
         const size = require('fs').statSync(PLAY).size;

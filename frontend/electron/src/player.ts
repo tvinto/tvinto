@@ -5,7 +5,7 @@ import { ChildProcess, execFile, spawn } from 'child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'fs';
 import { connect, Socket } from 'net';
 import { dirname, join } from 'path';
-import { app, BrowserWindow, ipcMain, powerSaveBlocker, screen } from 'electron';
+import { app, BrowserWindow, ipcMain, powerMonitor, powerSaveBlocker, screen } from 'electron';
 import { desktopRecorder } from './recorderIpc';
 import { CacheState, LivePause, LiveWords } from './livePause';
 import { LiveRecovery, NO_PICTURE, START_TIMEOUT_MS } from './liveRecovery';
@@ -1589,6 +1589,16 @@ export const isPlaying = (): boolean => running !== null;
 /** Wires the renderer's request for playback to mpv. Called once, at startup. */
 export function registerNativePlayer(): void {
   setPlaybackLogFolder(app.getPath('userData'));
+  // The computer going to sleep: mpv closes as if the viewer had quit, so the
+  // position is kept and the stream let go of now. Left open, the connection
+  // dies with the sleep without closing, and a provider that allows one counts
+  // it on, turning the next play away (30 November). Nothing plays on waking.
+  powerMonitor.on('suspend', () => {
+    if (keys) {
+      playbackLog('app: the computer is going to sleep; closing the player');
+      keys.send(['quit']);
+    }
+  });
   ipcMain.handle('xtream:player-command', (event, command: PlayerCommand) => {
     if (!fromAppPage(event)) {
       return;

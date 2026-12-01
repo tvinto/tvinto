@@ -111,8 +111,15 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
     private String pictureMode = PictureMode.ORIGINAL;
     @Nullable
     private String pictureUrl;
-    /** Closed by the sleep timer: nothing is handed back to play on behind the launcher. */
+    /**
+     * Closed by the sleep timer, or because nobody can see it any more (onStop):
+     * nothing is handed back to play on behind the launcher or a dark screen.
+     */
     private boolean sleptOut = false;
+    /** Between onResume and onPause: somebody is looking at it. */
+    private boolean inFront = false;
+    /** How many times this film has been tried again after failing to open (Reconnect). */
+    private int reconnects = 0;
 
     /** The controls for a film or an episode (design section 5b), in place of Media3's own. */
     @Nullable
@@ -458,6 +465,7 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
             @Override
             public void onRenderedFirstFrame() {
                 pictured = true;
+                reconnects = 0;
                 startWatch.disarm();
                 if (session != null) {
                     session.onFirstFrame();
@@ -479,6 +487,16 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
 
             @Override
             public void onPlayerError(PlaybackException error) {
+                // Nobody is watching: the television is going dark, or has.
+                // Media3's own ERROR_CODE_TIMEOUT comes here as the screen
+                // goes, when letting go of the picture takes too long (Sentry
+                // TVINTO-7). Not a failure to show or report: it closes with
+                // the position kept, and the show's page offers Resume.
+                if (!inFront) {
+                    android.util.Log.i("TvintoPlayer", "Closed while out of sight: " + error.getErrorCodeName());
+                    closeOutOfSight();
+                    return;
+                }
                 // The pause's own file would not play: live again, rather than closing.
                 if (livePause != null) {
                     android.util.Log.e("TvintoPlayer", "Paused channel would not play: " + error.getErrorCodeName());
@@ -494,6 +512,11 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
                 // The next episode, turned away because the last one's connection
                 // still counted: once more, after a pause (FilmControls.onOpenFailed).
                 if (film != null && film.onOpenFailed(error.getErrorCodeName())) {
+                    return;
+                }
+                // A provider still counting a connection that died: again, a
+                // little later each time, saying so (Reconnect).
+                if (film != null && reconnect(describe(error))) {
                     return;
                 }
                 // Said rather than swallowed. Closing silently is what this did
@@ -885,7 +908,7 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
         // Set before the report, so that the onPause and onDestroy which follow
         // finish() cannot overwrite it on their way past.
         failed = true;
-        PlaybackReports.failure(position, describe(error));
+        PlaybackReports.failure(position, Reconnect.withRetries(describe(error), reconnects));
 
         // Also to logcat, because the app above can only show what it is told
         // and this is the one place that knows the whole exception.
@@ -1749,9 +1772,60 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
         }
     }
 
+    /**
+     * Tries the film again after a wait, when Reconnect says this error is
+     * worth it; true when it will. From where it had got to: a player that
+     * failed keeps its position, and prepare opens it there.
+     */
+    private boolean reconnect(String errorCode) {
+        long wait = Reconnect.waitBefore(reconnects, errorCode);
+        if (wait < 0 || player == null) {
+            return false;
+        }
+        reconnects++;
+        android.util.Log.i("TvintoPlayer", "Reconnecting in " + wait + " ms (" + reconnects + "): " + errorCode);
+        if (film != null) {
+            film.reconnecting();
+        }
+        reporter.postDelayed(() -> {
+            if (player != null && !isFinishing()) {
+                player.prepare();
+            }
+        }, wait);
+        return true;
+    }
+
+    /**
+     * Closes with the position kept and nothing reported: the screen went
+     * dark, the television into standby, or Home was pressed. The stream is
+     * let go of at once rather than when Android gets round to the process --
+     * a provider that allows one connection counts it until then, and longer
+     * if the process dies with it open. A film comes back to its page with
+     * Resume; a channel to its page or the guide. Nothing plays on its own.
+     */
+    private void closeOutOfSight() {
+        PlaybackReports.closedOutOfSight();
+        publishPosition();
+        sleptOut = true;
+        if (player != null) {
+            player.setPlayWhenReady(false);
+        }
+        finish();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (!isFinishing() && !isChangingConfigurations()) {
+            android.util.Log.i("TvintoPlayer", "Out of sight; closing with the position kept");
+            closeOutOfSight();
+        }
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        inFront = true;
         reminders.resumed();
         if (sleep != null) {
             sleep.resumed();
@@ -1791,6 +1865,7 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
     @Override
     protected void onPause() {
         super.onPause();
+        inFront = false;
         reminders.paused();
         if (sleep != null) {
             sleep.paused();

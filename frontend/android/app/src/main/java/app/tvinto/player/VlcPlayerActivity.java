@@ -64,6 +64,14 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
     private VLCVideoLayout videoLayout;
 
     private volatile boolean failed = false;
+    /** Between onResume and onPause: somebody is looking at it. */
+    private boolean inFront = false;
+    /** How many times this film has been tried again after failing to open (Reconnect). */
+    private int reconnects = 0;
+    /** What was opened last, and from where, for trying it again. */
+    @Nullable
+    private String openedUrl = null;
+    private long openedFrom = 0L;
 
     /** Changing channel without leaving the player, as in PlayerActivity. See ChannelSession. */
     @Nullable
@@ -156,6 +164,7 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
                 applyPicture();
                 // VLC's nearest thing to a first frame: a video output exists.
                 startWatch.disarm();
+                reconnects = 0;
                 if (session != null) {
                     session.onFirstFrame();
                 }
@@ -195,6 +204,12 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
                 publishPosition();
                 finish();
             } else if (event.type == MediaPlayer.Event.EncounteredError) {
+                // Nobody is watching (PlayerActivity.closeOutOfSight).
+                if (!inFront) {
+                    android.util.Log.i("TvintoPlayer", "VLC closed while out of sight");
+                    closeOutOfSight();
+                    return;
+                }
                 if (session != null && session.onFailure("VLC could not play this")) {
                     android.util.Log.e("TvintoPlayer", "VLC could not play a switched channel");
                     return;
@@ -202,10 +217,13 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
                 if (film != null && film.onOpenFailed("VLC could not play this")) {
                     return;
                 }
+                if (film != null && reconnect()) {
+                    return;
+                }
                 // VLC does not say what went wrong in any structured way, so
                 // there is nothing more specific to pass on than the fact.
                 failed = true;
-                PlaybackReports.failure(currentPositionSeconds(), "VLC could not play this");
+                PlaybackReports.failure(currentPositionSeconds(), Reconnect.withRetries("VLC could not play this", reconnects));
                 android.util.Log.e("TvintoPlayer", "VLC playback failed");
                 finish();
             }
@@ -339,6 +357,8 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
         if (frameRate != null) {
             frameRate.restart();
         }
+        openedUrl = url;
+        openedFrom = startSeconds;
         Media media = new Media(libVlc, Uri.parse(url));
         if (film == null) {
             startWatch.arm();
@@ -939,9 +959,49 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
         return super.dispatchKeyEvent(event);
     }
 
+    /** As PlayerActivity's: the film again after a wait, from where it had got to. */
+    private boolean reconnect() {
+        long wait = Reconnect.waitBefore(reconnects, "VLC could not play this");
+        String url = openedUrl;
+        if (wait < 0 || url == null || film == null) {
+            return false;
+        }
+        long from = Math.max(currentPositionSeconds(), openedFrom);
+        reconnects++;
+        android.util.Log.i("TvintoPlayer", "VLC reconnecting in " + wait + " ms (" + reconnects + ")");
+        film.reconnecting();
+        reporter.postDelayed(() -> {
+            if (player != null && !isFinishing()) {
+                openAt(url, from);
+            }
+        }, wait);
+        return true;
+    }
+
+    /** As PlayerActivity's: closed with the position kept and nothing reported. */
+    private void closeOutOfSight() {
+        PlaybackReports.closedOutOfSight();
+        publishPosition();
+        // Paused, not stopped: a stopped VLC reports the position as 0 when closing reports it again.
+        if (player != null && player.isPlaying()) {
+            player.pause();
+        }
+        finish();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (!isFinishing() && !isChangingConfigurations()) {
+            android.util.Log.i("TvintoPlayer", "VLC out of sight; closing with the position kept");
+            closeOutOfSight();
+        }
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        inFront = true;
         reminders.resumed();
         if (sleep != null) {
             sleep.resumed();
@@ -951,6 +1011,7 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
     @Override
     protected void onPause() {
         super.onPause();
+        inFront = false;
         reminders.paused();
         if (sleep != null) {
             sleep.paused();

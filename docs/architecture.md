@@ -25,13 +25,18 @@ An Angular app, zoneless and built on signals.
   streams Media3 can't play. The channel banner, mini guide, audio and
   subtitle menu and sleep timer are drawn natively too, so they work on top of
   the video. TV builds also get launcher rows, a launcher banner, frame rate
-  matching and remote control navigation everywhere.
+  matching and remote control navigation everywhere. When the screen goes
+  off (the television switched off or into standby, a phone locked, Home), the
+  player closes at once with the position kept and the stream let go of, so a
+  provider that allows one connection is not left counting it; the film's
+  page then offers Resume, and nothing plays by itself.
 - **Windows** wraps it with Electron (`frontend/electron/`). Video plays in
   mpv, which comes with the installer, because Chromium can't decode HEVC.
   Every time mpv starts, stops or is reopened goes into `playback.log` in
   the app's data folder (`%APPDATA%\Tvinto\playback.log`), with mpv's reason
   for ending a stream and no addresses or passwords. A live channel that mpv
   ends by itself is opened again at the live edge, up to three times in a row.
+  The computer going to sleep closes mpv as if you had quit, position kept.
 - **A browser** can run the same build, minus the parts that need a device
   (talking to the provider directly, keeping everything locally).
 

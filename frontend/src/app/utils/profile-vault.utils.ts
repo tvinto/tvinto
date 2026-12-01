@@ -212,6 +212,18 @@ export interface Return {
 }
 
 /** Whether coming back to the app should ask who is watching, as a cold start does. */
+/**
+ * How long the app was away, at a return: since it went to the background, or,
+ * when its own player had the screen then, since that player closed out of
+ * sight (the television switched off mid-film, task 51). A player that
+ * closed before the app last went away does not count.
+ */
+export const awayFor = (at: { now: number; hiddenAt: number | null; leftAt: number; playerClosedOutOfSightAt: number | null }): number => {
+  const closed = at.playerClosedOutOfSightAt;
+  const since = at.hiddenAt ?? (closed !== null && closed >= at.leftAt ? closed : null);
+  return since === null ? 0 : Math.max(0, at.now - since);
+};
+
 export const shouldAskOnReturn = (vault: ProfileVault | null, back: Return, afterMs = ASK_AGAIN_AFTER_MS): boolean =>
   shouldAskWhoIsWatching(vault) &&
   back.awayMs >= afterMs &&

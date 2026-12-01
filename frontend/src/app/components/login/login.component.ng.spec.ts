@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subject } from 'rxjs';
 import { LoginComponent } from './login.component';
 import { AccountService } from '../../services/account.service';
 import { SyncStartService } from '../../services/sync-start.service';
@@ -66,5 +67,55 @@ describe('LoginComponent from a phone', () => {
     page.fromPhone({ name: 'ana', password: 'secret' });
 
     expect(page.form.getRawValue()).toMatchObject({ username: 'ana', password: 'secret' });
+  });
+});
+
+/**
+ * A session kept from before is checked with no form on screen: a television
+ * woken from standby showed the sign-in form for the check's seconds and then
+ * went on by itself, which looked like being signed out (30 November).
+ */
+describe('LoginComponent checking a kept session', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    (globalThis as { fetch?: unknown }).fetch = jest.fn(() => new Promise(() => undefined));
+  });
+
+  afterEach(() => jest.useRealTimers());
+
+  function login(answer: Subject<boolean>): LoginComponent {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AccountService, useValue: { localProfile: { active: () => false }, getToken: () => 'kept', refresh: () => answer } },
+        { provide: Router, useValue: {} },
+        { provide: SyncStartService, useValue: {} },
+        { provide: ActivatedRoute, useValue: { snapshot: { routeConfig: { path: '' }, queryParamMap: new Map() } } },
+        { provide: OnboardingService, useValue: {} },
+        { provide: FirstLoadService, useValue: {} },
+        { provide: ToastService, useValue: {} },
+        { provide: ServiceKindService, useValue: {} },
+        { provide: TvNavigationService, useValue: { isTelevision: () => true } }
+      ]
+    });
+    TestBed.overrideComponent(LoginComponent, { set: { template: '', imports: [] } });
+    return TestBed.createComponent(LoginComponent).componentInstance;
+  }
+
+  it('shows no form while checking, and one line once it takes a while', () => {
+    const page = login(new Subject<boolean>());
+
+    expect(page.checkingSession()).toBe(true);
+    expect(page.slowSession()).toBe(false);
+    jest.advanceTimersByTime(1000);
+    expect(page.slowSession()).toBe(true);
+  });
+
+  it('shows the form when the session was refused', () => {
+    const answer = new Subject<boolean>();
+    const page = login(answer);
+
+    answer.next(false);
+
+    expect(page.checkingSession()).toBe(false);
   });
 });

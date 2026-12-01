@@ -28,7 +28,7 @@ not answer. Each of these is one report with a short code and a few numbers:
 
 | What failed | What the report says |
 |---|---|
-| A stream that won't start, or stops and doesn't come back | which player (Media3, VLC, the desktop's, the page's), its error code, whether it was live TV, a film or an episode, the file type (ts, m3u8, mkv), the codec when the player named one, the HTTP status, how many seconds it played, and for a live channel that showed no picture, how long it waited (20 seconds) |
+| A stream that won't start, or stops and doesn't come back | which player (Media3, VLC, the desktop's, the page's), its error code, whether it was live TV, a film or an episode, the file type (ts, m3u8, mkv), the codec when the player named one, the HTTP status, how many seconds it played, how many times the player tried again first, and for a live channel that showed no picture, how long it waited (20 seconds) |
 | A guide that won't load | at which stage (opening, downloading, reading), the HTTP status, whether it was too large, its size in whole megabytes and how many programmes it got to |
 | A sync that fails | which call (sending changes or fetching them) and the HTTP status. Not while the device is offline |
 | TMDB or OpenSubtitles failing | the HTTP status, nothing else |
@@ -40,7 +40,15 @@ in the code they happened.
 
 Closing the player yourself is never a failure: pressing Back or Escape,
 closing it, or choosing another channel sends nothing, even when the stream
-never started.
+never started. Nor is switching the television off, putting the phone to
+sleep or the computer to sleep mid-film: the player closes with your place
+kept, and an error on the way out is not reported.
+
+A film or an episode your provider turns away, or that gets no answer, is
+tried again a few times over about 20 seconds ("Reconnecting…"), because a
+provider that allows one connection often still counts the one before for a
+while. If it then plays, nothing is sent; if it never does, one report says
+how many times it was tried.
 
 A provider having a bad evening would otherwise send one of these for every
 channel tried, so they are grouped: at most one report of each failure (each title) every five

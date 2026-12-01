@@ -155,7 +155,8 @@ export class WebUpdateService {
       waiting: this.waiting() !== null,
       playing: this.player().active(),
       returnedAfterMs: justBack ? returned.afterMs : null,
-      idleMs: now - this.lastInput,
+      // The remote's presses in the native player never reach this page.
+      idleMs: now - Math.max(this.lastInput, this.player().endedAt),
       visible: document.visibilityState === 'visible'
     });
     if (!moment) {

@@ -340,6 +340,9 @@ public class NativePlayerPlugin extends Plugin {
         String itemId = PlaybackReports.takeItem();
         payload.put("itemId", itemId == null ? JSObject.NULL : itemId);
 
+        long outOfSight = PlaybackReports.takeClosedOutOfSight();
+        payload.put("closedOutOfSightAt", outOfSight > 0 ? outOfSight : JSObject.NULL);
+
         String step = PlaybackReports.takeChannelStep();
         payload.put("channelStep", step == null ? JSObject.NULL : step);
 

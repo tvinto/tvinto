@@ -4,6 +4,7 @@ import {
   forgetProfile,
   homeVault,
   readVault,
+  awayFor,
   shouldAskOnReturn,
   shouldAskWhoIsWatching,
   stashActive,
@@ -167,5 +168,23 @@ describe("asking again when the app comes back", () => {
   it('not straight after a switch restarted the app', () => {
     expect(shouldAskOnReturn(withHousehold, { ...back, sinceSwitchMs: 60_000 })).toBe(false);
     expect(shouldAskOnReturn(withHousehold, { ...back, sinceSwitchMs: 2 * 60 * 60 * 1000 })).toBe(true);
+  });
+});
+
+describe('awayFor', () => {
+  const HOUR = 60 * 60 * 1000;
+  const now = 10 * HOUR;
+
+  it('counts from when the app went to the background', () => {
+    expect(awayFor({ now, hiddenAt: now - HOUR, leftAt: now - HOUR, playerClosedOutOfSightAt: null })).toBe(HOUR);
+  });
+
+  it('counts from when the player closed with the television off, when the player had the screen', () => {
+    expect(awayFor({ now, hiddenAt: null, leftAt: now - 2 * HOUR, playerClosedOutOfSightAt: now - HOUR })).toBe(HOUR);
+  });
+
+  it('is no time away after watching, or for a player that closed before the app last left', () => {
+    expect(awayFor({ now, hiddenAt: null, leftAt: now - HOUR, playerClosedOutOfSightAt: null })).toBe(0);
+    expect(awayFor({ now, hiddenAt: null, leftAt: now - HOUR, playerClosedOutOfSightAt: now - 2 * HOUR })).toBe(0);
   });
 });
