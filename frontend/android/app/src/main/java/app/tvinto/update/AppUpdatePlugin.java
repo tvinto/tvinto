@@ -7,6 +7,8 @@ import android.provider.Settings;
 
 import androidx.core.content.FileProvider;
 
+import app.tvinto.AppIdentity;
+
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -70,6 +72,11 @@ public class AppUpdatePlugin extends Plugin {
         String url = call.getString("url");
         String sha256 = call.getString("sha256", "");
         String version = call.getString("version", "update");
+        // A published APK is the real app, never this one's update (build.gradle).
+        if (AppIdentity.isTestApp(getContext())) {
+            call.reject("The test app takes no published APK");
+            return;
+        }
         // Fail closed: an update with no hash to check would be installed on
         // whatever arrived.
         if (sha256 == null || !sha256.matches("[0-9a-fA-F]{64}")) {

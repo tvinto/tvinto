@@ -2,7 +2,7 @@
 //
 // Evaluates an expression in the TV emulator's WebView and prints the result
 // as JSON. Needs the WebView forwarded to port 9333 first (tvbuild.sh does it):
-//   adb forward tcp:9333 localabstract:webview_devtools_remote_$(adb shell pidof app.tvinto)
+//   adb forward tcp:9333 localabstract:webview_devtools_remote_$(adb shell pidof app.tvinto.test)
 //
 // The expression may return a promise. Never print provider addresses or
 // credentials from here: read them inside the page and print only what they

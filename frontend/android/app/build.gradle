@@ -1,5 +1,19 @@
 apply plugin: 'com.android.application'
 
+/*
+ * The test app: every build not signed with the release key.
+ *
+ * Installed beside the real Tvinto rather than over it (29 November): its own
+ * id (`app.tvinto.test`), name, icon and banner (src/testApp/res), and its own
+ * link scheme, so the television's rows and reminders of one never open the
+ * other. It never takes a published web bundle or APK (WebUpdatePlugin), so it
+ * always runs the code it was built with. Only the release workflow has the
+ * key, so only it builds `app.tvinto`; publish:apk refuses anything else.
+ * A local build could not have updated the released app anyway: its key differs.
+ */
+def testApp = !System.getenv('TVINTO_KEYSTORE')
+def linkScheme = testApp ? 'tvinto-test' : 'tvinto'
+
 android {
     namespace = "app.tvinto"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -25,6 +39,11 @@ android {
         versionCode 45
         versionName "1.0.148"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        if (testApp) {
+            applicationIdSuffix ".test"
+        }
+        manifestPlaceholders = [linkScheme: linkScheme]
+        resValue "string", "link_scheme", linkScheme
 
         /*
          * VLC ships a native library per architecture, and all of them together
@@ -76,6 +95,10 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
+    }
+    if (testApp) {
+        // Over main's: "Tvinto Test", and the icons and banner with a TEST badge (tools/brand/test-badge.py).
+        sourceSets.debug.res.srcDirs += 'src/testApp/res'
     }
 }
 

@@ -23,6 +23,8 @@ const { execFileSync } = require('child_process');
 const WebSocket = require(path.join(__dirname, '../../frontend/node_modules/ws'));
 
 const arg = (name, fallback) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : fallback);
+// The test app (app.tvinto.test) unless told otherwise: the real one is the owner's.
+const APP = process.env.TVINTO_APP || 'app.tvinto.test';
 const PORT = Number(arg('--port', 9333));
 const PROVIDER = arg('--provider', 'http://127.0.0.1:8767');
 const CATEGORY = arg('--category', '4');
@@ -342,9 +344,9 @@ async function main() {
   await scenario('home', async () => {
     adb('shell', 'input', 'keyevent', '3');
     await sleep(1500);
-    const left = !/app\.tvinto/.test(front());
+    const left = !front().includes(APP);
     const streamingWhileAway = await channelsFetchedOver(3000);
-    adb('shell', 'am', 'start', '-n', 'app.tvinto/.MainActivity');
+    adb('shell', 'am', 'start', '-n', `${APP}/app.tvinto.MainActivity`);
     await sleep(3000);
     return { leftTheApp: left, channelsStreamingWhileAway: streamingWhileAway, windowAfterReturn: await native() };
   });

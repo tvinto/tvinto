@@ -16,6 +16,8 @@ import androidx.tvprovider.media.tv.PreviewProgram;
 import androidx.tvprovider.media.tv.TvContractCompat;
 import androidx.tvprovider.media.tv.WatchNextProgram;
 
+import app.tvinto.AppIdentity;
+
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -95,7 +97,7 @@ public class HomeScreenPlugin extends Plugin {
         PreviewChannel existing = id >= 0 ? helper.getPreviewChannel(id) : null;
         PreviewChannel wanted = new PreviewChannel.Builder()
             .setDisplayName(name)
-            .setAppLinkIntentUri(Uri.parse("tvinto://open"))
+            .setAppLinkIntentUri(Uri.parse(AppIdentity.ownLink(getContext(), "tvinto://open")))
             .setInternalProviderId("favourites")
             .setLogo(logo(getContext()))
             .build();
@@ -123,7 +125,7 @@ public class HomeScreenPlugin extends Plugin {
                 .setDescription(item.optString("description", ""))
                 .setPosterArtUri(posterOf(item))
                 .setPosterArtAspectRatio(TvContractCompat.PreviewPrograms.ASPECT_RATIO_16_9)
-                .setIntentUri(Uri.parse(item.getString("link")))
+                .setIntentUri(Uri.parse(AppIdentity.ownLink(getContext(), item.getString("link"))))
                 .setInternalProviderId(key)
                 // Higher first: the order the web app sent.
                 .setWeight(items.length() - i)
@@ -172,7 +174,7 @@ public class HomeScreenPlugin extends Plugin {
                 .setDescription(item.optString("description", ""))
                 .setPosterArtUri(posterOf(item))
                 .setPosterArtAspectRatio(TvContractCompat.PreviewPrograms.ASPECT_RATIO_2_3)
-                .setIntentUri(Uri.parse(item.getString("link")))
+                .setIntentUri(Uri.parse(AppIdentity.ownLink(getContext(), item.getString("link"))))
                 .setInternalProviderId(key)
                 .setBrowsable(true);
             int duration = (int) Math.min(Integer.MAX_VALUE, item.optLong("durationMs", 0L));

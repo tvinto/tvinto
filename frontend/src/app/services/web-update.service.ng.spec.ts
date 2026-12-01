@@ -132,6 +132,15 @@ describe('WebUpdateService', () => {
       expect(plugin.download).not.toHaveBeenCalled();
     });
 
+    it('never asks in the test app, which runs only the code it was built with', async () => {
+      const service = build('android', { ...STATE, fixed: true });
+
+      await service.check();
+
+      expect(fetched).not.toHaveBeenCalled();
+      expect(plugin.download).not.toHaveBeenCalled();
+    });
+
     it('refuses one that needs an APK this phone has not got', async () => {
       publishes({ ...MANIFEST, minNative: '2.0.0' });
       const service = build();

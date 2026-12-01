@@ -69,7 +69,7 @@ const readValue = (file, pattern, what) => {
 const apk = chosenFile();
 
 if (!existsSync(apk)) {
-  die(`No APK at ${apk}. Build one with \`gradlew assembleDebug\` in frontend/android.`);
+  die(`No APK at ${apk}. The release workflow builds it: \`gradlew assembleDebug -PforDevices\` with the release key.`);
 }
 
 const version = readValue(GRADLE, /versionName\s+"([^"]+)"/, 'versionName');
@@ -134,8 +134,19 @@ if (!configured) {
 if (bytes.includes('lib/x86_64/') && !process.argv.includes('--with-emulator')) {
   die(
     'That APK carries x86_64, which only the emulators use. Build the one to publish with ' +
-      '`tools/build-apk.cmd -PforDevices` (or pass --with-emulator).'
+      '`gradlew assembleDebug -PforDevices` and the release key, as the release workflow does (or pass --with-emulator).'
   );
+}
+
+/*
+ * Not the test app (app.tvinto.test): every build without the release key is
+ * one (build.gradle), and published it would install beside the real app on
+ * every device rather than update it. The manifest is binary XML, its strings
+ * in UTF-8 or UTF-16.
+ */
+const manifest = readFromZip(bytes, 'AndroidManifest.xml');
+if (!manifest || ['utf8', 'utf16le'].some(encoding => manifest.includes(Buffer.from('app.tvinto.test', encoding)))) {
+  die('That APK is the test app (app.tvinto.test). Only the release workflow, with the release key, builds the one to publish.');
 }
 
 const pointsAt = checkBuiltConfig(configured.toString('utf8'), 'The config.js inside that APK', die);

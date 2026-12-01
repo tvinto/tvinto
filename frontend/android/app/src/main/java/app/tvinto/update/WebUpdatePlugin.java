@@ -1,5 +1,7 @@
 package app.tvinto.update;
 
+import app.tvinto.AppIdentity;
+
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -40,6 +42,8 @@ public class WebUpdatePlugin extends Plugin {
         state.put("version", running != null ? running : WebBundles.appVersion(getContext()));
         state.put("app", WebBundles.appVersion(getContext()));
         state.put("downloaded", running != null);
+        // The test app runs only the code it was built with (build.gradle).
+        state.put("fixed", AppIdentity.isTestApp(getContext()));
 
         String pending = WebBundles.pendingVersion(getContext(), served);
         if (pending == null) {
@@ -70,6 +74,10 @@ public class WebUpdatePlugin extends Plugin {
         String url = call.getString("url");
         String version = call.getString("version");
         String sha256 = call.getString("sha256");
+        if (AppIdentity.isTestApp(getContext())) {
+            call.reject("The test app takes no published bundle");
+            return;
+        }
 
         new Thread(() -> {
             try {

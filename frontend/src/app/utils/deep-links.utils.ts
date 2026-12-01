@@ -27,7 +27,8 @@ export function routeForLink(link: string): LinkTarget | null {
   } catch {
     return null;
   }
-  if (url.protocol !== 'tvinto:') {
+  // tvinto-test: in the test app (android build.gradle), which opens on its own links only.
+  if (url.protocol !== 'tvinto:' && url.protocol !== 'tvinto-test:') {
     return null;
   }
   // `tvinto://watch?..` puts "watch" in the host; `tvinto:watch?..` in the path.
@@ -65,5 +66,5 @@ export function routeForLink(link: string): LinkTarget | null {
  * (android device/StartUp.java, DeepLinksService).
  */
 export function isStartLink(link: string): boolean {
-  return /^tvinto:(\/\/)?start\/?(\?.*)?$/i.test(link.trim());
+  return /^tvinto(-test)?:(\/\/)?start\/?(\?.*)?$/i.test(link.trim());
 }

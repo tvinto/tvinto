@@ -115,7 +115,12 @@ export class AppUpdateService {
   async check(): Promise<void> {
     let installed: string;
     try {
-      installed = (await this.webUpdate.state()).app;
+      const state = await this.webUpdate.state();
+      if (state.fixed) {
+        // The test app: a published APK is the real app, never its update.
+        return;
+      }
+      installed = state.app;
     } catch {
       return;
     }

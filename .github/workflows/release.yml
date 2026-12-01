@@ -248,6 +248,8 @@ jobs:
           [ -n "$KEYSTORE_BASE64" ] || { echo "::error::Secret TVINTO_KEYSTORE_BASE64 is not set."; exit 1; }
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/tvinto.keystore"
       # Arm only (-PforDevices); publish:apk refuses an APK carrying x86_64.
+      # The release key is what makes it app.tvinto: without it build.gradle
+      # makes the test app, which publish:apk refuses too.
       - name: Build
         working-directory: frontend/android
         env:
