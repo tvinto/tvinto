@@ -40,6 +40,8 @@ const args = Object.fromEntries(
     return pairs;
   }, [])
 );
+// The test app (app.tvinto.test) unless told otherwise: the real one is the owner's.
+const APP = process.env.TVINTO_APP || 'app.tvinto.test';
 const PORT = Number(args.port ?? 9223);
 const OUT = path.resolve(args.out ?? 'qa-out');
 const ONLY = args.only ? new Set(args.only.split(',')) : null;
@@ -696,9 +698,9 @@ async function walk(screen) {
     find(screen.id, 'high', 'focus-lost-after-back', `Back from ${screen.id} landed with nothing focused`);
   }
   const foreground = execFileSync('adb', ['shell', 'dumpsys window | grep mCurrentFocus']).toString();
-  if (!foreground.includes('app.tvinto')) {
+  if (!foreground.includes(APP)) {
     find(screen.id, 'info', 'back-left-app', 'Back from here closed the app');
-    execFileSync('adb', ['shell', 'am', 'start', '-n', 'app.tvinto/.MainActivity']);
+    execFileSync('adb', ['shell', 'am', 'start', '-n', `${APP}/app.tvinto.MainActivity`]);
     await sleep(6000);
     await reconnect();
   }
@@ -708,7 +710,7 @@ async function walk(screen) {
 
 async function reconnect() {
   try { ws.close(); } catch {}
-  const pid = execFileSync('adb', ['shell', 'pidof', 'app.tvinto']).toString().trim();
+  const pid = execFileSync('adb', ['shell', 'pidof', APP]).toString().trim();
   execFileSync('adb', ['forward', `tcp:${PORT}`, `localabstract:webview_devtools_remote_${pid}`]);
   await connect();
 }

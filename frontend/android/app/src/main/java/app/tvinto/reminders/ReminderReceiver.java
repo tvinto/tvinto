@@ -53,7 +53,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         if (ReminderBanner.ringInPlayer(reminder.key, reminder.streamId, reminder.channel, reminder.title,
             ReminderStore.text(context, "starting", "Starting: %s"),
             ReminderStore.text(context, "watchHint", "OK: watch"),
-            reminder.watchLink())) {
+            reminder.watchLink(context))) {
             android.util.Log.i(TAG, "Reminder said in the player");
             ReminderStore.markFired(context, key);
             return;
@@ -92,7 +92,7 @@ public class ReminderReceiver extends BroadcastReceiver {
             manager.createNotificationChannel(channel);
         }
 
-        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(reminder.watchLink()), context, MainActivity.class)
+        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(reminder.watchLink(context)), context, MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent tap = PendingIntent.getActivity(
             context, reminder.key.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

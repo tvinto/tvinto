@@ -39,12 +39,13 @@
               tvinto:// links: a reminder's notification and banner, and the
               television's home-screen rows, open the app on a channel, a
               film or a show with one (DeepLinksService in the web app).
+              tvinto-test:// in the test app (build.gradle), so neither opens the other.
             -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="tvinto" />
+                <data android:scheme="${linkScheme}" />
             </intent-filter>
 
         </activity>

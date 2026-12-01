@@ -36,6 +36,9 @@ export interface WebBundleState {
    * APK older than 1.0.3.
    */
   pending?: string | null;
+
+  /** The test app (`app.tvinto.test`), which runs only the code it was built with: it takes no bundle and no APK. */
+  fixed?: boolean;
 }
 
 export interface WebUpdatePlugin {

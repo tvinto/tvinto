@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.provider.Settings;
 
+import app.tvinto.AppIdentity;
 import app.tvinto.MainActivity;
 
 /**
@@ -55,7 +56,7 @@ public final class StartUp {
         if (!enabled(context) || !allowed(context)) {
             return;
         }
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("tvinto://start"), context, MainActivity.class)
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(AppIdentity.ownLink(context, "tvinto://start")), context, MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         try {
             context.startActivity(intent);

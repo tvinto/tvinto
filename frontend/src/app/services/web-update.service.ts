@@ -197,6 +197,9 @@ export class WebUpdateService {
     }
 
     this.state.set(state);
+    if (state.fixed) {
+      return;
+    }
     // Downloaded on an earlier run and not yet in use: it is waiting just the
     // same, and restarting is what brings it in.
     if (state.pending) {

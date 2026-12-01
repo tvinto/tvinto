@@ -38,6 +38,8 @@ const args = Object.fromEntries(
   }, [])
 );
 const SERIAL = args.serial ?? 'emulator-5556';
+// The test app (app.tvinto.test) unless told otherwise: the real one is the owner's.
+const APP = process.env.TVINTO_APP || 'app.tvinto.test';
 const PORT = Number(args.port ?? 9224);
 const OUT = path.resolve(args.out ?? 'qa-phone');
 const ONLY = args.only ? new Set(args.only.split(',')) : null;
@@ -161,7 +163,7 @@ async function back() {
 }
 
 function stillOpen() {
-  return adb('shell', 'dumpsys window | grep mCurrentFocus').includes('app.tvinto');
+  return adb('shell', 'dumpsys window | grep mCurrentFocus').includes(APP);
 }
 
 // ------------------------------------------------------------ what it checks
@@ -389,7 +391,7 @@ async function walk(screen) {
   await back();
   if (!stillOpen()) {
     find(screen.id, screen.id === 'for-you' ? 'info' : 'high', 'back-closed-the-app', `Back from ${before} closed the app`);
-    adb('shell', 'am', 'start', '-n', 'app.tvinto/.MainActivity');
+    adb('shell', 'am', 'start', '-n', `${APP}/app.tvinto.MainActivity`);
     await sleep(8000);
     await reconnect();
     return;
@@ -401,7 +403,7 @@ async function walk(screen) {
 
 async function reconnect() {
   try { ws.close(); } catch {}
-  const pid = adb('shell', 'pidof', 'app.tvinto').trim();
+  const pid = adb('shell', 'pidof', APP).trim();
   execFileSync('adb', ['-s', SERIAL, 'forward', `tcp:${PORT}`, `localabstract:webview_devtools_remote_${pid}`]);
   await connect();
 }

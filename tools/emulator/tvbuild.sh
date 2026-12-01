@@ -3,10 +3,11 @@
 # tools/build-apk.cmd must run outside the sandbox), install on the running
 # TV emulator, relaunch, and forward its WebView to port 9333 for tv.js.
 #
-# Pin versionName in android/app/build.gradle to 9.0.0 first, or the device
-# goes on running the web bundle it downloaded (CLAUDE.md), and put it back
-# before building anything to publish. It was 1.0.99 until the published web
-# bundle itself reached 1.0.99 (13 October); a pin has to be above it.
+# It builds the test app (app.tvinto.test, android/app/build.gradle), which
+# installs beside the real app and never takes a published web bundle: what
+# runs is what was just built. TVINTO_APP=app.tvinto only where the real app
+# is meant, and never on the owner's devices.
+APP=${TVINTO_APP:-app.tvinto.test}
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT/frontend" || exit 1
 npm run build 2>&1 | grep -iE " error|✘|Output location" || exit 1
@@ -24,12 +25,12 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk | tail -1
 # user 0 holds a user's account. An install wakes the app in every user,
 # so user 0's is stopped again at once unless it is the one being tested.
 U=$(adb shell am get-current-user | tr -d '\r')
-[ "$U" != 0 ] && adb shell am force-stop --user 0 app.tvinto
-adb shell am force-stop --user "$U" app.tvinto
+[ "$U" != 0 ] && adb shell am force-stop --user 0 "$APP"
+adb shell am force-stop --user "$U" "$APP"
 # Through a link that leads nowhere, which skips startup autoplay: nothing plays on its own.
-adb shell am start --user "$U" -a android.intent.action.VIEW -d "tvinto://nothing" -n app.tvinto/.MainActivity >/dev/null
+adb shell am start --user "$U" -a android.intent.action.VIEW -d "tvinto-test://nothing" -n "$APP/app.tvinto.MainActivity" >/dev/null
 sleep 18
-PID=$(adb shell ps -A | grep "^u${U}_" | grep 'app.tvinto$' | awk '{print $2}' | head -1)
+PID=$(adb shell ps -A | grep "^u${U}_" | grep " $APP$" | awk '{print $2}' | head -1)
 adb forward --remove-all
 adb forward tcp:9333 localabstract:webview_devtools_remote_$PID >/dev/null
 echo "attached to $PID (user $U)"

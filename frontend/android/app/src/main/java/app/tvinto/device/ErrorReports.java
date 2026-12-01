@@ -8,6 +8,8 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import app.tvinto.AppIdentity;
+
 import java.io.File;
 import java.io.IOException;
 
@@ -109,7 +111,7 @@ public final class ErrorReports {
                 options.setDsn(NOWHERE);
                 options.setTransportFactory((o, request) -> new KeepOnDevice(store, o));
                 options.setRelease("tvinto-android@" + versionName(app));
-                options.setEnvironment("android");
+                options.setEnvironment(AppIdentity.isTestApp(app) ? "android-test" : "android");
                 options.setSendDefaultPii(false);
                 options.setSendClientReports(false);
                 options.setEnableAutoSessionTracking(false);

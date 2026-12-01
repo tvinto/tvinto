@@ -57,7 +57,7 @@ cd frontend && npm run build                  # the web app, into dist/
 
 # Android: copy the web app into the Android project, then build an APK
 npx cap sync android
-cd android && ./gradlew assembleDebug
+cd android && ./gradlew assembleDebug        # the test app, app.tvinto.test (below)
 
 # Windows: copy the web app into Electron, then build an installer
 npx cap copy electron
@@ -176,7 +176,12 @@ maintainer:
 | `TVINTO_KEYSTORE_PASSWORD`, `TVINTO_KEY_ALIAS`, `TVINTO_KEY_PASSWORD` | Its password, the key's alias and the key's password. |
 
 `build.gradle` signs with that key when `TVINTO_KEYSTORE` names it, and with
-the machine's debug key otherwise. **Every published APK must carry the same
+the machine's debug key otherwise. Without the key it builds **the test app**:
+`app.tvinto.test`, "Tvinto Test" with a TEST badge on its icon and banner
+(`src/testApp/res`, `tools/brand/test-badge.py`), answering `tvinto-test://`
+links rather than `tvinto://`. It installs beside the real app and never
+touches it, and it takes no published web bundle or APK, so it always runs
+the code it was built with. `publish:apk` refuses it. **Every published APK must carry the same
 key**: Android refuses an update signed with another, and the only way past
 that is uninstalling, which loses what the device kept.
 
@@ -205,9 +210,11 @@ Each of these has cost someone hours.
   `shared/`. After changing the original, run
   `node frontend/electron/scripts/copy-shared.js`. A test fails until you do.
 - **An Android device keeps the web bundle it downloaded.** Installing a new
-  debug APK doesn't replace the web app the device already fetched from the
-  update feed, unless `versionName` or `versionCode` changed. To test a
-  build, set `versionName` higher than the published one, for the test only.
+  APK of the real app doesn't replace the web app it already fetched from the
+  update feed, unless `versionName` or `versionCode` changed. A local build is
+  the test app (`app.tvinto.test`, under Releasing), which never fetches one,
+  so test with that; the tools in `tools/emulator` and `tools/qa` use it
+  unless `TVINTO_APP` says otherwise.
 - **On Android, all Capacitor plugin calls share one thread.** A slow plugin
   method holds up every other plugin. Give slow methods their own thread (see
   `storage/DatabaseLanePlugin.java`).

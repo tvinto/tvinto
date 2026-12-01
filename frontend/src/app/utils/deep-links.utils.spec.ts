@@ -23,6 +23,11 @@ describe('tvinto:// links', () => {
     expect(routeForLink('tvinto://series/12?name=Dexter')).toEqual({ path: ['/series', '12'], queryParams: { name: 'Dexter' } });
   });
 
+  it("are the test app's too, in its own scheme", () => {
+    expect(routeForLink('tvinto-test://series/12?name=Dexter')).toEqual({ path: ['/series', '12'], queryParams: { name: 'Dexter' } });
+    expect(isStartLink('tvinto-test://start')).toBe(true);
+  });
+
   it('ignore anything else', () => {
     expect(routeForLink('https://example.com/watch?stream=1')).toBeNull();
     expect(routeForLink('tvinto://watch')).toBeNull();

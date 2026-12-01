@@ -51,8 +51,8 @@ final class ReminderStore {
         }
 
         /** The address that opens the app on this channel (DeepLinks in the web app). */
-        String watchLink() {
-            return "tvinto://watch?stream=" + android.net.Uri.encode(streamId)
+        String watchLink(Context context) {
+            return app.tvinto.AppIdentity.scheme(context) + "://watch?stream=" + android.net.Uri.encode(streamId)
                 + "&name=" + android.net.Uri.encode(channel)
                 + "&kind=reminder";
         }

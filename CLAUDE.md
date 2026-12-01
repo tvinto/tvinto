@@ -19,6 +19,11 @@ start" section lists the things that have actually cost time here. Then read
   the feature works.
 - **Every customisable feature also gets a `tvinto` command**, with its logic
   in `shared/`.
+- **Test on Android with the test app.** Every local APK build is
+  `app.tvinto.test` ("Tvinto Test"), which installs beside the real app and
+  never takes a published update; only the release workflow builds
+  `app.tvinto` (docs/building.md, "Releasing"). Never install over, clear or
+  uninstall `app.tvinto` on someone's device.
 
 ## Commands
 

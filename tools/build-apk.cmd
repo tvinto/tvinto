@@ -1,5 +1,6 @@
 @echo off
-REM Builds the debug APK, writing what happened to build-apk.log.
+REM Builds the debug APK, writing what happened to build-apk.log. It is the test
+REM app (app.tvinto.test) unless the release key is set (android/app/build.gradle).
 REM
 REM Spawned through WMI (Invoke-CimMethod Win32_Process Create) rather than run
 REM directly, because Gradle's daemon needs a loopback socket and Java's

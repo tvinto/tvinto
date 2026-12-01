@@ -1,4 +1,5 @@
 import { ErrorHandler, Injectable, computed, effect, inject, signal } from '@angular/core';
+import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { cleanLogTail, cleanReport, isReportAddress, mayReport } from '@shared/errorReports';
 import { recordAddress } from '@shared/providers/providerRecord';
@@ -232,11 +233,13 @@ export class ErrorReportsService {
     try {
       const sentry = await import('./error-reports.sentry');
       const platform = Capacitor.getPlatform();
+      // The test app (app.tvinto.test) reports apart from the real one, as its native side does.
+      const testApp = platform === 'android' && (await App.getInfo().catch(() => null))?.id.endsWith('.test');
       const version = (window as { __TVINTO_VERSION__?: unknown }).__TVINTO_VERSION__;
       sentry.init({
         dsn: this.dsn,
         release: desktop()?.release ?? `tvinto-web@${typeof version === 'string' ? version : 'unknown'}`,
-        environment: platform,
+        environment: testApp ? `${platform}-test` : platform,
         // Errors only: no breadcrumbs of what was pressed, no sessions, no
         // tracing, no replay -- each of those is a default integration.
         defaultIntegrations: false,
