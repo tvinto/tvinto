@@ -115,3 +115,4 @@ site-next/
 
 # Copied in by cli/scripts/publish.js for the npm package; the real one is at the root.
 cli/LICENSE
+/qa-runs/
