@@ -1140,7 +1140,7 @@
                        is cut, with Read more for the rest. -->
                   <div class="grid h-[15.25rem] shrink-0 grid-cols-[auto_1fr] gap-5 overflow-hidden border-b border-border p-3" data-guide-preview>
                     <div #previewBox class="relative aspect-video h-[12.5rem] overflow-hidden rounded-md bg-black" data-preview-box>
-                      @if (preview.state() === "failed") {
+                      @if (previewFailedHere()) {
                         <span class="absolute inset-0 flex items-center justify-center p-3 text-center text-sm text-muted-foreground">{{ 'preview.failed' | t }}</span>
                       } @else if (preview.state() !== "playing" && previewInfo(); as info) {
                         <span class="absolute inset-0 flex items-center justify-center p-3 text-center text-lg font-bold text-live">

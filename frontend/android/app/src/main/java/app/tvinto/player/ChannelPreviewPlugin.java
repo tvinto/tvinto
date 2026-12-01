@@ -3,6 +3,7 @@ package app.tvinto.player;
 import android.graphics.Color;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
 import android.widget.FrameLayout;
 
 import androidx.lifecycle.Lifecycle;
@@ -58,10 +59,78 @@ public class ChannelPreviewPlugin extends Plugin {
     /** The one preview there is, for PlayerActivity to take its player from (`takeOver`). */
     private static ChannelPreviewPlugin current;
 
+    /** Whether the window shows: off the screen while something in the page covers its box. */
+    private boolean shown = true;
+    /** Whether the page places the window itself (`Direct`): then a player handed back waits for it. */
+    private volatile boolean placedDirectly = false;
+
     @Override
     public void load() {
         current = this;
+        // Before the page loads (Capacitor loads plugins first), so the page has it from the start.
+        getBridge().getWebView().addJavascriptInterface(new Direct(), "TvintoPreview");
     }
+
+    /**
+     * `TvintoPreview.place` in the page: the window's place every frame the
+     * box moves, called straight from JavaScript instead of through the plugin
+     * queue every other plugin call waits in, one at a time on one thread,
+     * where a slow call elsewhere held a move up. Only the latest place is applied: a frame
+     * that comes while one waits replaces it.
+     */
+    private final class Direct {
+        private int[] wanted;
+        private boolean wantedShown;
+        private boolean posted;
+
+        @JavascriptInterface
+        public void place(double x, double y, double width, double height, boolean visible, double scale) {
+            int[] area = new int[] {
+                (int) Math.round(x * scale), (int) Math.round(y * scale), (int) Math.round(width * scale), (int) Math.round(height * scale)
+            };
+            if (area[2] <= 0 || area[3] <= 0) {
+                return;
+            }
+            placedDirectly = true;
+            synchronized (this) {
+                wanted = area;
+                wantedShown = visible;
+                if (posted) {
+                    return;
+                }
+                posted = true;
+            }
+            getActivity().runOnUiThread(() -> {
+                int[] at;
+                boolean show;
+                synchronized (this) {
+                    at = wanted;
+                    show = wantedShown;
+                    posted = false;
+                }
+                lastArea = at;
+                shown = show;
+                if (view != null) {
+                    ChannelPreviewPlugin.this.place(at[0], at[1], at[2], at[3]);
+                }
+            });
+        }
+
+        /**
+         * Where the window is, for tools/qa/preview-follow.js to hold against
+         * the box: its rectangle in screen pixels from the WebView's corner as
+         * last laid down, whether it shows, and whether a picture has come.
+         * Null without a window. Reads only; changes nothing.
+         */
+        @JavascriptInterface
+        public String where() {
+            String rect = applied;
+            return rect == null ? null : "{" + rect + ",\"pictured\":" + pictured + "}";
+        }
+    }
+
+    /** The window's rectangle as `place` last set it, for `Direct.where`; null without one. */
+    private volatile String applied;
 
     /**
      * The preview's player, still playing `url`, handed to the full player
@@ -90,6 +159,7 @@ public class ChannelPreviewPlugin extends Plugin {
         }
         preview.player = null;
         preview.view = null;
+        preview.applied = null;
         preview.listener = null;
         preview.playing = null;
         preview.pictured = false;
@@ -98,7 +168,7 @@ public class ChannelPreviewPlugin extends Plugin {
         return taken;
     }
     /** Whether a picture has arrived for the channel now asked for: until then an HTTP refusal is final. */
-    private boolean pictured = false;
+    private volatile boolean pictured = false;
 
     /**
      * Plays `url` in the rectangle x, y, width, height, in the page's CSS
@@ -132,6 +202,7 @@ public class ChannelPreviewPlugin extends Plugin {
                 return;
             }
             try {
+                shown = true;
                 place(x, y, width, height);
                 lastArea = new int[] { x, y, width, height };
                 pictured = false;
@@ -166,6 +237,7 @@ public class ChannelPreviewPlugin extends Plugin {
             return;
         }
         getActivity().runOnUiThread(() -> {
+            shown = true;
             if (view != null) {
                 place(x, y, width, height);
             }
@@ -201,6 +273,9 @@ public class ChannelPreviewPlugin extends Plugin {
             preview.playing = url;
             preview.pictured = true;
             int[] area = preview.lastArea;
+            // Off the screen until the page says where its box is now: it may
+            // have moved while full screen was up.
+            preview.shown = !preview.placedDirectly;
             preview.place(area[0], area[1], area[2], area[3]);
             preview.listen(returned);
             returned.setPlayWhenReady(true);
@@ -263,8 +338,13 @@ public class ChannelPreviewPlugin extends Plugin {
         } else if (view.getLayoutParams() == null || view.getLayoutParams().width != width || view.getLayoutParams().height != height) {
             view.setLayoutParams(area);
         }
-        view.setTranslationX(left);
+        // Hidden by moving it off the screen rather than by visibility, which
+        // would take the video's surface away and bring it back black.
+        view.setTranslationX(shown ? left : -(width + 10_000));
         view.setTranslationY(top);
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        applied = "\"x\":" + (at[0] - origin[0]) + ",\"y\":" + (at[1] - origin[1]) + ",\"width\":" + width + ",\"height\":" + height + ",\"shown\":" + shown;
 
         if (player == null) {
             player = build();
@@ -349,6 +429,7 @@ public class ChannelPreviewPlugin extends Plugin {
             }
             view = null;
         }
+        applied = null;
         pictured = false;
         playing = null;
         listener = null;

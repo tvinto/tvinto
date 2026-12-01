@@ -381,6 +381,16 @@ export class SectionComponent {
     () => this.television() && this.preview.enabled() && this.type() === 'live' && this.browsing() && this.listView()
   );
 
+  /**
+   * Whether the box says the channel in focus could not be previewed. Only
+   * that channel's: it went on saying so beside the next channel's
+   * programme once the remote had moved on.
+   */
+  readonly previewFailedHere = computed(() => {
+    const focus = this.guideFocus();
+    return !!focus && this.preview.failed(focus.streamId);
+  });
+
   /** What the panel beside the picture says: the programme in focus, else the one on air. */
   readonly previewInfo = computed(() => {
     const focus = this.guideFocus();
@@ -475,7 +485,7 @@ export class SectionComponent {
       this.openCard(stream);
       return;
     }
-    void this.preview.start(stream, () => this.previewBox()?.nativeElement.getBoundingClientRect() ?? null);
+    void this.preview.start(stream, () => this.previewBox()?.nativeElement ?? null);
   }
 
   onGuideFocus(event: FocusEvent): void {
