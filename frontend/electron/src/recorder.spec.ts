@@ -46,7 +46,8 @@ function liveProvider(): Promise<{ server: Server; url: string; open: () => numb
   );
 }
 
-const until = async (check: () => boolean, ms = 4000) => {
+// Generous: a busy CI runner or PC took over 4 s to connect (1 December).
+const until = async (check: () => boolean, ms = 10_000) => {
   const end = Date.now() + ms;
   while (!check()) {
     if (Date.now() > end) {
@@ -55,6 +56,8 @@ const until = async (check: () => boolean, ms = 4000) => {
     await new Promise(wake => setTimeout(wake, 20));
   }
 };
+
+jest.setTimeout(30_000);
 
 describe('the desktop recorder', () => {
   let dir: string;
@@ -108,7 +111,7 @@ describe('the desktop recorder', () => {
     recorder.start({ id: 'r3', url: `${provider.url}/live`, title: '', channel: 'HRT 1', channelId: '7', endsAt: Date.now() + 60_000 });
     await until(() => provider.open() === 1);
     provider.drop();
-    await until(() => provider.open() === 1, 6000);
+    await until(() => provider.open() === 1, 12_000);
     await recorder.stop('r3');
 
     provider.refuse(403);
