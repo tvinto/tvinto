@@ -118,7 +118,8 @@ describe('RecordingsService, bookings for the account', () => {
   });
 
   it('records every airing of a title, skips one cancelled, and stops', async () => {
-    const at = (hours: number) => Math.floor((Date.now() + hours * HOUR) / 1000);
+    const now = Date.now();
+    const at = (hours: number) => Math.floor((now + hours * HOUR) / 1000);
     airings = [
       { title: 'Dnevnik', start_timestamp: at(2), stop_timestamp: at(2.5) },
       { title: 'Vijesti', start_timestamp: at(3), stop_timestamp: at(3.5) },

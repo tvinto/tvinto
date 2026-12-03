@@ -9,10 +9,10 @@
     [spotlightKeep]="true"
     [attr.data-front-spot]="type() === 'live' ? null : ''"
   >
-    <!-- The head (14 November): the name and Search, and on Movies and TV
-         Shows one row of pills -- every category first, then TMDB's Top rated
-         and genres. Small, so the rows carry the page; on a television the
-         pills are where focus starts. -->
+    <!-- The head (14 November): the name and Search. Under it, on Movies and
+         TV Shows, one row of pills -- every category first, then TMDB's Top
+         rated and genres. Small, so the rows carry the page; on a television
+         the pills are where focus starts. -->
     <header class="mx-auto flex max-w-[1600px] flex-col gap-4 px-4 pt-6 sm:px-6" data-front-head>
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -31,8 +31,21 @@
           {{ 'nav.search' | t }}
         </button>
       </div>
+    </header>
 
-      @if (type() !== "live") {
+    <!-- NX-TV-7: under the head, the title focus rests on -- the page's first
+         until focus reaches one -- with room kept for it, so the first row is
+         never under it (a user's TV, 31 October). Not on Live TV: a channel
+         has no picture or words of its own to show there. -->
+    @if (type() !== "live") {
+      <app-spotlight [target]="spot.target()" [fallback]="frontSpot()" />
+      <!-- Only with something to show: a library with no artwork and nothing
+           focused yet kept half the screen empty above its title. -->
+      @if (spot.target() || frontSpot()) {
+        <div data-nx-spot-room aria-hidden="true"></div>
+      }
+      <!-- Under the picture: above it they cut it off, and over it they could not be read (3 December). -->
+      <div class="mx-auto max-w-[1600px] px-4 pt-4 sm:px-6" data-front-ways>
         <nav class="flex gap-2 overflow-x-auto pb-1" data-tv-rail data-front-pills [attr.aria-label]="'discover.browseBy' | t">
           <!-- What "Browse films" was: the provider's categories, opening on the one last left. -->
           <button
@@ -51,20 +64,7 @@
           </button>
           <app-discover-pills [kind]="type() === 'series' ? 'tv' : 'movie'" />
         </nav>
-      }
-    </header>
-
-    <!-- NX-TV-7: under the head, the title focus rests on -- the page's first
-         until focus reaches one -- with room kept for it, so the first row is
-         never under it (a user's TV, 31 October). Not on Live TV: a channel
-         has no picture or words of its own to show there. -->
-    @if (type() !== "live") {
-      <app-spotlight [target]="spot.target()" [fallback]="frontSpot()" />
-      <!-- Only with something to show: a library with no artwork and nothing
-           focused yet kept half the screen empty above its title. -->
-      @if (spot.target() || frontSpot()) {
-        <div data-nx-spot-room aria-hidden="true"></div>
-      }
+      </div>
     }
     <!-- Continue watching, My list, TMDB's rows (the provider's categories
          without TMDB), Recently added. Cards carry no hover-only chips -- the

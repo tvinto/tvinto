@@ -198,6 +198,13 @@
       </span>
     }
 
+    <!-- A television has no bar, so what is loading is said at the foot of the
+         edge, where no page has anything: in the page's corner it lay over the
+         page's own buttons (3 December). Never focusable. -->
+    @if (tv.isTelevision()) {
+      <app-activity class="activity-corner" [hidden]="drawer.level() !== 'closed'" />
+    }
+
     @if (drawer.level() === "navigation" && tv.isTelevision()) {
       <nav
         data-tv-nav-panel
@@ -287,11 +294,6 @@
     <!-- Scrolls itself, for the pages that do not (a show, Guides): otherwise
          they ran on under the phone's tab bar, drawn over it. -->
     <div class="relative flex min-h-0 min-w-0 flex-1 flex-col">
-      <!-- A television has no bar, so the loading pill sits in the page's top
-           right corner instead: only the pill, never focusable. -->
-      @if (tv.isTelevision()) {
-        <app-activity class="activity-corner" />
-      }
       <main class="min-h-0 min-w-0 flex-1 overflow-y-auto">
         <router-outlet />
       </main>
