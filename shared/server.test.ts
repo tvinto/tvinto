@@ -83,6 +83,13 @@ describe('serverAddressCandidates', () => {
     expect(serverAddressCandidates('http://192.168.1.20')).toEqual(['http://192.168.1.20/api']);
   });
 
+  it('tries https first for a public host typed with http', () => {
+    expect(serverAddressCandidates('http://my-sync.example.workers.dev')).toEqual([
+      'https://my-sync.example.workers.dev/api',
+      'http://my-sync.example.workers.dev/api'
+    ]);
+  });
+
   it('is nothing for what cannot be an address', () => {
     expect(serverAddressCandidates('not a server')).toEqual([]);
   });

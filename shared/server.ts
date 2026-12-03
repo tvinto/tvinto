@@ -46,6 +46,9 @@ export function normaliseServerAddress(input: string): string | null {
  * ten seconds of "Checking…" and then "not reached" (8 October). Never for a
  * public host -- a quietly plain-http sign-in on the open internet is exactly
  * what https is there to prevent -- and never when https was asked for.
+ *
+ * A public host typed with http:// is tried over https first: the app cannot
+ * reach a workers.dev address over http, and sign-in failed (3 December).
  */
 export function serverAddressCandidates(input: string): string[] {
   const first = normaliseServerAddress(input);
@@ -54,6 +57,9 @@ export function serverAddressCandidates(input: string): string[] {
   }
   const typedScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(input.trim());
   const url = new URL(first);
+  if (url.protocol === 'http:' && !isOwnNetwork(url.hostname)) {
+    return [first.replace(/^http:/, 'https:'), first];
+  }
   if (typedScheme || url.protocol !== 'https:' || !isOwnNetwork(url.hostname)) {
     return [first];
   }
