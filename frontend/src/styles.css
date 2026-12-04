@@ -2587,8 +2587,7 @@ app-activity.activity-corner {
 /* The edge doubled with an inner shadow, so being on does not change the
    chip's size and move its neighbours. */
 .chip[aria-checked='true'],
-.chip[aria-pressed='true'],
-[data-front-pill][aria-pressed='true'] {
+.chip[aria-pressed='true'] {
   border-color: var(--foreground);
   box-shadow: inset 0 0 0 1px var(--foreground);
   color: var(--foreground);
@@ -3928,6 +3927,27 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
 }
 .tv [data-front-ways] {
   padding-top: 0;
+}
+/* What the list below is filtered by is filled, and focus is a ring (the owner,
+   4 December): filled for focus alone, the chosen pill was the fainter one. */
+:is([data-front-pill], [data-popular-switch] .chip)[aria-pressed='true'] {
+  background: var(--foreground);
+  color: var(--on-focus);
+}
+[data-popular-switch] .chip[aria-pressed='true']::before {
+  content: none;
+}
+.tv :is([data-front-pill], [data-popular-switch] .chip):focus {
+  outline: 3px solid var(--foreground);
+  outline-offset: -3px;
+}
+.tv :is([data-front-pill], [data-popular-switch] .chip):focus:not([aria-pressed='true']) {
+  background: var(--glass);
+  color: var(--foreground);
+}
+.tv :is([data-front-pill], [data-popular-switch] .chip)[aria-pressed='true']:focus {
+  outline: 2px solid var(--on-focus);
+  outline-offset: -5px;
 }
 /* Back up at the pills is back at the top of the page. */
 .tv [data-front-ways] [data-front-pill] {
