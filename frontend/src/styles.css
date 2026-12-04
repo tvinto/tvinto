@@ -3928,7 +3928,7 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
 .tv [data-front-ways] {
   padding-top: 0;
 }
-/* What the list below is filtered by is filled, and focus is a ring (the owner,
+/* What the list below is filtered by is filled, and focus is an outline (the owner,
    4 December): filled for focus alone, the chosen pill was the fainter one. */
 :is([data-front-pill], [data-popular-switch] .chip)[aria-pressed='true'] {
   background: var(--foreground);
@@ -3937,17 +3937,11 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
 [data-popular-switch] .chip[aria-pressed='true']::before {
   content: none;
 }
-.tv :is([data-front-pill], [data-popular-switch] .chip):focus {
-  outline: 3px solid var(--foreground);
-  outline-offset: -3px;
-}
 .tv :is([data-front-pill], [data-popular-switch] .chip):focus:not([aria-pressed='true']) {
+  outline: 2px solid var(--foreground);
+  outline-offset: -2px;
   background: var(--glass);
   color: var(--foreground);
-}
-.tv :is([data-front-pill], [data-popular-switch] .chip)[aria-pressed='true']:focus {
-  outline: 2px solid var(--on-focus);
-  outline-offset: -5px;
 }
 /* Back up at the pills is back at the top of the page. */
 .tv [data-front-ways] [data-front-pill] {
