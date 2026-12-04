@@ -1,5 +1,6 @@
 import { InjectionToken } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
+import { isSyncServiceHealth, serverAddressCandidates } from '@shared/server';
 
 /**
  * Where the backend is, as this build sees it.
@@ -86,6 +87,28 @@ export function chooseServer(apiUrl: string | null): void {
  */
 export function movedApiUrl(response: Pick<Response, 'redirected' | 'url'>): string | null {
   return response.redirected && /\/health$/.test(response.url) ? response.url.replace(/\/health$/, '') : null;
+}
+
+/**
+ * A public server kept as http:// moves to https:// once it has answered there.
+ * Newer WebViews send such a request to https themselves, and it fails on the
+ * way (3 December); sign-in tries https first, but a device already signed in
+ * kept the old address.
+ */
+export async function moveServerToHttps(): Promise<void> {
+  const kept = chosenServer();
+  const secure = kept?.startsWith('http://') ? serverAddressCandidates(kept)[0] : undefined;
+  if (!secure?.startsWith('https://')) {
+    return;
+  }
+  try {
+    const response = await fetch(`${secure}/health`, { cache: 'no-store' });
+    if (response.ok && isSyncServiceHealth(await response.json()) && chosenServer() === kept) {
+      chooseServer(secure);
+    }
+  } catch {
+    // Not there over https: the address that works stays.
+  }
 }
 
 /**

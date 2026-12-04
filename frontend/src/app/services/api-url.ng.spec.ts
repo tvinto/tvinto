@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClient } from '@angular/common/http';
 import { of } from 'rxjs';
-import { chooseServer, movedApiUrl } from './api-url';
+import { chooseServer, chosenServer, moveServerToHttps, movedApiUrl } from './api-url';
 import { ServiceKindService } from './service-kind.service';
 
 /**
@@ -59,5 +59,28 @@ describe('a server answering from another address', () => {
 
   it('is left alone when the redirect went somewhere that is not its health', () => {
     expect(movedApiUrl({ redirected: true, url: 'https://sync.example.app/login' })).toBeNull();
+  });
+});
+
+describe('a server kept as http://', () => {
+  const answer = (ok: boolean) => {
+    global.fetch = jest.fn(async () => {
+      if (!ok) {
+        throw new TypeError('Failed to fetch');
+      }
+      return { ok: true, json: async () => ({ success: true, data: { service: 'sync' } }) };
+    }) as unknown as typeof fetch;
+  };
+  afterEach(() => chooseServer(null));
+
+  it.each([
+    ['moves to https when it answers there', 'http://sync.example.app/api', true, 'https://sync.example.app/api'],
+    ['stays when it does not', 'http://sync.example.app/api', false, 'http://sync.example.app/api'],
+    ['stays on a home network', 'http://192.168.1.5:8787/api', true, 'http://192.168.1.5:8787/api']
+  ])('%s', async (_name, kept, answers, expected) => {
+    answer(answers);
+    chooseServer(kept);
+    await moveServerToHttps();
+    expect(chosenServer()).toBe(expected);
   });
 });
