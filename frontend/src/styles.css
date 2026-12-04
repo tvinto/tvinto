@@ -2606,7 +2606,7 @@ app-activity.activity-corner {
 /* A chip that is on and draws no mark of its own gets the check, so the rule
    holds wherever a chip is written by hand (a facet, a filter): a check marks
    the one that is on. Drawn with a mask, in the chip's own colour. */
-:is(.chip, [data-front-pill]):is([aria-checked='true'], [aria-pressed='true']):not(:has(ng-icon, [data-chip-place]))::before {
+.chip:is([aria-checked='true'], [aria-pressed='true']):not(:has(ng-icon, [data-chip-place]))::before {
   content: '';
   flex: none;
   width: 1em;
