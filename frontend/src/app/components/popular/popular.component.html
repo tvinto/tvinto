@@ -1,7 +1,9 @@
 <!-- Popular films or shows this week (TV-26, D-18, P-15): For You's row, carried on. -->
-<div #page class="h-full overflow-y-auto" data-popular-page [attr.data-popular-kind]="kind()">
-  <div class="mx-auto flex max-w-[1600px] flex-col gap-5 px-4 py-6 sm:px-6" data-tv-wide>
+<div #page [class]="within() ? '' : 'h-full overflow-y-auto'" data-popular-page [attr.data-popular-kind]="kind()">
+  <div class="mx-auto flex max-w-[1600px] flex-col gap-5 px-4 sm:px-6" [class]="within() ? 'pt-4 pb-6' : 'py-6'" [attr.data-tv-wide]="within() ? null : ''">
+    @if (!within() || genre()) {
     <div class="flex flex-wrap items-center gap-3">
+      @if (!within()) {
       <!-- Not on a television, where Back does this from anywhere. -->
       <button hlmBtn variant="quiet" size="sm" type="button" (click)="back()" data-screen-back>
         <ng-icon name="lucideArrowLeft" size="16" />
@@ -12,13 +14,14 @@
         <h1 class="text-2xl font-bold tracking-tight">{{ title() }}</h1>
         <p class="text-sm text-muted-foreground">{{ 'popular.from' | t }}</p>
       </div>
+      }
       @if (genre(); as genre) {
         <!-- A genre: Popular · Top rated, the same way (TV-32). -->
         <div class="flex gap-2" role="group" data-popular-switch>
-          <button class="chip" type="button" [attr.aria-pressed]="!genre.top" data-focus-key="popular-switch-popular" (click)="showTop(false)">
+          <button class="chip" type="button" [attr.aria-pressed]="!genre.top" data-focus-key="popular-switch-popular" data-tv-up="[data-front-pill][aria-pressed=true]" (click)="showTop(false)">
             {{ 'discover.popular' | t }}
           </button>
-          <button class="chip" type="button" [attr.aria-pressed]="genre.top" data-focus-key="popular-switch-top" (click)="showTop(true)">
+          <button class="chip" type="button" [attr.aria-pressed]="genre.top" data-focus-key="popular-switch-top" data-tv-up="[data-front-pill][aria-pressed=true]" (click)="showTop(true)">
             {{ 'discover.topRated' | t }}
           </button>
         </div>
@@ -34,16 +37,24 @@
       </div>
       }
     </div>
+    }
 
     @if (cards().length) {
       <div class="grid gap-3" data-popular-grid>
-        @for (card of cards(); track card.item.id) {
+        @for (card of cards(); track card.item.id; let index = $index) {
           <button
             type="button"
             appCardGestures
             class="flex w-full min-w-0 flex-col gap-1.5 text-left"
             data-fy-poster
             [attr.data-focus-key]="'popular-' + card.item.kind + '-' + card.item.id"
+            [attr.data-tv-up]="within() && index < 8 ? '[data-popular-switch] [aria-pressed=true]' : null"
+            [attr.data-spot-kind]="card.type"
+            [attr.data-spot-id]="spotId(card)"
+            [attr.data-spot-name]="card.item.title"
+            [attr.data-spot-poster]="card.poster"
+            [attr.data-spot-line]="card.year"
+            [attr.data-spot-tmdb]="card.item.id"
             [title]="card.item.title"
             (activate)="open(card)"
             (menu)="openMenu(card)"

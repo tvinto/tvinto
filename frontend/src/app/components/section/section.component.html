@@ -62,10 +62,13 @@
             <ng-icon name="lucideLayoutGrid" aria-hidden="true" />
             {{ 'discover.allCategories' | t }}
           </button>
-          <app-discover-pills [kind]="type() === 'series' ? 'tv' : 'movie'" />
+          <app-discover-pills [kind]="type() === 'series' ? 'tv' : 'movie'" [list]="frontList()?.list ?? null" />
         </nav>
       </div>
     }
+    @if (frontList(); as list) {
+      <app-popular [within]="list" />
+    } @else {
     <!-- Continue watching, My list, TMDB's rows (the provider's categories
          without TMDB), Recently added. Cards carry no hover-only chips -- the
          card is the target, and right-click (or holding it, or Menu) opens the
@@ -546,6 +549,7 @@
         <app-slow-wait class="basis-full" [waiting]="!store.categoriesLoaded()" what="slow.categories" />
       </section>
     </div>
+    }
   </div>
 } @else {
   <!-- Category browser.

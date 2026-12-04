@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnDestroy, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnDestroy, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -51,6 +51,7 @@ const PAGES_PER_ROUND = 4;
 })
 export class PopularComponent implements AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly popular = inject(PopularService);
   private readonly xtream = inject(XtreamService);
   private readonly toasts = inject(ToastService);
@@ -60,6 +61,8 @@ export class PopularComponent implements AfterViewInit, OnDestroy {
   readonly logo = TMDB_LOGO;
   readonly PLACEHOLDERS = Array.from({ length: PER_ROUND }, (_, index) => index);
 
+  /** The list to show inside Movies or TV Shows, under its pills, instead of as a page of its own. */
+  readonly within = input<{ kind: TmdbKind; list: string } | null>(null);
   readonly kind = signal<TmdbKind>('movie');
   /** Which of TMDB's lists: the week's trending, from For You; the others (`TmdbList`) from Movies and TV Shows. */
   readonly list = signal('trending');
@@ -110,6 +113,8 @@ export class PopularComponent implements AfterViewInit, OnDestroy {
   private readonly page = viewChild<ElementRef<HTMLElement>>('page');
   private readonly foot = viewChild<ElementRef<HTMLElement>>('foot');
   private names: CategoryNames | null = null;
+  /** Which list is being read: what an earlier one answers late is dropped. */
+  private run = 0;
   /** Whether focus has been put on the first poster once; after the switch it stays on the switch. */
   private landed = false;
   private gone = false;
@@ -118,22 +123,18 @@ export class PopularComponent implements AfterViewInit, OnDestroy {
     inject(DestroyRef).onDestroy(() => (this.gone = true));
     // Back closes the panel before it leaves the page.
     inject(BackButtonService).bindTo(computed(() => this.menu() !== null), () => this.closeMenu());
-    inject(ActivatedRoute)
-      .paramMap.pipe(takeUntilDestroyed())
-      .subscribe(params => {
-        this.kind.set(params.get('kind') === 'tv' ? 'tv' : 'movie');
-        this.list.set(params.get('list') ?? 'trending');
-        if (this.genre()) {
-          void this.discover.genres(this.kind()).then(genres => this.genreNames.set(genres));
-        }
-        this.cards.set([]);
-        this.pages.set(null);
-        this.read.set(0);
-        this.checked.set(0);
-        this.failed.set(false);
-        this.incomplete.set(false);
-        void this.openList(this.kind(), this.list());
-      });
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(params => {
+      // Movies and TV Shows have no kind in their address: they say it in `within`.
+      if (params.has('kind')) {
+        this.show(params.get('kind') === 'tv' ? 'tv' : 'movie', params.get('list') ?? 'trending');
+      }
+    });
+    effect(() => {
+      const within = this.within();
+      if (within) {
+        untracked(() => this.show(within.kind, within.list));
+      }
+    });
     // A library that has just loaded, wherever it was asked for, is what an incomplete list was waiting for.
     let indexing = this.xtream.indexing();
     effect(() => {
@@ -143,6 +144,23 @@ export class PopularComponent implements AfterViewInit, OnDestroy {
       }
       indexing = now;
     });
+  }
+
+  private show(kind: TmdbKind, list: string): void {
+    this.run++;
+    this.kind.set(kind);
+    this.list.set(list);
+    if (this.genre()) {
+      void this.discover.genres(kind).then(genres => this.genreNames.set(genres));
+    }
+    this.cards.set([]);
+    this.pages.set(null);
+    this.read.set(0);
+    this.checked.set(0);
+    this.failed.set(false);
+    this.incomplete.set(false);
+    this.working.set(false);
+    void this.openList(kind, list);
   }
 
   ngAfterViewInit(): void {
@@ -169,8 +187,9 @@ export class PopularComponent implements AfterViewInit, OnDestroy {
    * categories from the database, behind the film page's searches.
    */
   private async openList(kind: TmdbKind, list: string): Promise<void> {
+    const run = this.run;
     const library = await this.xtream.libraryOwner();
-    if (this.gone || kind !== this.kind() || list !== this.list()) {
+    if (this.gone || run !== this.run) {
       return;
     }
     this.library = library;
@@ -182,7 +201,7 @@ export class PopularComponent implements AfterViewInit, OnDestroy {
     this.pages.set(kept.pages);
     this.read.set(kept.read);
     this.checked.set(kept.checked);
-    if (this.cards().length && this.tv.isTelevision()) {
+    if (this.cards().length && this.landsOnFirst()) {
       this.landed = true;
       this.focusFirstIfUnmoved();
     }
@@ -217,6 +236,7 @@ export class PopularComponent implements AfterViewInit, OnDestroy {
       return;
     }
     this.working.set(true);
+    const run = this.run;
     const kind = this.kind();
     const list = this.list();
     const before = this.cards().length;
@@ -224,14 +244,14 @@ export class PopularComponent implements AfterViewInit, OnDestroy {
       this.names ??= await categoryNames(this.xtream);
       for (let round = 0; round < PAGES_PER_ROUND && this.cards().length - before < PER_ROUND && !this.finished(); round++) {
         const next = await this.popular.page(kind, this.read() + 1, list);
-        if (this.gone || kind !== this.kind() || list !== this.list()) {
+        if (this.gone || run !== this.run) {
           return;
         }
         const had = new Set(this.cards().map(card => card.item.id));
         const fresh = next.found.filter(entry => !had.has(entry.item.id)).map(entry => popularCard(entry, this.names!));
         this.cards.update(cards => [...cards, ...fresh]);
         // On a television only: a ring on a touch screen marks nothing anyone pressed.
-        if (before === 0 && fresh.length && !this.landed && this.tv.isTelevision()) {
+        if (before === 0 && fresh.length && !this.landed && this.landsOnFirst()) {
           this.landed = true;
           this.focusFirstIfUnmoved();
         }
@@ -245,20 +265,30 @@ export class PopularComponent implements AfterViewInit, OnDestroy {
         this.read.update(read => read + 1);
       }
     } catch (error) {
+      if (run !== this.run) {
+        return;
+      }
       this.failed.set(true);
       this.toasts.error(t('popular.failed'), t('popular.failedBody'), {
         detail: `GET api.themoviedb.org/3${listRequest(kind, list).path} · ${error instanceof Error ? error.message : String(error)} · ${new Date().toLocaleTimeString()}`,
         action: { label: t('popular.tryAgain'), run: () => this.tryAgain() }
       });
     } finally {
-      this.working.set(false);
+      if (run === this.run) {
+        this.working.set(false);
+      }
     }
-    if (!this.failed() && !this.incomplete() && kind === this.kind() && list === this.list()) {
+    if (!this.failed() && !this.incomplete()) {
       this.popular.keepShown(`list:${kind}:${list}`, this.library, { cards: this.cards(), pages: this.pages(), read: this.read(), checked: this.checked() });
     }
     if (!this.gone && this.footInSight()) {
       setTimeout(() => void this.loadOn());
     }
+  }
+
+  /** Under the pills focus stays on the pill that was pressed. */
+  private landsOnFirst(): boolean {
+    return !this.within() && this.tv.isTelevision();
   }
 
   /**
@@ -299,8 +329,14 @@ export class PopularComponent implements AfterViewInit, OnDestroy {
   /** A genre's best rated in place of its most popular, or back: a switch, not a step deeper. */
   showTop(top: boolean): void {
     const genre = this.genre();
-    if (genre && genre.top !== top) {
-      void this.router.navigate(['/discover', this.kind(), `genre-${genre.genre}${top ? '-top' : ''}`], { replaceUrl: true });
+    if (!genre || genre.top === top) {
+      return;
+    }
+    const list = `genre-${genre.genre}${top ? '-top' : ''}`;
+    if (this.within()) {
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { list }, replaceUrl: true });
+    } else {
+      void this.router.navigate(['/discover', this.kind(), list], { replaceUrl: true });
     }
   }
 
@@ -312,7 +348,7 @@ export class PopularComponent implements AfterViewInit, OnDestroy {
   }
 
   backToTop(): void {
-    this.page()?.nativeElement.scrollTo({ top: 0 });
+    (this.within() ? this.host.nativeElement.closest('[data-front-spot]') : this.page()?.nativeElement)?.scrollTo({ top: 0 });
     this.host.nativeElement.querySelector<HTMLElement>('[data-popular-grid] [data-fy-poster]')?.focus({ preventScroll: true });
   }
 
@@ -367,6 +403,11 @@ export class PopularComponent implements AfterViewInit, OnDestroy {
     }
     untracked(() => void this.ages.learn(cards[0]?.item.kind ?? 'movie', cards.map(card => card.item.id)));
   });
+
+  /** What the spotlight looks the card up by: the copy Play would choose. */
+  spotId(card: PopularCard): string {
+    return String(card.versions[0]?.stream_id ?? '');
+  }
 
   async open(card: PopularCard): Promise<void> {
     const rating = this.ages.lockedLabel(card.item.kind, card.item.id);

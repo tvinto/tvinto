@@ -66,6 +66,7 @@ import { ChannelPreviewService } from '../../services/channel-preview.service';
 import { SlowWaitComponent } from '../slow-wait/slow-wait.component';
 import { DiscoverComponent, DiscoverState } from '../discover/discover.component';
 import { DiscoverPillsComponent } from '../discover/discover-pills.component';
+import { PopularComponent } from '../popular/popular.component';
 import { firstPerTitle, oneCardPerTitle } from '../../utils/one-per-title.utils';
 import { AgeCoverComponent } from '../age-cover/age-cover.component';
 import { AccountService } from '../../services/account.service';
@@ -283,7 +284,7 @@ const GUIDE_HOURS_SHOWN = 2;
 @Component({
   selector: 'app-section',
   standalone: true,
-  imports: [DiscoverComponent, DiscoverPillsComponent, SlowWaitComponent, AgeCoverComponent, TPipe, ProviderNamePipe, PosterTitlePipe, ChannelTitlePipe, ChannelMonogramPipe,
+  imports: [DiscoverComponent, DiscoverPillsComponent, PopularComponent, SlowWaitComponent, AgeCoverComponent, TPipe, ProviderNamePipe, PosterTitlePipe, ChannelTitlePipe, ChannelMonogramPipe,
     CommonModule,
     ReactiveFormsModule,
     ScrollingModule,
@@ -544,6 +545,14 @@ export class SectionComponent {
 
   /** The full category browser is showing rather than the section's front page. */
   readonly browsing = computed(() => !!this.selectedCategory() || this.searching());
+
+  private readonly listInAddress = toSignal(this.route.queryParamMap.pipe(map(params => params.get('list'))), { initialValue: null });
+  /** The pill chosen on Movies or TV Shows: its list, in place of the front page's rows. */
+  readonly frontList = computed(() => {
+    const list = this.listInAddress();
+    const type = this.type();
+    return list && type !== 'live' ? { kind: type === 'series' ? ('tv' as const) : ('movie' as const), list } : null;
+  });
 
 
   // --- The drawer (TV-N-1) -------------------------------------------------
@@ -1393,6 +1402,7 @@ export class SectionComponent {
       () => this.closeDrawer()
     );
 
+    this.back.bindTo(computed(() => !!this.frontList() && !this.browsing()), () => this.closeFrontList());
     this.back.bindTo(this.browsing, () => this.leaveBrowsing());
 
     // The categories are a level of the drawer only while this screen is
@@ -1928,6 +1938,12 @@ export class SectionComponent {
    * were -- not to this library's front page (a user's TV, card 44).
    */
   private fromSearch = false;
+
+  /** Back from a pill's list: the front page's rows again, focus on the pill. */
+  private closeFrontList(): void {
+    document.querySelector<HTMLElement>('[data-front-pill][aria-pressed="true"]')?.focus();
+    void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+  }
 
   /** Back, or the Back button, while a category or a search is open. */
   leaveBrowsing(): void {

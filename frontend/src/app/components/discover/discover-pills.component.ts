@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { TmdbGenre, TmdbKind } from '@shared/tmdb/client';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { TmdbGenre, TmdbKind, listGenre } from '@shared/tmdb/client';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { DiscoverService } from '../../services/discover.service';
 import { TPipe } from '../../pipes/t.pipe';
@@ -9,23 +9,24 @@ import { lastInput, whenQuiet } from '../../utils/quiet.utils';
 /**
  * The TMDB half of the pills at the head of Movies and TV Shows (14
  * November): Top rated, then the genres the library has enough of, each
- * opening that list in full. Drawn into the page's own row of pills, after
+ * showing that list in place of the page's rows; pressed again, the rows come
+ * back. The address says which, so Back from a film returns to it. Drawn into the page's own row of pills, after
  * "All categories"; nothing without a TMDB key.
  */
 @Component({
   selector: 'app-discover-pills',
   standalone: true,
-  imports: [RouterLink, HlmButton, TPipe],
+  imports: [HlmButton, TPipe],
   host: { class: 'contents' },
   template: `
     @if (genres().length) {
-      <a hlmBtn size="sm" class="shrink-0" [routerLink]="link('top')" data-focus-key="discover-chip-top" data-discover-chip data-front-pill>
+      <button hlmBtn size="sm" type="button" class="shrink-0" [attr.aria-pressed]="chosen() === 'top'" (click)="toggle('top')" data-focus-key="discover-chip-top" data-discover-chip data-front-pill>
         {{ 'discover.topRated' | t }}
-      </a>
+      </button>
       @for (genre of genres(); track genre.id) {
-        <a hlmBtn size="sm" class="shrink-0" [routerLink]="link('genre-' + genre.id)" [attr.data-focus-key]="'discover-chip-' + genre.id" data-discover-chip data-front-pill>
+        <button hlmBtn size="sm" type="button" class="shrink-0" [attr.aria-pressed]="chosen() === 'genre-' + genre.id" (click)="toggle('genre-' + genre.id)" [attr.data-focus-key]="'discover-chip-' + genre.id" data-discover-chip data-front-pill>
           {{ genre.name }}
-        </a>
+        </button>
       }
     }
   `,
@@ -33,6 +34,17 @@ import { lastInput, whenQuiet } from '../../utils/quiet.utils';
 })
 export class DiscoverPillsComponent {
   readonly kind = input.required<TmdbKind>();
+  /** The list the page shows, if any: "top", "genre-28" or "genre-28-top". */
+  readonly list = input<string | null>(null);
+  /** The pill it came from; a genre's best rated is still that genre's. */
+  readonly chosen = computed(() => {
+    const list = this.list();
+    const genre = list ? listGenre(list) : null;
+    return genre ? `genre-${genre.genre}` : list;
+  });
+
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   private readonly discover = inject(DiscoverService);
   readonly genres = signal<TmdbGenre[]>([]);
@@ -62,7 +74,8 @@ export class DiscoverPillsComponent {
     }
   }
 
-  link(list: string): string[] {
-    return ['/discover', this.kind(), list];
+  toggle(pill: string): void {
+    const queryParams = this.chosen() === pill ? {} : { list: pill };
+    void this.router.navigate([], { relativeTo: this.route, queryParams, replaceUrl: true });
   }
 }
