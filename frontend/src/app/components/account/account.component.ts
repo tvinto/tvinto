@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { FamilyService } from '../../services/family.service';
 import { locale, t } from '../../utils/i18n';
+import { appVersion } from '../../utils/app-version.utils';
 import { clockTime } from '../../utils/channel-display.utils';
 import { GuideSourcesService } from '../../services/guide-sources.service';
 import { GuideService } from '../../services/guide.service';
@@ -106,6 +107,7 @@ const SECTIONS_FOR = {
 })
 export class AccountComponent {
   readonly accounts = inject(AccountService);
+  readonly version = signal('');
   /** The sync service this account is on, by its host. */
   readonly serverShown = serverName(inject(API_URL)());
   private readonly router = inject(Router);
@@ -152,6 +154,7 @@ export class AccountComponent {
   readonly current = computed<Section>(() => this.chosen() ?? this.sections()[0].id);
 
   constructor() {
+    void appVersion().then(version => this.version.set(version));
     if (this.accounts.getToken()) {
       this.accounts.loadSubscriptions().subscribe({ error: () => undefined });
     }

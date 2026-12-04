@@ -144,6 +144,9 @@
                 <button rowEnd hlmBtn size="sm" type="button" (click)="recentSearches.clear()">{{ 'search.clearRecent' | t }}</button>
               </app-setting-row>
             }
+            <app-setting-row label="Tvinto" kind="static" data-app-version>
+              <span rowEnd class="text-muted-foreground">{{ version() }}</span>
+            </app-setting-row>
           </app-setting-group>
 
           <!-- tvinto, signed in on a computer: to the sync
