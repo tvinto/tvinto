@@ -8,6 +8,9 @@
   @if (accounts.profileScope() === 'setup') {
     <div class="flex shrink-0 items-center gap-3 bg-[var(--glass)] px-4 py-2 text-sm font-semibold sm:px-6" role="status">
       <span class="min-w-0 flex-1 truncate">{{ 'family.settingUp' | t: { name: accounts.account()?.username ?? '' } }}</span>
+      <button hlmBtn size="sm" type="button" (click)="profiles.discardSetUp()" data-setup-discard>
+        {{ 'family.discard' | t }}
+      </button>
       <button hlmBtn variant="primary" size="sm" type="button" (click)="profiles.saveSetUp()">
         {{ 'family.save' | t }}
       </button>

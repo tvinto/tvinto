@@ -11,6 +11,7 @@ import { AccountService } from './account.service';
 import { DeviceSyncService } from './device-sync.service';
 import { SettingsService } from './settings.service';
 import { SetupHoldService } from './setup-hold.service';
+import { ConfirmService } from './confirm.service';
 import { ToastService } from './toast.service';
 import { t } from '../utils/i18n';
 import { FamilyService } from './family.service';
@@ -325,6 +326,29 @@ export class FamilyProfilesService {
       });
       return;
     }
+    let next = this.leaveCurrent(vault);
+    next = activate(localStorage, next, next.home, 'full');
+    writeVault(localStorage, next);
+    this.restart('/account?section=family');
+  }
+
+  /** Discard, on the same banner: nothing of the setup is sent, after a yes. */
+  async discardSetUp(): Promise<void> {
+    const vault = this.vault();
+    if (!vault || vault.scope !== 'setup') {
+      return;
+    }
+    const name = this.accounts.account()?.username ?? '';
+    const sure = await this.injector.get(ConfirmService).ask({
+      title: t('family.discardConfirm', { name }),
+      message: t('family.discardBody'),
+      confirmLabel: t('family.discardButton'),
+      destructive: true
+    });
+    if (!sure) {
+      return;
+    }
+    this.injector.get(SetupHoldService).discard();
     let next = this.leaveCurrent(vault);
     next = activate(localStorage, next, next.home, 'full');
     writeVault(localStorage, next);
