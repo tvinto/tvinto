@@ -121,7 +121,7 @@
       } @else if (cards().length) {
         <div class="flex flex-wrap items-center gap-4" data-popular-end>
           <div class="flex min-w-0 flex-col gap-1">
-            <p class="font-semibold">{{ (list() !== 'trending' ? 'discover.end' : kind() === 'tv' ? 'popular.endShows' : 'popular.endFilms') | t }}</p>
+            <p class="font-semibold">{{ (croatianOnly() ? 'croatian.end' : list() !== 'trending' ? 'discover.end' : kind() === 'tv' ? 'popular.endShows' : 'popular.endFilms') | t }}</p>
             <p class="text-sm text-muted-foreground">{{ 'popular.endDetail' | t: { count: cards().length, checked: checked() } }}</p>
           </div>
           <button hlmBtn type="button" data-focus-key="popular-top" (click)="backToTop()">{{ 'popular.backToTop' | t }}</button>
@@ -129,7 +129,7 @@
       } @else {
         <div class="flex flex-col items-start gap-3" data-popular-none>
           <div class="flex flex-col gap-1">
-            <p class="text-lg font-semibold">{{ (list() !== 'trending' ? 'discover.none' : kind() === 'tv' ? 'popular.noneShows' : 'popular.noneFilms') | t }}</p>
+            <p class="text-lg font-semibold">{{ (croatianOnly() ? 'croatian.none' : list() !== 'trending' ? 'discover.none' : kind() === 'tv' ? 'popular.noneShows' : 'popular.noneFilms') | t }}</p>
             <p class="text-sm text-muted-foreground">{{ 'popular.noneDetail' | t: { checked: checked() } }}</p>
           </div>
           <button hlmBtn variant="primary" type="button" data-focus-key="popular-browse" (click)="browse()">{{ (kind() === 'tv' ? 'popular.browseShows' : 'popular.browseMovies') | t }}</button>

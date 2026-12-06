@@ -1716,5 +1716,12 @@
     "noticeTitle": "Tvinto stuurt foutrapporten",
     "noticeBody": "Als er iets misgaat: wat er misging en het soort apparaat, niets persoonlijks. Uitzetten onder Account, Afspelen.",
     "noticeAction": "Instellingen"
+  },
+  "croatian": {
+    "title": "Alleen Kroatisch en ex-YU",
+    "body": "Films en series in deze talen gemaakt, of met een Kroatische kopie",
+    "end": "Dit zijn alle titels op deze lijst in het Kroatisch of ex-YU-talen, of met een Kroatische kopie",
+    "none": "Geen van de tot nu toe bekeken titels op deze lijst is in het Kroatisch of ex-YU-talen of heeft een Kroatische kopie",
+    "rowsNone": "‘Alleen Kroatisch en ex-YU’ staat aan, en geen enkele TMDB-lijst heeft zo’n titel in je bibliotheek. Je categorieën staan hieronder."
   }
 }

@@ -31,6 +31,7 @@ describe('PopularComponent under the pills of Movies', () => {
         {
           provide: PopularService,
           useValue: {
+            croatianOnly: signal(false),
             lastShown: () => null,
             keepShown: () => undefined,
             page: (_kind: string, _page: number, list: string) =>

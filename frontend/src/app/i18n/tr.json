@@ -1716,5 +1716,12 @@
     "noticeTitle": "Tvinto hata raporları gönderir",
     "noticeBody": "Bir şey başarısız olduğunda: neyin başarısız olduğu ve cihaz türü, kişisel hiçbir şey. Hesap, Oynatma altından kapatabilirsiniz.",
     "noticeAction": "Ayarlar"
+  },
+  "croatian": {
+    "title": "Yalnızca Hırvatça ve eski Yugoslav",
+    "body": "Bu dillerde çekilmiş ya da Hırvatça kopyası olan filmler ve diziler",
+    "end": "Bu listedeki Hırvatça veya eski Yugoslav dillerindeki ya da Hırvatça kopyası olan tüm başlıklar bunlar",
+    "none": "Bu listede şimdiye kadar bakılan başlıkların hiçbiri Hırvatça veya eski Yugoslav dillerinde değil ve Hırvatça kopyası yok",
+    "rowsNone": "“Yalnızca Hırvatça ve eski Yugoslav” açık ve TMDB listelerinin hiçbirinde kitaplığınızda böyle bir başlık yok. Kategorileriniz aşağıda."
   }
 }

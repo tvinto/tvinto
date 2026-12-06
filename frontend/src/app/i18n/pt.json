@@ -1716,5 +1716,12 @@
     "noticeTitle": "A Tvinto envia relatórios de erros",
     "noticeBody": "Quando algo falha: o que falhou e o tipo de dispositivo, nada pessoal. Pode desativar em Conta, Reprodução.",
     "noticeAction": "Definições"
+  },
+  "croatian": {
+    "title": "Só croata e ex-YU",
+    "body": "Filmes e séries feitos nestas línguas ou com uma cópia em croata",
+    "end": "Estes são todos os títulos desta lista em croata ou línguas ex-YU, ou com uma cópia em croata",
+    "none": "Nenhum dos títulos vistos até agora nesta lista está em croata ou línguas ex-YU nem tem cópia em croata",
+    "rowsNone": "«Só croata e ex-YU» está ligado e nenhuma lista do TMDB tem um título assim na sua biblioteca. As suas categorias estão abaixo."
   }
 }

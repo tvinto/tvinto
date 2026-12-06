@@ -1796,5 +1796,12 @@
     "noticeTitle": "Tvinto wysyła raporty błędów",
     "noticeBody": "Gdy coś się nie uda: co się nie udało i rodzaj urządzenia, nic osobistego. Wyłączysz to w Konto, Odtwarzanie.",
     "noticeAction": "Ustawienia"
+  },
+  "croatian": {
+    "title": "Tylko chorwackie i ex-YU",
+    "body": "Filmy i seriale nakręcone w tych językach lub z chorwacką kopią",
+    "end": "To wszystkie tytuły z tej listy po chorwacku lub w językach ex-YU albo z chorwacką kopią",
+    "none": "Żaden ze sprawdzonych dotąd tytułów z tej listy nie jest po chorwacku ani w językach ex-YU i nie ma chorwackiej kopii",
+    "rowsNone": "Włączono „Tylko chorwackie i ex-YU”, a żadna lista TMDB nie ma takiego tytułu w Twojej bibliotece. Twoje kategorie są poniżej."
   }
 }

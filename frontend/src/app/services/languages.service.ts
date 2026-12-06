@@ -1,6 +1,7 @@
 import { Injectable, computed, effect, inject } from '@angular/core';
 import { SETTING_KEYS } from '@shared/types';
-import { readLanguages, writeLanguages } from '@shared/languages';
+import { defaultLanguages, readLanguages, writeLanguages } from '@shared/languages';
+import { croatianFirst, croatianOnly } from '@shared/tmdb/exYu';
 import { SettingsService } from './settings.service';
 import { currentLanguage } from '../utils/i18n';
 import { preferredLanguages, setPreferredLanguages } from '../utils/languages';
@@ -25,7 +26,10 @@ export class LanguagesService {
   constructor() {
     effect(() => {
       const raw = this.settings.get(SETTING_KEYS.languages);
-      setPreferredLanguages(raw ? readLanguages(raw, currentLanguage()) : null);
+      const list = raw ? readLanguages(raw, currentLanguage()) : null;
+      // "Only Croatian and ex-YU" puts the Hrvatski copy first for Play and the copy list.
+      const croatian = croatianOnly(this.settings.get(SETTING_KEYS.croatianOnly));
+      setPreferredLanguages(croatian ? croatianFirst(list ?? defaultLanguages(currentLanguage())) : list);
     });
   }
 

@@ -1,10 +1,13 @@
-import { Injectable, inject } from '@angular/core';
-import { Stream } from '@shared/types';
+import { Injectable, computed, inject } from '@angular/core';
+import { SETTING_KEYS, Stream } from '@shared/types';
 import { TmdbKind, TmdbList, TmdbTrending } from '@shared/tmdb/client';
 import { versionsOf } from '@shared/tmdb/popular';
+import { croatianOnly, followsInCroatian } from '@shared/tmdb/exYu';
 import { TmdbService } from './tmdb.service';
 import { XtreamService } from './xtream.service';
+import { SettingsService } from './settings.service';
 import { posterTitle } from '../utils/series-display.utils';
+import { CategoryNames, categoryNames } from '../components/for-you/popular-cards';
 
 /** A trending film or show this library has, with every copy of it. */
 export interface Popular {
@@ -60,6 +63,8 @@ interface Row {
   libraryAt?: string;
   limit: number;
   found: Popular[];
+  /** Matched with "Only Croatian and ex-YU" on; a row is never shown with the switch the other way. */
+  croatian?: boolean;
 }
 
 /**
@@ -139,6 +144,11 @@ const KEPT_PAGES = 3;
 export class PopularService {
   private readonly tmdb = inject(TmdbService);
   private readonly xtream = inject(XtreamService);
+  private readonly settings = inject(SettingsService);
+  /** "Only Croatian and ex-YU" (shared/tmdb/exYu.ts): every row and page here keeps to what passes. */
+  readonly croatianOnly = computed(() => croatianOnly(this.settings.get(SETTING_KEYS.croatianOnly)));
+  /** Category names, read once a launch for each library, for the Croatian test. */
+  private names: { library: string; names: Promise<CategoryNames> } | null = null;
   private readonly held = new Map<string, Held>();
   private row: Row | null = null;
   /** Every page matched this launch; the device keeps the first few of each list (PAGES_KEY). */
@@ -159,13 +169,17 @@ export class PopularService {
 
   /** Keeps what a page shows now, for this launch. */
   keepShown(page: string, library: string, value: unknown): void {
-    this.shown.set(page, { library, value });
+    this.shown.set(page, { library: this.shownFor(library), value });
   }
 
-  /** What a page last showed for this library; null if nothing, or another library's. */
+  /** What a page last showed for this library; null if nothing, or another library's, or kept with "Only Croatian" the other way. */
   lastShown<T>(page: string, library: string): T | null {
     const kept = this.shown.get(page);
-    return kept?.library === library ? (kept.value as T) : null;
+    return kept?.library === this.shownFor(library) ? (kept.value as T) : null;
+  }
+
+  private shownFor(library: string): string {
+    return this.croatianOnly() ? `${library}|hr` : library;
   }
 
   /** When this kind's library was last downloaded whole; null while it is not held whole. */
@@ -201,7 +215,7 @@ export class PopularService {
       if (!kept) {
         throw new Error('not kept');
       }
-      return kept;
+      return this.forThisProfile(kept, kind, library);
     });
   }
 
@@ -239,7 +253,7 @@ export class PopularService {
     // Read again: either library may have arrived while it was matched.
     const matchedIn = await this.rowLibraries();
     if (found.length && matchedIn) {
-      this.keepRow({ at: Date.now(), library, libraryAt: matchedIn, limit, found });
+      this.keepRow({ at: Date.now(), library, libraryAt: matchedIn, limit, found, croatian: this.croatianOnly() });
     }
     return found;
   }
@@ -267,7 +281,8 @@ export class PopularService {
       }
     }
     // A row matched without both libraries whole is never shown again, however recent.
-    return this.row && this.row.libraryAt && this.row.library === library && this.row.limit === limit ? this.row : null;
+    const row = this.row;
+    return row && row.libraryAt && row.library === library && row.limit === limit && !!row.croatian === this.croatianOnly() ? row : null;
   }
 
   private keepRow(row: Row): void {
@@ -284,7 +299,9 @@ export class PopularService {
    * TMDB does not answer, so a page asked for on purpose can say so; pages
    * 0 when there is no key at all. Matched once a day; `remember` false for a
    * count (DiscoverService.countGenres) that should not push rows off the
-   * device.
+   * device, and counts the library's titles whatever "Only Croatian" says.
+   * Pages are kept whole and kept to "Only Croatian" as they are handed out,
+   * so turning it on or off asks TMDB for nothing.
    */
   async page(kind: TmdbKind, page: number, which: TmdbList = 'trending', remember = true): Promise<PopularPage> {
     const library = await this.xtream.libraryOwner();
@@ -292,7 +309,7 @@ export class PopularService {
     // waited behind a library download's writes for pages already matched (card 35).
     const kept = this.keptPage(library, kind, which, page, KEEP_MS);
     if (kept) {
-      return kept;
+      return remember ? this.forThisProfile(kept, kind, library) : kept;
     }
     let libraryAt = await this.libraryAt(kind);
     const list = await this.listPage(kind, which, page);
@@ -317,7 +334,26 @@ export class PopularService {
     if (remember && libraryAt) {
       this.keepPage({ key: pageKey(kind, which, page), at: Date.now(), library, libraryAt, page: matched });
     }
-    return matched;
+    return remember ? this.forThisProfile(matched, kind, library) : matched;
+  }
+
+  /** A page with only what "Only Croatian and ex-YU" keeps, when it is on; as it is otherwise. */
+  private async forThisProfile(page: PopularPage, kind: TmdbKind, library: string): Promise<PopularPage> {
+    if (!this.croatianOnly()) {
+      return page;
+    }
+    if (this.names?.library !== library) {
+      this.names = { library, names: categoryNames(this.xtream) };
+    }
+    const names = await this.names.names;
+    const type = kind === 'movie' ? 'vod' : 'series';
+    const found = page.found.filter(entry =>
+      followsInCroatian(
+        entry.item.originalLanguage,
+        entry.versions.map(stream => ({ name: stream.name, category: names[type].get(String(stream.category_id)) ?? '' }))
+      )
+    );
+    return { ...page, found };
   }
 
   /**

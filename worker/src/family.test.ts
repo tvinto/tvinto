@@ -507,3 +507,23 @@ describe('profile pictures', () => {
     expect(ana.id).toBeGreaterThan(0);
   });
 });
+
+describe("a profile's own settings", () => {
+  it('keeps "Only Croatian and ex-YU" set for a family profile off the owner, and the owner\'s off the profile', async () => {
+    const owner = await register('mario');
+    const father = await addMember(owner.token, 'tata', { household: true });
+    const fatherToken = (await signIn('tata')).token!;
+    const setting = (pulled: { settings: { key: string; value: string }[] }) => pulled.settings.find(one => one.key === 'croatianOnly')?.value;
+
+    // Set on the father's profile from the owner's device, as Account does in setup.
+    const setup = (await setupSession(owner.token, father.id)).token!;
+    await call('POST', '/api/devices/changes', { token: setup, body: { settings: [{ key: 'croatianOnly', value: 'on', updatedAt: NOW }] } });
+
+    expect(setting(await data(await call('GET', '/api/devices/changes', { token: fatherToken })))).toBe('on');
+    expect(setting(await data(await call('GET', '/api/devices/changes', { token: owner.token })))).toBeUndefined();
+
+    // And the owner's own choice never reaches the father.
+    await call('POST', '/api/devices/changes', { token: owner.token, body: { settings: [{ key: 'croatianOnly', value: 'off', updatedAt: NOW }] } });
+    expect(setting(await data(await call('GET', '/api/devices/changes', { token: fatherToken })))).toBe('on');
+  });
+});

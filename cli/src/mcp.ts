@@ -368,6 +368,14 @@ export const TOOLS: Tool[] = [
     argv: args => ['last-channel', args['on'] === true ? 'on' : 'off']
   },
   {
+    name: 'croatian_only',
+    description: `Whether TMDB's rows (Popular, Top rated, genres, For You) keep to titles made in Croatian or ex-YU languages, or with a copy labelled Hrvatski. A profile's own: set it for a family member with that member acting. ${PREVIEW}`,
+    properties: { on: { type: 'boolean' } },
+    required: ['on'],
+    readOnly: true,
+    argv: args => ['croatian-only', args['on'] === true ? 'on' : 'off']
+  },
+  {
     name: 'error_reports',
     description: `Whether this account's devices send error reports when something goes wrong (errors only, nothing personal). ${PREVIEW}`,
     properties: { on: { type: 'boolean' } },

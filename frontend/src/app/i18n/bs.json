@@ -1756,5 +1756,12 @@
     "noticeTitle": "Tvinto šalje izvještaje o greškama",
     "noticeBody": "Kad nešto ne uspije: šta nije uspjelo i vrstu uređaja, ništa lično. Možete to isključiti pod Račun, Reprodukcija.",
     "noticeAction": "Postavke"
+  },
+  "croatian": {
+    "title": "Samo hrvatski i ex-YU",
+    "body": "Filmovi i serije snimljeni na tim jezicima ili s hrvatskom kopijom",
+    "end": "To su svi naslovi s ove liste na hrvatskom ili ex-YU jezicima, ili s hrvatskom kopijom",
+    "none": "Nijedan dosad pregledani naslov s ove liste nije na hrvatskom ili ex-YU jezicima niti ima hrvatsku kopiju",
+    "rowsNone": "Uključeno je „Samo hrvatski i ex-YU”, a nijedna TMDB lista nema takav naslov u vašoj biblioteci. Vaše kategorije su ispod."
   }
 }

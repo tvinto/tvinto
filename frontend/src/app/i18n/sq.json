@@ -1716,5 +1716,12 @@
     "noticeTitle": "Tvinto dërgon raporte gabimesh",
     "noticeBody": "Kur diçka dështon: çfarë dështoi dhe llojin e pajisjes, asgjë personale. Mund ta çaktivizoni te Llogaria, Luajtja.",
     "noticeAction": "Cilësimet"
+  },
+  "croatian": {
+    "title": "Vetëm kroatisht dhe ex-YU",
+    "body": "Filma dhe seriale të bëra në këto gjuhë ose me një kopje kroatisht",
+    "end": "Këta janë të gjithë titujt e kësaj liste në kroatisht ose gjuhë ex-YU, ose me një kopje kroatisht",
+    "none": "Asnjë nga titujt e parë deri tani në këtë listë nuk është në kroatisht ose gjuhë ex-YU dhe nuk ka kopje kroatisht",
+    "rowsNone": "“Vetëm kroatisht dhe ex-YU” është ndezur dhe asnjë listë e TMDB nuk ka një titull të tillë në bibliotekën tuaj. Kategoritë tuaja janë më poshtë."
   }
 }

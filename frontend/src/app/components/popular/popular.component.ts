@@ -53,6 +53,8 @@ export class PopularComponent implements AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly popular = inject(PopularService);
+  /** "Only Croatian and ex-YU" on: the end and the empty list say that is why. */
+  readonly croatianOnly = this.popular.croatianOnly;
   private readonly xtream = inject(XtreamService);
   private readonly toasts = inject(ToastService);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);

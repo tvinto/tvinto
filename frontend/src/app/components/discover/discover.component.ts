@@ -61,6 +61,8 @@ export class DiscoverComponent {
   private readonly router = inject(Router);
   private readonly tmdb = inject(TmdbService);
   private readonly popular = inject(PopularService);
+  /** "Only Croatian and ex-YU" on and no row kept anything: said, so the category rows below are not taken for TMDB's. */
+  readonly croatianNone = signal(false);
   private readonly discover = inject(DiscoverService);
   private readonly xtream = inject(XtreamService);
   private readonly shows = inject(ShowService);
@@ -111,6 +113,7 @@ export class DiscoverComponent {
       return;
     }
     this.library = library;
+    this.croatianNone.set(false);
     const kept = this.popular.lastShown<{ rows: DiscoverRow[]; order: string[] }>(`discover:${kind}`, this.library);
     this.order = kept?.order ?? [];
     this.rows.set((kept?.rows ?? []).map(row => ({ ...row, cards: stillAllowed(this.xtream, row.cards) })).filter(row => row.cards.length));
@@ -168,6 +171,7 @@ export class DiscoverComponent {
       await this.showToday(kind, `genre-${genre.id}`, genre.name, t('discover.watchMost'));
     }
     if (!this.gone && this.kind() === kind && !this.rows().length) {
+      this.croatianNone.set(this.popular.croatianOnly());
       this.state.emit('none');
     }
   }

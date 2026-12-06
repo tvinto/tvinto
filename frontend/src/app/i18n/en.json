@@ -1689,5 +1689,12 @@
     "noticeTitle": "Tvinto sends error reports",
     "noticeBody": "When something fails: what failed and the kind of device, nothing personal. You can turn it off under Account, Playback.",
     "noticeAction": "Settings"
+  },
+  "croatian": {
+    "title": "Only Croatian and ex-YU",
+    "body": "Films and shows made in these languages, or with a Croatian copy",
+    "end": "That's every title on this list in Croatian or ex-YU languages, or with a Croatian copy",
+    "none": "None of the titles on this list so far is in Croatian or ex-YU languages, or has a Croatian copy",
+    "rowsNone": "Only Croatian and ex-YU is on, and none of TMDB's lists has such a title in your library. Your categories are below."
   }
 }

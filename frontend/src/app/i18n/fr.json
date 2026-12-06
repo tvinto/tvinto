@@ -1716,5 +1716,12 @@
     "noticeTitle": "Tvinto envoie des rapports d'erreur",
     "noticeBody": "Quand quelque chose échoue : ce qui a échoué et le type d'appareil, rien de personnel. Désactivable dans Compte, Lecture.",
     "noticeAction": "Réglages"
+  },
+  "croatian": {
+    "title": "Uniquement croate et ex-YU",
+    "body": "Films et séries tournés dans ces langues ou avec une copie en croate",
+    "end": "Voici tous les titres de cette liste en croate ou en langues ex-YU, ou avec une copie en croate",
+    "none": "Aucun des titres vus jusqu'ici dans cette liste n'est en croate ou en langues ex-YU, ni n'a de copie en croate",
+    "rowsNone": "« Uniquement croate et ex-YU » est activé et aucune liste TMDB n’a un tel titre dans votre bibliothèque. Vos catégories sont ci-dessous."
   }
 }

@@ -12,6 +12,7 @@ import { AccountKeysService } from './account-keys.service';
 import { PopularService } from './popular.service';
 import { TmdbService } from './tmdb.service';
 import { XtreamService } from './xtream.service';
+import { SettingsService } from './settings.service';
 
 /**
  * "Popular now": the week's trending titles from TMDB,
@@ -37,6 +38,8 @@ describe('PopularService', () => {
   let searched: string[];
   let libraryLooks = 0;
   let fetched: string[];
+  /** This profile's settings: "Only Croatian and ex-YU" among them. */
+  const settings = signal<Record<string, string>>({});
 
   /** TMDB's list, films and shows apart, twenty -- here two -- to a page. */
   const setup = (options: { trending?: TmdbTrending[]; held?: Record<string, Stream[]>; key?: boolean; perPage?: number; failFrom?: number; locked?: string[]; whole?: boolean; arrives?: boolean; libraryAt?: string } = {}) => {
@@ -57,9 +60,11 @@ describe('PopularService', () => {
         return { items: all.slice((page - 1) * perPage, page * perPage), pages: Math.max(1, Math.ceil(all.length / perPage)) };
       }
     };
+    settings.set({});
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
+        { provide: SettingsService, useValue: { get: (key: string) => settings()[key] ?? null } },
         { provide: TmdbService, useValue: { client: async () => (options.key === false ? null : client) } },
         {
           provide: XtreamService,
@@ -75,6 +80,7 @@ describe('PopularService', () => {
                   return [title, options.held?.[`${type}:${title}`] ?? []];
                 })
               ),
+            getCategories: (type: string) => of(type === 'vod' ? [{ category_id: '5', category_name: '|EX-YU| STRANI FILMOVI' }] : []),
             libraryOwner: async () => 'owner',
             libraryAt: async () => (libraryLooks++, whole ? (options.libraryAt ?? 'T1') : null),
             fetchLibraryIfNeverHeld: async (type: string) => {
@@ -273,6 +279,35 @@ describe('PopularService', () => {
     const kept = localStorage.getItem('xtream_popular_pages');
     setup({ trending: titles, held });
     expect(localStorage.getItem('xtream_popular_pages')).toBe(kept);
+  });
+
+  it('keeps to titles made in ex-YU languages or with a Hrvatski copy while "Only Croatian and ex-YU" is on, and to everything when off', async () => {
+    const service = setup({
+      trending: [
+        { ...trend('movie', 1, 'Dune', '2021'), originalLanguage: 'en' },
+        { ...trend('movie', 2, 'Ljeto u Zagori', '2025'), originalLanguage: 'hr' },
+        { ...trend('movie', 3, 'Never Surrender', '2026'), originalLanguage: 'en' },
+        { ...trend('movie', 4, 'Fall 2', '2026'), originalLanguage: 'en' }
+      ],
+      held: {
+        'vod:Dune': [{ ...stream(10, 'Dune (2021)'), category_id: '5' } as Stream],
+        'vod:Ljeto u Zagori': [stream(20, 'Ljeto u Zagori (2025)')],
+        'vod:Never Surrender': [stream(30, 'EN - Never Surrender (2026)'), stream(31, 'HR - Never Surrender (2026)')],
+        'vod:Fall 2': [stream(40, 'EN - Fall 2 (2026)')]
+      }
+    });
+    const ids = async () => (await service.page('movie', 1)).found.map(entry => entry.item.id);
+
+    expect(await ids()).toEqual([1, 2, 3, 4]);
+    service.keepShown('discover:movie', 'owner', 'every title');
+    settings.set({ croatianOnly: 'on' });
+    expect(await ids()).toEqual([1, 2, 3]);
+    // What a page showed with the switch the other way is never shown again.
+    expect(service.lastShown('discover:movie', 'owner')).toBeNull();
+    expect(tmdbAsked).toEqual(['movie:1']);
+    settings.set({ croatianOnly: 'off' });
+    expect(await ids()).toEqual([1, 2, 3, 4]);
+    expect(service.lastShown('discover:movie', 'owner')).toBe('every title');
   });
 
   it('looks up a list of titles in one go, each with its own copies', async () => {

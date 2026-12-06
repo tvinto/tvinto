@@ -11,6 +11,7 @@ import { DESKTOP_PLAYERS, PlayerPreferences, SUBTITLE_SCALES, readPlayerPreferen
 import { DESCRIPTION_LANGUAGES } from '../../shared/tmdb/describe';
 import { openLastChannelValue } from '../../shared/startup';
 import { errorReportsValue } from '../../shared/errorReports';
+import { croatianOnlyValue } from '../../shared/tmdb/exYu';
 import { LANGUAGES_MAX, LANGUAGE_CHOICES, writeLanguages } from '../../shared/languages';
 import { AGE_COUNTRIES, AGE_LIMITS, AgeLock, loosens, readAgeLock, writeAgeLock } from '../../shared/tmdb/age';
 import { categoryScope } from '../../shared/xtream/ordering';
@@ -293,6 +294,14 @@ export function lastChannelChange(pulled: PullResult, on: boolean): Change {
   return {
     lines: [[on ? 'Televisions open into the last channel watched.' : 'Televisions open on For You.']],
     ...withBefore(pulled, [{ kind: 'setting', key: SETTING_KEYS.openLastChannel, value: openLastChannelValue(on) }])
+  };
+}
+
+/** Whether TMDB's rows keep to titles in Croatian or ex-YU languages, or with a Croatian copy (shared/tmdb/exYu.ts). */
+export function croatianOnlyChange(pulled: PullResult, on: boolean): Change {
+  return {
+    lines: [[on ? "TMDB's rows show only titles made in Croatian or ex-YU languages, or with a Croatian copy." : "TMDB's rows show every title the library has."]],
+    ...withBefore(pulled, [{ kind: 'setting', key: SETTING_KEYS.croatianOnly, value: croatianOnlyValue(on) }])
   };
 }
 

@@ -1716,5 +1716,12 @@
     "noticeTitle": "Tvinto envía informes de errores",
     "noticeBody": "Cuando algo falla: qué falló y el tipo de dispositivo, nada personal. Puedes desactivarlo en Cuenta, Reproducción.",
     "noticeAction": "Ajustes"
+  },
+  "croatian": {
+    "title": "Solo croata y ex-YU",
+    "body": "Películas y series hechas en estos idiomas o con una copia en croata",
+    "end": "Estos son todos los títulos de esta lista en croata o idiomas ex-YU, o con una copia en croata",
+    "none": "Ninguno de los títulos revisados de esta lista está en croata o idiomas ex-YU ni tiene una copia en croata",
+    "rowsNone": "«Solo croata y ex-YU» está activado y ninguna lista de TMDB tiene un título así en tu biblioteca. Tus categorías están debajo."
   }
 }

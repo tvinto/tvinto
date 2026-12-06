@@ -19,8 +19,8 @@ const http = require('http');
 
 // Pictures at TMDB's image address, which a test answers itself like the API (`/fake-backdrop.jpg`, `/fake-poster.jpg`).
 const LONG = ' It runs on, as TMDB descriptions often do, for several sentences: who they are, what they lost, where it takes them, and the one thing that stands in the way, so a billboard has a whole paragraph to show rather than two lines.';
-const film = (id, title, year, genres) => ({ id, title, original_title: title, release_date: `${year}-06-01`, genre_ids: genres, poster_path: '/fake-poster.jpg', backdrop_path: '/fake-backdrop.jpg', overview: `${title}, as the stand-in tells it.${LONG}`, vote_average: 7.4, vote_count: 3000 });
-const show = (id, name, year, genres) => ({ id, name, original_name: name, first_air_date: `${year}-02-18`, genre_ids: genres, poster_path: '/fake-poster.jpg', backdrop_path: '/fake-backdrop.jpg', overview: `${name}, as the stand-in tells it.${LONG}`, vote_average: 8.1, vote_count: 900 });
+const film = (id, title, year, genres, language = 'en') => ({ id, title, original_title: title, original_language: language, release_date: `${year}-06-01`, genre_ids: genres, poster_path: '/fake-poster.jpg', backdrop_path: '/fake-backdrop.jpg', overview: `${title}, as the stand-in tells it.${LONG}`, vote_average: 7.4, vote_count: 3000 });
+const show = (id, name, year, genres) => ({ id, name, original_name: name, original_language: 'en', first_air_date: `${year}-02-18`, genre_ids: genres, poster_path: '/fake-poster.jpg', backdrop_path: '/fake-backdrop.jpg', overview: `${name}, as the stand-in tells it.${LONG}`, vote_average: 8.1, vote_count: 900 });
 
 // In the fake library: the films added in copies, and the older ones.
 const odyssey = film(9001, 'The Odyssey', 2026, [12, 28]);
@@ -31,6 +31,8 @@ const harbour = film(9005, 'Quiet Harbour', 2025, [18]);
 const matrix = film(603, 'The Matrix', 1999, [28, 878]);
 const dune = film(438631, 'Dune', 2021, [878, 12]);
 const spare = film(9006, 'Spare Copy', 2020, [18]);
+// Made in Croatian, in an English-named category: "Only Croatian and ex-YU" keeps it by TMDB's language alone.
+const zagora = film(9007, 'Ljeto u Zagori', 2025, [18], 'hr');
 // Namesakes, as TMDB has for most short titles: another The Odyssey, and a
 // Quiet Harbour of the same year, so a match by name alone is not unique
 // (For You's spotlight with no words, a film page with no backdrop; card 44).
@@ -57,11 +59,11 @@ const missingShow = show(9300, 'Never Made', 2024, [18]);
 
 const lists = {
   movie: {
-    trending: [odyssey, missing[0], fall, matrix, mommy, dune],
-    popular: [dune, odyssey, surrender, missing[1], matrix, fall, mommy],
+    trending: [odyssey, missing[0], fall, matrix, mommy, dune, zagora],
+    popular: [dune, odyssey, surrender, missing[1], matrix, fall, mommy, zagora],
     top: [matrix, dune, harbour, spare, missing[0]],
-    new: [odyssey, fall, mommy, surrender, harbour, missing[1]],
-    genre: [matrix, dune, odyssey, surrender, fall, spare]
+    new: [odyssey, fall, mommy, surrender, harbour, missing[1], zagora],
+    genre: [matrix, dune, odyssey, surrender, fall, spare, zagora]
   },
   tv: {
     trending: [severance, missingShow, spareShow],

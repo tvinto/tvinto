@@ -9,6 +9,10 @@ import { DescriptionsService } from '../../services/descriptions.service';
 import { LocalProfileService } from '../../services/local-profile.service';
 import { TmdbKeyComponent } from '../tmdb-key/tmdb-key.component';
 import { TPipe } from '../../pipes/t.pipe';
+import { PopularService } from '../../services/popular.service';
+import { SettingsService } from '../../services/settings.service';
+import { SETTING_KEYS } from '@shared/types';
+import { croatianOnlyValue } from '@shared/tmdb/exYu';
 
 export { TMDB_LOGO } from '../tmdb-key/tmdb-key.component';
 
@@ -36,6 +40,16 @@ export { TMDB_LOGO } from '../tmdb-key/tmdb-key.component';
         />
       </app-setting-row>
 
+      <app-setting-row
+        [label]="'croatian.title' | t"
+        [sub]="'croatian.body' | t"
+        kind="switch"
+        [checked]="popular.croatianOnly()"
+        focusKey="croatian-only"
+        (activate)="toggleCroatian()"
+        data-croatian-only
+      />
+
       @if (available() === false) {
         <p class="setting-block text-sm text-muted-foreground" role="status">
           {{ (localProfile.active() ? 'describe.needsKey' : 'describe.notSetUp') | t }}
@@ -52,6 +66,14 @@ export { TMDB_LOGO } from '../tmdb-key/tmdb-key.component';
 export class DescriptionSettingsComponent {
   readonly descriptions = inject(DescriptionsService);
   readonly localProfile = inject(LocalProfileService);
+  readonly popular = inject(PopularService);
+  private readonly settings = inject(SettingsService);
+
+  /** "Only Croatian and ex-YU": this profile's own (SETTING_KEYS.croatianOnly). */
+  toggleCroatian(): void {
+    this.settings.set(SETTING_KEYS.croatianOnly, croatianOnlyValue(!this.popular.croatianOnly()));
+  }
+
   /**
    * The provider's, English, and the app's own language -- and whatever is
    * chosen now, if it is another. Not all sixteen: chips for every language

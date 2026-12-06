@@ -373,7 +373,13 @@ export const SETTING_KEYS = {
    * (shared/errorReports.ts). Account-wide: turned off once, it is off on
    * the television and the phone as well, and the tvinto CLI can set it.
    */
-  errorReports: 'errorReports'
+  errorReports: 'errorReports',
+  /**
+   * 'on' to keep TMDB's rows to titles made in an ex-YU language or with a
+   * Croatian copy (shared/tmdb/exYu.ts). A profile's own, like every account
+   * setting: a family member's choice never reaches the owner's.
+   */
+  croatianOnly: 'croatianOnly'
 } as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];

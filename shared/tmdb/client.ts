@@ -38,6 +38,8 @@ export interface TmdbTrending extends TmdbTitle {
   kind: TmdbKind;
   /** The poster's path on TMDB's image server, or '' when it has none. */
   poster: string;
+  /** The language it was made in, as TMDB codes it ('hr', 'en'); absent from lists kept before 6 December. */
+  originalLanguage?: string;
 }
 
 /** A poster's address, at the width a card draws it. */
@@ -205,7 +207,7 @@ const titleFrom = (raw: Loose): TmdbTitle => ({
 const listFrom = (value: unknown, kind: TmdbKind): TmdbTrending[] =>
   (Array.isArray(value) ? (value as Loose[]) : [])
     .filter(item => (item['media_type'] ?? kind) === kind)
-    .map(item => ({ ...titleFrom(item), kind, poster: text(item['poster_path']) }));
+    .map(item => ({ ...titleFrom(item), kind, poster: text(item['poster_path']), originalLanguage: text(item['original_language']) }));
 
 const episodeDateFrom = (value: unknown): TmdbEpisodeDate | null => {
   const raw = value && typeof value === 'object' ? (value as Loose) : null;

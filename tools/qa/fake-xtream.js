@@ -403,6 +403,14 @@ vodCategories.push({ category_id: '13', category_name: 'EN| New releases', paren
   )
 );
 
+// "Only Croatian and ex-YU" (shared/tmdb/exYu.ts): a foreign film Croatian by
+// its category's tag, and a film made in Croatian filed under plain Films.
+vodCategories.push({ category_id: '14', category_name: '|EX-YU| STRANI FILMOVI', parent_id: 0 });
+vod.push(
+  { num: vod.length + 1, name: 'Dune (2021)', stream_type: 'movie', stream_id: 2400, stream_icon: ART, rating: '8', added, category_id: '14', container_extension: 'mkv' },
+  { num: vod.length + 2, name: 'Ljeto u Zagori (2025)', stream_type: 'movie', stream_id: 2401, stream_icon: ART, rating: '7', added, category_id: '11', container_extension: 'mkv' }
+);
+
 const seriesCategories = [
   { category_id: '21', category_name: 'Drama', parent_id: 0 },
   { category_id: '22', category_name: 'Comedy', parent_id: 0 }
