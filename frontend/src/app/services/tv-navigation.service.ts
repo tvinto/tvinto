@@ -171,12 +171,13 @@ const GUIDE_ROW = '[data-tv-guide-row]';
  */
 const NEIGHBOUR_ROWS = 3;
 
-/** Holding Up or Down in the guide: two rows a step from here, four from the next. */
-const HOLD_FASTER_AFTER_MS = 2000;
-
-/** Until then, one row this often: about nine a second, slow enough to stop on. */
+/**
+ * Holding Up or Down in the guide: one channel this often, for the whole hold
+ * -- about nine a second, slow enough to stop on. It used to go two and then
+ * four channels a step after two and four seconds, which the owner found
+ * "very inconsistent" (6 December).
+ */
 const STEADY_STEP_MS = 110;
-const HOLD_FASTEST_AFTER_MS = 4000;
 
 /**
  * On a field this service made read-only to keep the keyboard down, and only
@@ -261,12 +262,16 @@ export class TvNavigationService {
    */
   private moving = false;
 
-  /** Which key is being held, and since when: what the guide speeds up by. */
-  private heldKey = '';
-  private heldSince = 0;
-
-  /** When focus last moved, for the steady pace at the start of a hold. */
+  /** When focus last moved, for the steady pace of a hold in the guide. */
   private lastMoveAt = 0;
+
+  /**
+   * The column a run of Up and Down presses started in, and where it is now.
+   * Measured from each item landed on instead, the column wandered: through a
+   * long programme the next press went to the one under *its* middle, hours
+   * on, and Down then Up did not come back (6 December).
+   */
+  private column: { element: HTMLElement; rect: DOMRect } | null = null;
 
   /**
    * Whether to present this as a television.
@@ -545,12 +550,6 @@ export class TvNavigationService {
       return;
     }
 
-    // A new press starts the clock that holding speeds up by.
-    if (!event.repeat || event.key !== this.heldKey) {
-      this.heldKey = event.key;
-      this.heldSince = performance.now();
-    }
-
     // A held button's repeats, while the last move has not been drawn yet.
     // Prevented so nothing else acts on them either -- the page would
     // otherwise scroll by itself underneath a focus that stays put.
@@ -590,30 +589,15 @@ export class TvNavigationService {
       return;
     }
 
-    let next = this.namedFrom(active as HTMLElement, direction) ?? this.nearestFrom(active as HTMLElement, direction);
-
-    // The first seconds of a hold in the guide, at a steady pace rather than as
-    // fast as the set can draw. On a quick device that was forty rows a second
-    // from the first repeat -- past the channel wanted before a thumb could
-    // let go, and nothing like the slow-then-fast of TiviMate, which is what
-    // a user holds a remote expecting (24 September).
-    if (this.pacedStart(event, direction, active as HTMLElement)) {
+    // A hold in the guide, at a steady pace rather than as fast as the set can
+    // draw. On a quick device that was forty rows a second from the first
+    // repeat -- past the channel wanted before a thumb could let go.
+    if (this.tooSoon(event, direction, active as HTMLElement)) {
       event.preventDefault();
       return;
     }
 
-    // Held long enough in the guide, a step is more than one row: the moves
-    // are drawn as fast as the set can already, so going faster means going
-    // further per move. Only between channel rows, so a long hold stops at the
-    // first or last channel rather than carrying on into the toolbar.
-    const rows = this.rowsPerStep(event, direction, active as HTMLElement);
-    for (let step = 1; next && step < rows; step++) {
-      const further = this.nearestFrom(next, direction);
-      if (!further?.closest(GUIDE_ROW)) {
-        break;
-      }
-      next = further;
-    }
+    const next = this.namedFrom(active as HTMLElement, direction) ?? this.nearestFrom(active as HTMLElement, direction);
 
     if (!next) {
       // The end of a guide row is a wall, not an edge to scroll past: the
@@ -627,8 +611,25 @@ export class TvNavigationService {
     // Only now, once there is somewhere to go. Swallowing the key when there
     // is not would stop the page scrolling at the end of a list.
     event.preventDefault();
+    const column = direction === 'up' || direction === 'down' ? this.columnOf(active as HTMLElement) : null;
     this.land(next, direction);
+    this.column = column && { element: next, rect: column };
   };
+
+  /**
+   * Where Up and Down aim from: the column the run of them started in, or, at
+   * the start of one, the part of the focused thing on screen -- a programme
+   * running on past the right edge has its middle off it, and Down went there.
+   */
+  private columnOf(from: HTMLElement): DOMRect {
+    if (this.column?.element === from) {
+      return this.column.rect;
+    }
+    const box = shownBesideTheNames(from, from.getBoundingClientRect());
+    const left = Math.max(box.left, 0);
+    const right = Math.min(box.right, window.innerWidth);
+    return right > left ? new DOMRect(left, box.top, right - left, box.height) : box;
+  }
 
   /**
    * Focus something, and do the scrolling that goes with it ourselves.
@@ -911,15 +912,17 @@ export class TvNavigationService {
     // forced layout -- to pick one that is always in the next row. When the
     // neighbours have nothing (the first row, going up to the toolbar), the
     // whole screen is asked as before.
-    const row = direction === 'up' || direction === 'down' ? from.closest<HTMLElement>(GUIDE_ROW) : null;
+    const vertical = direction === 'up' || direction === 'down';
+    const column = vertical ? this.columnOf(from) : origin;
+    const row = vertical ? from.closest<HTMLElement>(GUIDE_ROW) : null;
     if (row) {
-      const near = this.nearestAmong(origin, from, direction, besideTheNames(this.reachable(this.neighbourRows(row, direction), could)));
+      const near = this.nearestAmong(origin, from, direction, besideTheNames(this.reachable(this.neighbourRows(row, direction), could)), column);
       if (near) {
         return near;
       }
     }
 
-    return this.nearestAmong(origin, from, direction, this.reachable(undefined, could));
+    return this.nearestAmong(origin, from, direction, this.reachable(undefined, could), column);
   }
 
   /**
@@ -957,28 +960,12 @@ export class TvNavigationService {
     return own => ahead(own) && own.bottom >= band.top && own.top <= band.bottom;
   }
 
-  /**
-   * How many rows a held Up or Down moves per step in the guide.
-   *
-   * As TiviMate does it, which is what a user holds a remote expecting: one
-   * row at a time for the first couple of seconds, so a short hold stays
-   * precise, and faster once it is clearly a long way (22 September).
-   */
-  private rowsPerStep(event: KeyboardEvent, direction: Direction, from: HTMLElement): number {
-    if (!event.repeat || (direction !== 'up' && direction !== 'down') || !from.closest(GUIDE_ROW)) {
-      return 1;
-    }
-    const held = performance.now() - this.heldSince;
-    return held < HOLD_FASTER_AFTER_MS ? 1 : held < HOLD_FASTEST_AFTER_MS ? 2 : 4;
-  }
-
-  /** A repeat that comes too soon in the steady first seconds of a hold in the guide. */
-  private pacedStart(event: KeyboardEvent, direction: Direction, from: HTMLElement): boolean {
+  /** A repeat of a held Up or Down in the guide that comes before the steady pace allows. */
+  private tooSoon(event: KeyboardEvent, direction: Direction, from: HTMLElement): boolean {
     if (!event.repeat || (direction !== 'up' && direction !== 'down') || !from.closest(GUIDE_ROW)) {
       return false;
     }
-    const now = performance.now();
-    return now - this.heldSince < HOLD_FASTER_AFTER_MS && now - this.lastMoveAt < STEADY_STEP_MS;
+    return performance.now() - this.lastMoveAt < STEADY_STEP_MS;
   }
 
   /** The next few guide rows in a direction, nearest first. */
@@ -1001,7 +988,8 @@ export class TvNavigationService {
     origin: DOMRect,
     from: HTMLElement,
     direction: Direction,
-    reachable: Reachable[]
+    reachable: Reachable[],
+    column: DOMRect = origin
   ): HTMLElement | null {
     // Sideways, the controls sitting on a card are held back: pressing right
     // along a rail must reach the next card, not step into the delete button of
@@ -1052,7 +1040,32 @@ export class TvNavigationService {
       (overlaps ? overlapping : outside).push(candidate);
     }
 
+    if (!sideways) {
+      return this.best(origin, this.nearestRow(origin, outside, direction), direction, column);
+    }
     return this.best(origin, outside, direction) ?? this.best(origin, overlapping, direction);
+  }
+
+  /**
+   * Up and Down go to the nearest row, and only then to what in it is nearest
+   * the column: a row is everything level with the nearest thing ahead. Scored
+   * all together, straight ahead further on beat near but to the side, so
+   * Down from a category pill on Movies passed over the narrow switch below
+   * it for the films, and Down in the guide skipped a channel whose programme
+   * began a little to the side (6 December).
+   */
+  private nearestRow(origin: DOMRect, candidates: Reachable[], direction: Direction): Reachable[] {
+    let nearest: DOMRect | null = null;
+    let least = Number.POSITIVE_INFINITY;
+    for (const { rect } of candidates) {
+      const advance = this.advance(origin, rect, direction);
+      if (advance > 0 && advance < least) {
+        least = advance;
+        nearest = rect;
+      }
+    }
+    const band = nearest;
+    return band ? candidates.filter(({ rect }) => rect.bottom > band.top && rect.top < band.bottom) : [];
   }
 
   /** The guide row an element is a programme in, if it is one. */
@@ -1063,7 +1076,8 @@ export class TvNavigationService {
   private best(
     origin: DOMRect,
     candidates: Reachable[],
-    direction: Direction
+    direction: Direction,
+    column: DOMRect = origin
   ): HTMLElement | null {
     let best: HTMLElement | null = null;
     let bestScore = Number.POSITIVE_INFINITY;
@@ -1080,8 +1094,8 @@ export class TvNavigationService {
       // one underneath the middle of it is the one meant.
       const score =
         advance +
-        this.drift(origin, rect, direction) * DRIFT_PENALTY +
-        this.centreOffset(origin, rect, direction) * CENTRE_TIEBREAK;
+        this.drift(column, rect, direction) * DRIFT_PENALTY +
+        this.centreOffset(column, rect, direction) * CENTRE_TIEBREAK;
       if (score < bestScore) {
         bestScore = score;
         best = element;

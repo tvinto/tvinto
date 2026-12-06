@@ -18,10 +18,10 @@
       @if (genre(); as genre) {
         <!-- A genre: Popular · Top rated, the same way (TV-32). -->
         <div class="flex gap-2" role="group" data-popular-switch>
-          <button class="chip" type="button" [attr.aria-pressed]="!genre.top" data-focus-key="popular-switch-popular" data-tv-up="[data-front-pill][aria-pressed=true]" (click)="showTop(false)">
+          <button class="chip" type="button" [attr.aria-pressed]="!genre.top" data-focus-key="popular-switch-popular" (click)="showTop(false)">
             {{ 'discover.popular' | t }}
           </button>
-          <button class="chip" type="button" [attr.aria-pressed]="genre.top" data-focus-key="popular-switch-top" data-tv-up="[data-front-pill][aria-pressed=true]" (click)="showTop(true)">
+          <button class="chip" type="button" [attr.aria-pressed]="genre.top" data-focus-key="popular-switch-top" (click)="showTop(true)">
             {{ 'discover.topRated' | t }}
           </button>
         </div>
@@ -48,7 +48,6 @@
             class="flex w-full min-w-0 flex-col gap-1.5 text-left"
             data-fy-poster
             [attr.data-focus-key]="'popular-' + card.item.kind + '-' + card.item.id"
-            [attr.data-tv-up]="within() && index < 8 ? '[data-popular-switch] [aria-pressed=true]' : null"
             [attr.data-spot-kind]="card.type"
             [attr.data-spot-id]="spotId(card)"
             [attr.data-spot-name]="card.item.title"
