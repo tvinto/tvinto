@@ -6,9 +6,11 @@
   GuideStore,
   GuideTotals,
   EmptyGuide,
+  GuideLoadCancelled,
   KnownChannel,
   loadGuide
 } from './guide';
+import { MemoryGuideStore } from './memoryGuideStore';
 
 /** A store that records what it was told, in the order it was told. */
 class RecordingStore implements GuideStore {
@@ -37,6 +39,14 @@ class RecordingStore implements GuideStore {
     this.calls.push('finish');
     this.loadedAt = at;
     this.summary = totals ? { ...totals, loadedAt: at } : null;
+  }
+
+  async abandonLoad(): Promise<void> {
+    this.calls.push('abandon');
+  }
+
+  async dropSource(): Promise<void> {
+    this.calls.push('drop');
   }
 
   async lastLoadedAt(): Promise<string | null> {
@@ -244,7 +254,8 @@ describe('loadGuide', () => {
 
     await expect(loadGuide('src', bytes(document('')), store)).rejects.toBeInstanceOf(EmptyGuide);
 
-    expect(store.calls).toEqual(['begin']);
+    // Abandoned, not finished: what it held before is kept.
+    expect(store.calls).toEqual(['begin', 'abandon']);
   });
 
   it('reads a gzipped guide, since that is how most of them arrive', async () => {
@@ -263,3 +274,80 @@ describe('loadGuide', () => {
   });
 });
 
+
+describe('loadGuide, cancelled (card 55)', () => {
+  const programmes = (count: number, title: string) =>
+    Array.from(
+      { length: count },
+      (_, index) =>
+        `<programme channel="hrt1" start="202608271${String(index).padStart(3, '0')}00 +0200" stop="202608271${String(index).padStart(3, '0')}30 +0200">` +
+        `<title>${title} ${index}</title></programme>`
+    ).join('');
+  const window = (store: MemoryGuideStore) =>
+    store.programmesFor([{ sourceId: 'src', channelId: 'hrt1' }], 0, Date.UTC(2027, 0, 1));
+
+  /** The guide arriving in two halves, with a pause between them for the test to cancel in. */
+  const slowly = (first: string, second: string, between: () => void) =>
+    async function* (): AsyncIterable<Uint8Array> {
+      yield new TextEncoder().encode(first);
+      between();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      yield new TextEncoder().encode(second);
+    };
+
+  it('stops during the download, writes nothing more, and leaves the previous guide as it was', async () => {
+    const store = new MemoryGuideStore();
+    await loadGuide('src', bytes(guide), store, { now: at('2026-08-27T10:00:00Z') });
+    const before = await window(store);
+
+    const stopper = new AbortController();
+    const text = document('<channel id="hrt1"><display-name>HRT 1</display-name></channel>' + programmes(50, 'Novo'));
+    const half = Math.floor(text.length / 2);
+    const load = loadGuide('src', slowly(text.slice(0, half), text.slice(half), () => stopper.abort())(), store, {
+      batchSize: 5,
+      signal: stopper.signal
+    });
+
+    await expect(load).rejects.toBeInstanceOf(GuideLoadCancelled);
+    expect(await window(store)).toEqual(before);
+    expect(await store.lastLoadedAt('src')).toBe('2026-08-27T10:00:00.000Z');
+  });
+
+  it('stops while saving, before the next batch is written, and says it was cancelled rather than failed', async () => {
+    const store = new RecordingStore();
+    const stopper = new AbortController();
+    const writeProgrammes = store.writeProgrammes.bind(store);
+    store.writeProgrammes = async (sourceId, batch) => {
+      await writeProgrammes(sourceId, batch);
+      stopper.abort();
+    };
+
+    const load = loadGuide('src', bytes(document(programmes(20, 'Novo'))), store, { batchSize: 5, signal: stopper.signal });
+
+    await expect(load).rejects.toBeInstanceOf(GuideLoadCancelled);
+    expect(store.calls).toEqual(['begin', 'programmes:5', 'abandon']);
+  });
+
+  it('leaves nothing of a first load cancelled', async () => {
+    const store = new MemoryGuideStore();
+    const stopper = new AbortController();
+    const text = document(programmes(30, 'Novo'));
+    await expect(
+      loadGuide('src', slowly(text.slice(0, 2000), text.slice(2000), () => stopper.abort())(), store, {
+        batchSize: 5,
+        signal: stopper.signal
+      })
+    ).rejects.toBeInstanceOf(GuideLoadCancelled);
+
+    expect(await store.lastLoadedAt('src')).toBeNull();
+    expect(await window(store)).toEqual([]);
+  });
+
+  it('does not start at all when cancelled before it began', async () => {
+    const store = new RecordingStore();
+    const stopper = new AbortController();
+    stopper.abort();
+    await expect(loadGuide('src', bytes(guide), store, { signal: stopper.signal })).rejects.toBeInstanceOf(GuideLoadCancelled);
+    expect(store.calls).toEqual([]);
+  });
+});

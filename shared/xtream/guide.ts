@@ -91,6 +91,17 @@ export interface GuideStore {
    */
   finishLoad(sourceId: string, at: string, totals?: GuideTotals): Promise<void>;
 
+  /**
+   * Ends a load that will not finish -- cancelled or failed -- taking away
+   * what it wrote that was not there before it began: everything of a source
+   * that has never finished a load, so a cancelled first load leaves nothing.
+   * The guide from before stays readable either way.
+   */
+  abandonLoad(sourceId: string): Promise<void>;
+
+  /** Takes a source off this device: its channels, programmes and load. */
+  dropSource(sourceId: string): Promise<void>;
+
   /** When this source last loaded, or null if it never has on this device. */
   lastLoadedAt(sourceId: string): Promise<string | null>;
 
@@ -191,6 +202,16 @@ export interface LoadGuideOptions {
    * whole guide took the owner's TV minutes).
    */
   until?: number;
+  /** Stops the load between batches; it then rejects with `GuideLoadCancelled`. */
+  signal?: AbortSignal;
+}
+
+/** A load stopped by whoever started it, rather than one that failed. */
+export class GuideLoadCancelled extends Error {
+  constructor() {
+    super('The guide load was cancelled');
+    this.name = 'GuideLoadCancelled';
+  }
 }
 
 /** A load that brought in no channels and no programmes: not a guide. */
@@ -307,46 +328,64 @@ export const loadGuide = async (
   let programmes = 0;
   let chars = 0;
 
+  // Checked before every write: a write under way finishes, so nothing lands after `abandonLoad`.
+  const goOn = () => {
+    if (options.signal?.aborted) {
+      throw new GuideLoadCancelled();
+    }
+  };
+  goOn();
   await store.beginLoad(sourceId);
 
-  const { dropped } = await parse(
-    bytes,
-    {
-      channels: async batch => {
-        if (batch.length) {
-          await store.writeChannels(sourceId, batch);
-          channels += batch.length;
+  let dropped: number;
+  try {
+    ({ dropped } = await parse(
+      bytes,
+      {
+        channels: async batch => {
+          goOn();
+          if (batch.length) {
+            await store.writeChannels(sourceId, batch);
+            channels += batch.length;
+          }
+          options.onProgress?.({ channels, programmes, chars });
+        },
+        programmes: async parsed => {
+          goOn();
+          const until = options.until;
+          const batch = until === undefined ? parsed : parsed.filter(programme => programme.start < until);
+          if (batch.length) {
+            await store.writeProgrammes(sourceId, batch);
+            programmes += batch.length;
+          }
+          options.onProgress?.({ channels, programmes, chars });
         }
-        options.onProgress?.({ channels, programmes, chars });
       },
-      programmes: async parsed => {
-        const until = options.until;
-        const batch = until === undefined ? parsed : parsed.filter(programme => programme.start < until);
-        if (batch.length) {
-          await store.writeProgrammes(sourceId, batch);
-          programmes += batch.length;
+      {
+        batchSize: options.batchSize,
+        maxChars: options.maxChars,
+        onChars: total => {
+          chars = total;
         }
-        options.onProgress?.({ channels, programmes, chars });
       }
-    },
-    {
-      batchSize: options.batchSize,
-      maxChars: options.maxChars,
-      onChars: total => {
-        chars = total;
-      }
-    }
-  );
+    ));
+    goOn();
 
-  // Nothing usable at all is not a guide: an address that answered with a
-  // web page or an error, read as XML with nothing in it. Finishing would
-  // replace the guide this source held with that nothing -- unattended, on
-  // a reload of a feed whose server had a bad hour -- so it fails instead,
-  // and the previous load stays.
-  if (!channels && !programmes) {
-    throw new EmptyGuide();
+    // Nothing usable at all is not a guide: an address that answered with a
+    // web page or an error, read as XML with nothing in it. Finishing would
+    // replace the guide this source held with that nothing -- unattended, on
+    // a reload of a feed whose server had a bad hour -- so it fails instead,
+    // and the previous load stays.
+    if (!channels && !programmes) {
+      throw new EmptyGuide();
+    }
+  } catch (error) {
+    await store.abandonLoad(sourceId).catch(() => undefined);
+    // However it surfaced -- an aborted fetch, a worker stopped -- a load stopped on purpose says so.
+    throw options.signal?.aborted ? new GuideLoadCancelled() : error;
   }
 
+  // Past here a cancel is too late: finishing is what replaces the previous load, and half of it would be half a guide.
   const loadedAt = now().toISOString();
   await store.finishLoad(sourceId, loadedAt, { channels, programmes });
 

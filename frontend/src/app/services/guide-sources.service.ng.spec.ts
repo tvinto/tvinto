@@ -53,7 +53,8 @@ describe('GuideSourcesService', () => {
   const account = signal<Account | null>(ACCOUNT);
 
   let keys: { open: jest.Mock; seal: jest.Mock };
-  let local: { queueGuideSource: jest.Mock; queueChannelMapping: jest.Mock };
+  let local: { queueGuideSource: jest.Mock; queueChannelMapping: jest.Mock; queueGuideSourceRemoval?: jest.Mock };
+  let drop: jest.Mock;
 
   const build = (): GuideSourcesService => {
     keys = {
@@ -64,8 +65,10 @@ describe('GuideSourcesService', () => {
 
     local = {
       queueGuideSource: jest.fn(),
-      queueChannelMapping: jest.fn()
+      queueChannelMapping: jest.fn(),
+      queueGuideSourceRemoval: jest.fn()
     };
+    drop = jest.fn().mockResolvedValue(undefined);
 
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -73,13 +76,37 @@ describe('GuideSourcesService', () => {
         { provide: AccountService, useValue: { account, storageName: () => account()?.username, localProfile: { active: () => false } } },
         { provide: AccountKeysService, useValue: keys },
         { provide: LocalUserDataService, useValue: local },
-        { provide: GuideService, useValue: { missing: async () => [] } },
+        { provide: GuideService, useValue: { missing: async () => [], drop } },
         { provide: ProviderAccessService, useValue: { direct: async () => null } }
       ]
     });
 
     return TestBed.inject(GuideSourcesService);
   };
+
+  describe('a guide removed (card 55)', () => {
+    beforeEach(() => localStorage.setItem('xtream_guide_sources:anamaria', held()));
+
+    it('is taken off this device too', () => {
+      build().remove('src-a');
+
+      expect(drop).toHaveBeenCalledWith('src-a');
+    });
+
+    it('stays on this device while a guide list kept here for someone else has it', () => {
+      localStorage.setItem('xtream_guide_sources:someone-else', held());
+
+      build().remove('src-a');
+
+      expect(drop).not.toHaveBeenCalled();
+    });
+
+    it('is taken off this device when the removal comes from another device', async () => {
+      await build().applyIncoming({ deletions: [{ kind: 'guideSource', key: 'src-a', deletedAt: '2026-09-01T00:00:00.000Z' }] });
+
+      expect(drop).toHaveBeenCalledWith('src-a');
+    });
+  });
 
   beforeEach(() => {
     localStorage.clear();
@@ -194,7 +221,7 @@ describe('GuideSourcesService', () => {
           { provide: AccountService, useValue: { account, profileScope: scope, storageName: () => account()?.username, localProfile: { active: () => false } } },
           { provide: AccountKeysService, useValue: { open: jest.fn(), seal: jest.fn().mockResolvedValue('sb1$sealed') } },
           { provide: LocalUserDataService, useValue: local },
-          { provide: GuideService, useValue: { missing: async () => [], load, willLoad: jest.fn(), wontLoad: jest.fn() } },
+          { provide: GuideService, useValue: { missing: async () => [], load, willLoad: jest.fn(), wontLoad: jest.fn(), cancelsSoFar: () => 0 } },
           {
             provide: ProviderAccessService,
             useValue: {
@@ -255,6 +282,7 @@ describe('GuideSourcesService', () => {
     let willLoad: jest.Mock;
     let wontLoad: jest.Mock;
     let absent: string[];
+    let cancels = 0;
 
     const buildNew = (): GuideSourcesService => {
       load = jest.fn().mockImplementation(async (id: string) => {
@@ -269,7 +297,7 @@ describe('GuideSourcesService', () => {
           { provide: AccountService, useValue: { account, profileScope: scope, storageName: () => account()?.username, localProfile: { active: () => false } } },
           { provide: AccountKeysService, useValue: { open: jest.fn(), seal: jest.fn() } },
           { provide: LocalUserDataService, useValue: { queueGuideSource: jest.fn(), queueChannelMapping: jest.fn() } },
-          { provide: GuideService, useValue: { supported: true, isLoading: () => false, missing: async (ids: string[]) => ids.filter(id => absent.includes(id)), load, willLoad, wontLoad } },
+          { provide: GuideService, useValue: { supported: true, isLoading: () => false, missing: async (ids: string[]) => ids.filter(id => absent.includes(id)), load, willLoad, wontLoad, cancelsSoFar: () => cancels } },
           { provide: ProviderAccessService, useValue: { direct: async () => null } }
         ]
       });
@@ -279,6 +307,7 @@ describe('GuideSourcesService', () => {
     beforeEach(() => {
       scope.set('full');
       absent = ['src-a'];
+      cancels = 0;
       localStorage.setItem('xtream_guide_sources:anamaria', held());
     });
 
@@ -310,6 +339,23 @@ describe('GuideSourcesService', () => {
 
       expect(load).toHaveBeenCalledWith('src-a', FEED);
       expect(service.firstLoadsComing()).toBe(false);
+    });
+
+    it('stop at a cancel: the next one is not started by it (card 55)', async () => {
+      const two = JSON.parse(held());
+      two.sources.push({ ...two.sources[0], id: 'src-b', url: `${FEED}?b` });
+      localStorage.setItem('xtream_guide_sources:anamaria', JSON.stringify(two));
+      absent = ['src-a', 'src-b'];
+      const service = buildNew();
+      load.mockImplementationOnce(async () => {
+        cancels += 1;
+        throw new Error('cancelled');
+      });
+
+      await service.loadFirstTimeHere();
+
+      expect(load).toHaveBeenCalledTimes(1);
+      expect(wontLoad).toHaveBeenCalledWith(['src-a', 'src-b']);
     });
 
     it('are not downloaded again when already here', async () => {

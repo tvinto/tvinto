@@ -3,6 +3,7 @@ import {
   ChannelRef,
   GuideChannel,
   GuideHit,
+  GuideLoadCancelled,
   GuideLoadReport,
   GuideLoadSummary,
   GuideProgramme,
@@ -19,7 +20,7 @@ import { PlatformService } from './platform.service';
 import { CapacitorGuideStore } from './native/capacitorGuideStore';
 import { IndexedDbGuideStore } from './native/indexedDbGuideStore';
 import { capacitorGuideBytes, fetchGuideBytes } from './native/guideBytesSource';
-import { downloadedFileAddress, downloadedFileBytes, guideDownloadPlugin } from './native/guideDownload';
+import { DownloadedFile, downloadedFileAddress, downloadedFileBytes, guideDownloadPlugin } from './native/guideDownload';
 import { noteHeldTitles } from '../utils/held-titles';
 import { reportFailure } from '../utils/failure-reports';
 import { SHORT_GUIDE_DAYS, markShortGuide, rememberLoadedHere, shortGuides } from './guide-loaded-here';
@@ -97,6 +98,29 @@ export class GuideService {
     this.queued.update(held => held.filter(id => !sourceIds.includes(id)));
   }
 
+  /** Stops the load under way, if any, and resolves once it has stopped. */
+  async cancel(): Promise<void> {
+    if (!this.stopper) {
+      return;
+    }
+    this.cancels += 1;
+    this.stopper.abort();
+    await this.running?.catch(() => undefined);
+  }
+
+  /**
+   * How many loads have been cancelled. A caller loading guides one after
+   * another in the background stops once this moves: a cancel is not an
+   * invitation for the next guide to start (card 55).
+   */
+  cancelsSoFar(): number {
+    return this.cancels;
+  }
+
+  private cancels = 0;
+  private stopper: AbortController | null = null;
+  private running: Promise<GuideLoadReport> | null = null;
+
   /** What the last load did, kept so a screen can say what happened. */
   readonly lastReport = signal<GuideLoadReport | null>(null);
 
@@ -110,7 +134,25 @@ export class GuideService {
    * for the memory this whole design exists to protect, and on Android they
    * would both hold a whole document.
    */
-  async load(sourceId: string, url: string): Promise<GuideLoadReport> {
+  load(sourceId: string, url: string): Promise<GuideLoadReport> {
+    if (this.loading()) {
+      return Promise.reject(new Error('A guide is already loading'));
+    }
+    const stopper = new AbortController();
+    const running = this.loadOnce(sourceId, url, stopper.signal);
+    this.stopper = stopper;
+    this.running = running;
+    const forget = () => {
+      if (this.stopper === stopper) {
+        this.stopper = null;
+        this.running = null;
+      }
+    };
+    running.then(forget, forget);
+    return running;
+  }
+
+  private async loadOnce(sourceId: string, url: string, signal: AbortSignal): Promise<GuideLoadReport> {
     // During a first load only the next days, and the rest after (card 42).
     const short = shortGuides.on;
     if (!this.supported) {
@@ -130,7 +172,7 @@ export class GuideService {
     try {
       const store = await this.opened();
       stage = 'download';
-      source = await this.bytesFrom(url);
+      source = await this.bytesFrom(url, signal);
       const bytes = source.bytes;
       stage = 'read';
 
@@ -147,6 +189,7 @@ export class GuideService {
           }
         },
         parse: this.parser(source.address),
+        signal,
         until: short ? Date.now() + SHORT_GUIDE_DAYS * 24 * 60 * 60 * 1000 : undefined
       });
       markShortGuide(sourceId, short);
@@ -167,6 +210,9 @@ export class GuideService {
 
       return report;
     } catch (error) {
+      if (signal.aborted) {
+        throw new GuideLoadCancelled();
+      }
       const chars = this.loading()?.chars ?? 0;
       reportFailure('guide', stage, {
         error: error instanceof Error ? error.name : typeof error,
@@ -259,10 +305,10 @@ export class GuideService {
    * whole-body download, and a web bundle can arrive on one -- so that stays as
    * the fallback rather than a failure.
    */
-  private async bytesFrom(url: string): Promise<GuideBytes> {
+  private async bytesFrom(url: string, signal: AbortSignal): Promise<GuideBytes> {
     const nothingToClean = async () => undefined;
     if (this.platform.platform === 'electron') {
-      return { bytes: fetchGuideBytes(url), address: null, done: nothingToClean };
+      return { bytes: fetchGuideBytes(url, signal), address: null, done: nothingToClean };
     }
 
     const plugin = guideDownloadPlugin();
@@ -270,7 +316,20 @@ export class GuideService {
       // Downloaded first, so the worker can be pointed at the file; deleted
       // however the load ends, because a guide is tens of megabytes of
       // somebody's storage.
-      const downloaded = await plugin.download({ url, connectTimeoutMs: 120_000, idleTimeoutMs: 60_000 });
+      const tag = `guide-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+      // An older APK cannot stop a download: the load then stops when it has arrived.
+      const stop = () => void plugin.cancel?.({ tag }).catch(() => undefined);
+      signal.addEventListener('abort', stop, { once: true });
+      let downloaded: DownloadedFile;
+      try {
+        downloaded = await plugin.download({ url, connectTimeoutMs: 120_000, idleTimeoutMs: 60_000, tag });
+      } finally {
+        signal.removeEventListener('abort', stop);
+      }
+      if (signal.aborted) {
+        await plugin.discard({ id: downloaded.id }).catch(() => undefined);
+        throw new GuideLoadCancelled();
+      }
       return {
         bytes: downloadedFileBytes(plugin, downloaded),
         address: downloadedFileAddress(downloaded),
@@ -402,6 +461,21 @@ export class GuideService {
     }
 
     return absent;
+  }
+
+  /**
+   * Takes one guide off this device, its load cancelled first: what removing
+   * it promises, and what stops its channels being matched (card 55).
+   */
+  async drop(sourceId: string): Promise<void> {
+    if (!this.supported) {
+      return;
+    }
+    if (this.loading()?.sourceId === sourceId) {
+      await this.cancel();
+    }
+    await (await this.opened()).dropSource(sourceId);
+    this.knownChannels = null;
   }
 
   /** Throws the stored guide away, for a sign-out. */

@@ -78,9 +78,14 @@ export class GuideReloadService {
       return;
     }
     this.checking = true;
+    const cancels = this.guide.cancelsSoFar();
 
     try {
       for (const { source, programmes } of await this.smallestFirst(this.sources.enabled())) {
+        // A cancelled load ends the pass: the next guide is not started by it (card 55).
+        if (this.guide.cancelsSoFar() !== cancels) {
+          return;
+        }
         // Asked again before every guide: the viewer may have pressed play
         // while the previous one was downloading. Smallest first, so the
         // first guide too big to load beside a stream ends the pass.

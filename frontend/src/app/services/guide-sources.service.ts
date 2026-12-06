@@ -51,6 +51,25 @@ import { t } from '../utils/i18n';
 
 const STORAGE_PREFIX = 'xtream_guide_sources';
 
+/** Whether any guide list kept on this device -- any account's, or a setup copy -- has this source. */
+export const keptHereFor = (sourceId: string): boolean => {
+  for (let index = 0; index < localStorage.length; index += 1) {
+    const key = localStorage.key(index);
+    if (!key?.startsWith(STORAGE_PREFIX)) {
+      continue;
+    }
+    try {
+      const held = JSON.parse(localStorage.getItem(key) ?? '') as Partial<GuideSourceState>;
+      if (held.sources?.some(source => source.id === sourceId)) {
+        return true;
+      }
+    } catch {
+      // Not a list: nothing kept in it.
+    }
+  }
+  return false;
+};
+
 /** What the first provider's guide is called in the list, as it always has been. */
 export const PROVIDER_GUIDE_LABEL = 'Your provider';
 
@@ -528,7 +547,12 @@ export class GuideSourcesService {
         try {
           // After the libraries of a first load: one connection, in turn (card 42).
           await afterFirstLibraries();
+          const cancels = this.guide.cancelsSoFar();
           for (const guide of missing) {
+            // A cancel ends the run: it does not start the next guide (card 55).
+            if (this.guide.cancelsSoFar() !== cancels) {
+              break;
+            }
             // One at a time, as the guide store allows; the addresses carry the
             // provider's password, so a failure is logged without them.
             await this.guide
@@ -567,13 +591,15 @@ export class GuideSourcesService {
     this.guide.willLoad(ids);
     try {
       await afterFirstLibraries();
+      const cancels = this.guide.cancelsSoFar();
       for (const source of fresh) {
         // The guide store takes one at a time; one somebody started waits its turn.
         while (this.guide.isLoading()) {
           await new Promise(resolve => setTimeout(resolve, 1000));
         }
-        // Signed out, or somebody else, while waiting.
-        if (this.accounts.storageName() !== owner) {
+        // Signed out, or somebody else, while waiting; or a load was
+        // cancelled, which does not start the next guide (card 55).
+        if (this.accounts.storageName() !== owner || this.guide.cancelsSoFar() !== cancels) {
           return;
         }
         await this.guide
@@ -717,13 +743,22 @@ export class GuideSourcesService {
 
   /** Applies a change and hands back what it produced, for queueing it. */
   private mutate(change: (state: GuideSourceState) => GuideSourceState): GuideSourceState {
-    const next = change(this.ensureLoaded());
+    const before = this.ensureLoaded();
+    const next = change(before);
     this.state.set(next);
 
     try {
       localStorage.setItem(this.storageKey(), JSON.stringify(next));
     } catch {
       // Usable for this session even if it cannot be kept for the next.
+    }
+
+    // Removed here or on another device: off this device too, unless a guide
+    // list kept here for someone else still has it -- the store is the device's.
+    for (const source of before.sources) {
+      if (!next.sources.some(kept => kept.id === source.id) && !keptHereFor(source.id)) {
+        void this.guide.drop(source.id).catch((error: unknown) => console.warn('Could not take a removed guide off this device', technicalDetail(error)));
+      }
     }
 
     return next;

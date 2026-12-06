@@ -33,8 +33,9 @@ const GUIDE_IDLE_TIMEOUT_MS = 60_000;
  * The body is a real stream, so the guide never exists as one object: it goes
  * from the socket to the parser a piece at a time.
  */
-export const fetchGuideBytes = async function* (url: string): AsyncIterable<Uint8Array> {
+export const fetchGuideBytes = async function* (url: string, cancel?: AbortSignal): AsyncIterable<Uint8Array> {
   const abort = new AbortController();
+  cancel?.addEventListener('abort', () => abort.abort(), { once: true });
   let expiry = setTimeout(() => abort.abort(), GUIDE_TIMEOUT_MS);
   const stillArriving = () => {
     clearTimeout(expiry);

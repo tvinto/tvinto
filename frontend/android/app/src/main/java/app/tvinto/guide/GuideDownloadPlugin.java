@@ -13,7 +13,10 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Downloads a programme guide to a file, so the web app can read it a piece at
@@ -48,6 +51,12 @@ public class GuideDownloadPlugin extends Plugin {
 
     /** The most one read may ask for; the caller asks for less. */
     private static final int MAX_CHUNK = 4 * 1024 * 1024;
+
+    /** Downloads under way, by tag, for `cancel`. */
+    private final Map<String, HttpURLConnection> running = new ConcurrentHashMap<>();
+
+    /** Tags cancelled before or while their download ran. */
+    private final Set<String> cancelled = ConcurrentHashMap.newKeySet();
 
     @Override
     public void load() {
@@ -97,6 +106,10 @@ public class GuideDownloadPlugin extends Plugin {
                     open.setRequestProperty("Accept", "application/xml, text/xml, */*");
                     open.setRequestProperty("Accept-Encoding", "gzip");
                 });
+                if (tag != null) {
+                    running.put(tag, connection);
+                }
+                stopIfCancelled(tag);
 
                 int status = connection.getResponseCode();
                 if (status >= 400) {
@@ -112,6 +125,7 @@ public class GuideDownloadPlugin extends Plugin {
                 try (InputStream in = connection.getInputStream();
                      FileOutputStream out = new FileOutputStream(file)) {
                     for (int read; (read = in.read(buffer)) != -1; ) {
+                        stopIfCancelled(tag);
                         out.write(buffer, 0, read);
                         total += read;
                         // How far it has got, twice a second: a film library is
@@ -141,11 +155,42 @@ public class GuideDownloadPlugin extends Plugin {
                 // The kind of failure, never its message: see the class comment.
                 call.reject("Could not download the guide (" + failure.getClass().getSimpleName() + ")");
             } finally {
+                if (tag != null) {
+                    running.remove(tag);
+                    cancelled.remove(tag);
+                }
                 if (connection != null) {
                     connection.disconnect();
                 }
             }
         }).start();
+    }
+
+    /**
+     * Stops the download with this tag: it rejects, and its file is deleted.
+     * Closing the connection ends a read that is waiting on a slow server at
+     * once rather than at its next chunk. A tag with nothing running is
+     * remembered only until a download of that tag ends, so the page asks only
+     * while one runs.
+     */
+    @PluginMethod
+    public void cancel(PluginCall call) {
+        String tag = call.getString("tag");
+        if (tag != null) {
+            cancelled.add(tag);
+            HttpURLConnection connection = running.get(tag);
+            if (connection != null) {
+                // Off this thread: closing a socket can wait on the network.
+                new Thread(connection::disconnect).start();
+            }
+        }
+        call.resolve();
+    }
+
+    private void stopIfCancelled(String tag) throws java.io.InterruptedIOException {
+        if (tag != null && cancelled.contains(tag)) {
+            throw new java.io.InterruptedIOException("cancelled");
+        }
     }
 
     /** One chunk of a downloaded guide, as Base64, and whether it was the last. */

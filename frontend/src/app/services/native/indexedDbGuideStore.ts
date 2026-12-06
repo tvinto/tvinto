@@ -107,6 +107,23 @@ const committed = (transaction: IDBTransaction): Promise<void> =>
 const wholeSource = (sourceId: string): IDBKeyRange =>
   IDBKeyRange.bound([sourceId], [sourceId, []]);
 
+/**
+ * Adds a row, noting its key in `added`, or -- where its key is taken --
+ * replaces the row there: an abandoned load removes the first and keeps the second.
+ */
+const addOrReplace = (store: IDBObjectStore, row: ChannelRow | ProgrammeRow, added: IDBValidKey[]): void => {
+  const request = store.add(row);
+  request.onsuccess = () => added.push(request.result);
+  request.onerror = event => {
+    if (request.error?.name === 'ConstraintError') {
+      // Kept from the transaction, which would otherwise abort and say so.
+      event.preventDefault();
+      event.stopPropagation();
+      store.put(row);
+    }
+  };
+};
+
 /** One channel's programmes that could possibly overlap a window. */
 const channelUpTo = (sourceId: string, channelId: string, to: number): IDBKeyRange =>
   // Everything this channel has, up to but not including what starts when the
@@ -192,6 +209,21 @@ export class IndexedDbGuideStore implements GuideStore {
       throw new Error('The guide database has not been opened');
     }
     this.generations.set(sourceId, `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
+    this.added.set(sourceId, { [CHANNELS]: [], [PROGRAMMES]: [] });
+  }
+
+  /**
+   * The keys each load in progress added, by store, for `abandonLoad`: only
+   * what was not there before, which for a reload is little of the guide.
+   */
+  private readonly added = new Map<string, Record<string, IDBValidKey[]>>();
+
+  private addedBy(sourceId: string, storeName: string): IDBValidKey[] {
+    // Writes with no beginLoad before them are kept track of all the same.
+    if (!this.added.has(sourceId)) {
+      this.added.set(sourceId, { [CHANNELS]: [], [PROGRAMMES]: [] });
+    }
+    return this.added.get(sourceId)![storeName];
   }
 
   async writeChannels(sourceId: string, channels: GuideChannel[]): Promise<void> {
@@ -209,7 +241,7 @@ export class IndexedDbGuideStore implements GuideStore {
         name: channel.name,
         generation: this.generations.get(sourceId)
       };
-      store.put(row);
+      addOrReplace(store, row, this.addedBy(sourceId, CHANNELS));
     }
 
     await committed(transaction);
@@ -225,7 +257,7 @@ export class IndexedDbGuideStore implements GuideStore {
 
     for (const programme of programmes) {
       const row: ProgrammeRow = { ...programme, sourceId, generation: this.generations.get(sourceId) };
-      store.put(row);
+      addOrReplace(store, row, this.addedBy(sourceId, PROGRAMMES));
     }
 
     await committed(transaction);
@@ -234,6 +266,7 @@ export class IndexedDbGuideStore implements GuideStore {
   async finishLoad(sourceId: string, at: string, totals?: GuideTotals): Promise<void> {
     const generation = this.generations.get(sourceId);
     this.generations.delete(sourceId);
+    this.added.delete(sourceId);
 
     // One transaction for the sweep and the mark, so there is no moment where
     // the guide is marked as the new load while rows from the old one remain.
@@ -289,6 +322,39 @@ export class IndexedDbGuideStore implements GuideStore {
     };
     transaction.objectStore(LOADS).put(row);
 
+    await committed(transaction);
+  }
+
+  /**
+   * A replaced row keeps the newer copy of its programme, and the next
+   * finished load replaces it; only the rows this load added go. A source
+   * with no finished load loses every row.
+   */
+  async abandonLoad(sourceId: string): Promise<void> {
+    const added = this.added.get(sourceId);
+    this.generations.delete(sourceId);
+    this.added.delete(sourceId);
+    const everything = !(await this.loadRow(sourceId));
+
+    const transaction = this.open([CHANNELS, PROGRAMMES], 'readwrite');
+    for (const name of [CHANNELS, PROGRAMMES]) {
+      const store = transaction.objectStore(name);
+      if (everything) {
+        store.delete(wholeSource(sourceId));
+      } else {
+        for (const key of added?.[name] ?? []) {
+          store.delete(key);
+        }
+      }
+    }
+    await committed(transaction);
+  }
+
+  async dropSource(sourceId: string): Promise<void> {
+    const transaction = this.open([LOADS, CHANNELS, PROGRAMMES], 'readwrite');
+    transaction.objectStore(CHANNELS).delete(wholeSource(sourceId));
+    transaction.objectStore(PROGRAMMES).delete(wholeSource(sourceId));
+    transaction.objectStore(LOADS).delete(sourceId);
     await committed(transaction);
   }
 

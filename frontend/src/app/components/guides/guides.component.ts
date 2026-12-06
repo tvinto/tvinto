@@ -29,7 +29,7 @@ import { ToastService } from '../../services/toast.service';
 import { SettingGroupComponent, SettingRowComponent } from '../../ui/setting-row.component';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
-import { EmptyGuide, GuideLoadReport, GuideLoadSummary } from '@shared/xtream/guide';
+import { EmptyGuide, GuideLoadCancelled, GuideLoadReport, GuideLoadSummary } from '@shared/xtream/guide';
 import { GuideSource } from '@shared/xtream/guideSources';
 import { epgShareCountryOfUrl, epgShareFor } from '@shared/xtream/epgShare';
 import { epgShareName } from '../../utils/epg-share.utils';
@@ -293,6 +293,15 @@ export class GuidesComponent implements OnInit {
     }
   }
 
+  /** A source's Load or Refresh, which is its Cancel while it loads (card 55). */
+  async press(source: GuideSource): Promise<void> {
+    if (this.busy() === source.id) {
+      await this.guide.cancel();
+    } else {
+      await this.load(source);
+    }
+  }
+
   /** Loads a source; hands back what went wrong, if anything. `justAdded` says which words an empty answer gets. */
   async load(source: GuideSource, justAdded = false): Promise<unknown> {
     if (this.busy()) {
@@ -309,6 +318,10 @@ export class GuidesComponent implements OnInit {
       this.toast.success(this.labelOf(source), report.dropped > 0 ? `${loaded} ${t('guides.skipped', { count: report.dropped })}` : loaded);
       return null;
     } catch (failure) {
+      // Stopped on purpose: the row says what is left, and nothing went wrong.
+      if (failure instanceof GuideLoadCancelled) {
+        return failure;
+      }
       if (failure instanceof EmptyGuide) {
         this.failed(t(justAdded ? 'guides.emptyNotAdded' : 'guides.emptyKept', { label: this.labelOf(source) }));
         return failure;
@@ -323,27 +336,32 @@ export class GuidesComponent implements OnInit {
     }
   }
 
+  /** Works during a load too: one of this guide is cancelled first (card 55). */
   async toggle(source: GuideSource): Promise<void> {
-    if (this.busy()) {
-      return;
+    if (this.busy() === source.id) {
+      await this.guide.cancel();
     }
     this.sources.setEnabled(source.id, !source.enabled);
     await this.refreshRows();
   }
 
-  /** Asks first (DS-TV-8): on 31 October Remove took a guide away at once. */
+  /**
+   * Asks first (DS-TV-8): on 31 October Remove took a guide away at once.
+   * During its own load too, which is cancelled first: a guide added by
+   * mistake could not be stopped (card 55).
+   */
   async remove(source: GuideSource): Promise<void> {
-    if (this.busy()) {
-      return;
-    }
     const sure = await this.confirm.ask({
       title: t('guides.removeTitle', { label: this.labelOf(source) }),
       message: t('guides.removeBody'),
       confirmLabel: t('common.remove'),
       destructive: true
     });
-    if (!sure || this.busy()) {
+    if (!sure) {
       return;
+    }
+    if (this.busy() === source.id) {
+      await this.guide.cancel();
     }
     this.sources.remove(source.id);
     await this.refreshRows();

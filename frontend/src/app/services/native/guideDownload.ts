@@ -22,6 +22,8 @@ export interface GuideDownloadPlugin {
   addListener?(event: 'progress', listener: (event: { tag?: string; bytes: number }) => void): Promise<{ remove(): Promise<void> }>;
   read(options: { id: string; offset: number; length: number }): Promise<{ data: string; eof: boolean }>;
   discard(options: { id: string }): Promise<void>;
+  /** Stops the download with this tag, which then rejects; an APK from before card 55 has no such method. */
+  cancel?(options: { tag: string }): Promise<void>;
 }
 
 /**
