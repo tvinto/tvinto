@@ -1227,8 +1227,8 @@
                   rows have a fixed height, which the scroller places them by:
                   GUIDE_ROW_HEIGHT_PX and [data-tv-guide-row] in styles.css.
                   The buffer is a few rows' worth, so the row a press moves to
-                  is always built before it is needed -- five, because a long
-                  hold moves four rows a step (TvNavigationService).
+                  is always built before it is needed, even while Down is held
+                  (TvNavigationService).
                 -->
                 <cdk-virtual-scroll-viewport
                   #guideViewport

@@ -290,9 +290,9 @@ describe('TvNavigationService', () => {
     expect(repeat.defaultPrevented).toBe(true);
   });
 
-  // As TiviMate does it: one row at a time at first, further per step once the
-  // button has been held a while.
-  it('moves further per step the longer Down is held in the guide', () => {
+  // One channel a step at one pace for the whole hold: it used to go two and
+  // then four a step, which the owner found inconsistent (6 December).
+  it('moves one guide row a step at a steady pace however long Down is held', () => {
     jest.useFakeTimers();
     const clock = jest.spyOn(performance, 'now');
     try {
@@ -314,14 +314,16 @@ describe('TvNavigationService', () => {
 
       rows[0].focus();
       hold(0, false);
-      // Too soon after the last move, in the steady first seconds: dropped.
+      // Too soon after the last move: dropped.
       hold(50, true);
       expect(focused()).toBe(rows[1]);
       hold(500, true);
       expect(focused()).toBe(rows[2]);
-
+      // Long into the hold, still one row a step, and still paced.
       hold(4500, true);
-      expect(focused()).toBe(rows[6]);
+      expect(focused()).toBe(rows[3]);
+      hold(4550, true);
+      expect(focused()).toBe(rows[3]);
     } finally {
       clock.mockRestore();
       jest.useRealTimers();
@@ -385,17 +387,157 @@ describe('TvNavigationService', () => {
     expect(focused()).toBe(middle);
   });
 
-  it('prefers straight ahead over near but off to the side', () => {
+  it('prefers straight ahead over near but off to the side, in the row below', () => {
     // Without the drift penalty, three presses of Down walk diagonally out of
     // the column they started in.
     const from = card('stream-1', { top: 0, left: 200, width: 100, height: 50 });
-    const ahead = card('stream-2', { top: 120, left: 200, width: 100, height: 50 });
+    const ahead = card('stream-2', { top: 62, left: 200, width: 100, height: 50 });
     card('stream-3', { top: 60, left: 0, width: 100, height: 50 });
 
     from.focus();
     press('ArrowDown');
 
     expect(focused()).toBe(ahead);
+  });
+
+  describe('row by row', () => {
+    // Movies with a category chosen: the pills, the narrow Popular / Top
+    // rated switch at the left, then the grid. Down from the chosen pill
+    // passed over the switch for the films under it (6 December).
+    const movies = () => {
+      const pills = [0, 1, 2, 3].map(index => card(`pill-${index}`, { top: 0, left: index * 150, width: 140, height: 40 }));
+      const switches = [0, 1].map(index => card(`switch-${index}`, { top: 60, left: index * 110, width: 100, height: 36 }));
+      const films = [0, 1, 2, 3, 4].map(index => card(`film-${index}`, { top: 120, left: index * 120, width: 110, height: 160 }));
+      return { pills, switches, films };
+    };
+
+    it('goes Down from a pill to the switch below, not past it to the films', () => {
+      const { pills, switches } = movies();
+
+      pills[3].focus();
+      press('ArrowDown');
+
+      expect(focused()).toBe(switches[1]);
+    });
+
+    it('comes back Up to the pill it left, through the switch', () => {
+      const { pills } = movies();
+
+      pills[3].focus();
+      press('ArrowDown');
+      press('ArrowUp');
+
+      expect(focused()).toBe(pills[3]);
+    });
+
+    it('goes on Down from the switch to the film under the column it started in', () => {
+      const { pills, films } = movies();
+
+      pills[3].focus();
+      press('ArrowDown');
+      press('ArrowDown');
+
+      expect(focused()).toBe(films[4]);
+    });
+
+    it('starts a new column after a sideways press', () => {
+      const { switches, films } = movies();
+
+      switches[1].focus();
+      press('ArrowLeft');
+      press('ArrowDown');
+
+      expect(focused()).toBe(films[0]);
+    });
+
+    // A rail scrolled sideways: its seventh card is on screen where the
+    // second is in the row below, and Down goes there, not to the first.
+    it('goes Down from a rail scrolled sideways to the card under it on screen', () => {
+      const rail = Array.from({ length: 10 }, (_, index) =>
+        card(`rail-${index}`, { top: 0, left: (index - 5) * 120, width: 110, height: 160 })
+      );
+      const below = Array.from({ length: 6 }, (_, index) =>
+        card(`below-${index}`, { top: 200, left: index * 120, width: 110, height: 160 })
+      );
+
+      rail[6].focus();
+      press('ArrowDown');
+
+      expect(focused()).toBe(below[1]);
+    });
+
+    it('goes Down to a single control below a rail, wherever it is', () => {
+      card('rail-6', { top: 0, left: 600, width: 110, height: 160 }).focus();
+      const only = card('more', { top: 200, left: 0, width: 140, height: 40 });
+
+      press('ArrowDown');
+
+      expect(focused()).toBe(only);
+    });
+  });
+
+  describe('through the guide', () => {
+    /** A channel's row: its name, and programmes as [left, width]. */
+    const channel = (index: number, blocks: Array<[number, number]>): HTMLElement[] => {
+      const top = index * 57;
+      const row = at(document.createElement('div'), { top, left: 0, width: 1000, height: 57 });
+      row.setAttribute('data-tv-guide-row', '');
+      const names = row.appendChild(at(document.createElement('div'), { top, left: 0, width: 240, height: 57 }));
+      const name = names.appendChild(at(document.createElement('button'), { top, left: 0, width: 240, height: 57 }));
+      name.setAttribute('data-focus-key', `guide-${index}`);
+      const lane = row.appendChild(at(document.createElement('div'), { top, left: 240, width: 760, height: 56 }));
+      lane.setAttribute('data-tv-guide-lane', '');
+      document.body.appendChild(row);
+      return blocks.map(([left, width]) =>
+        lane.appendChild(at(document.createElement('button'), { top: top + 4, left, width, height: 48 }))
+      );
+    };
+
+    it('moves one channel even when the next one has nothing under the programme', () => {
+      // Channel 1 has a gap where channel 0's programme is; channel 2 has a
+      // programme right under it. Down used to skip channel 1.
+      const [from] = channel(0, [[500, 100]]);
+      const [, beside] = channel(1, [[240, 200], [640, 300]]);
+      channel(2, [[480, 140]]);
+
+      from.focus();
+      press('ArrowDown');
+
+      expect(focused()).toBe(beside);
+    });
+
+    it('keeps the time it started at through programmes of different lengths', () => {
+      // A half-hour at 600, then a three-hour block, then half-hours again:
+      // Down lands on the one under 600 each time, and Up comes back.
+      const [, start] = channel(0, [[240, 360], [600, 60], [660, 340]]);
+      const [long] = channel(1, [[400, 900]]);
+      const [, , under] = channel(2, [[240, 300], [540, 60], [600, 60], [660, 60]]);
+
+      start.focus();
+      press('ArrowDown');
+      expect(focused()).toBe(long);
+      press('ArrowDown');
+      expect(focused()).toBe(under);
+      press('ArrowUp');
+      press('ArrowUp');
+      expect(focused()).toBe(start);
+    });
+
+    it('aims Down from a programme running off the screen at the part on it', () => {
+      const width = window.innerWidth;
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1000 });
+      try {
+        const [from] = channel(0, [[700, 2000]]);
+        const [onScreen] = channel(1, [[700, 200], [1500, 200]]);
+
+        from.focus();
+        press('ArrowDown');
+
+        expect(focused()).toBe(onScreen);
+      } finally {
+        Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+      }
+    });
   });
 
   // Channel names are as wide as their text and share a left edge. Measured
