@@ -61,6 +61,11 @@ export class SetupHoldService {
     return true;
   }
 
+  /** Discard & Close: none of them is sent. */
+  discard(): void {
+    this.write([]);
+  }
+
   private read(): HeldRequest[] {
     try {
       return readHeldRequests(localStorage.getItem(HELD_REQUESTS_KEY));

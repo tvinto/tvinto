@@ -3,6 +3,7 @@ import { ChoiceChipsComponent } from '../../ui/choice-chips.component';
 import { SettingGroupComponent, SettingRowComponent } from '../../ui/setting-row.component';
 import { TmdbService } from '../../services/tmdb.service';
 import { LANGUAGES, t } from '../../utils/i18n';
+import { LanguagesService } from '../../services/languages.service';
 import { LanguageService } from '../../services/language.service';
 import { DESCRIPTION_LANGUAGES, DescriptionLanguage } from '@shared/tmdb/describe';
 import { DescriptionsService } from '../../services/descriptions.service';
@@ -75,12 +76,12 @@ export class DescriptionSettingsComponent {
   }
 
   /**
-   * The provider's, English, and the app's own language -- and whatever is
-   * chosen now, if it is another. Not all sixteen: chips for every language
+   * The provider's, English, the app's own language and the person's own
+   * (Playback, Your languages) -- and whatever is chosen now, if it is another. Not all sixteen: chips for every language
    * would bury the three anyone here wants.
    */
   readonly languageChoices = computed(() => {
-    const shown = new Set<DescriptionLanguage>(['provider', 'en', this.appLanguage.current(), this.descriptions.language()]);
+    const shown = new Set<DescriptionLanguage>(['provider', 'en', this.appLanguage.current(), this.descriptions.language(), ...(this.yourLanguages.languages() as DescriptionLanguage[])]);
     return this.choices
       .filter(choice => shown.has(choice))
       .map(choice => ({
@@ -89,6 +90,7 @@ export class DescriptionSettingsComponent {
       }));
   });
   private readonly appLanguage = inject(LanguageService);
+  private readonly yourLanguages = inject(LanguagesService);
 
   readonly choices: readonly DescriptionLanguage[] = DESCRIPTION_LANGUAGES;
 

@@ -38,14 +38,11 @@ export const TMDB_LOGO =
   host: { class: 'contents' },
   template: `
     @if (tucked()) {
-      <!-- A key from elsewhere is in use: TMDB's notice, and one's own key as a quiet option after it. -->
+      <!-- A key from elsewhere is in use: only TMDB's notice (the owner, 6 December: offering one's own was noise). -->
       <div class="setting-block flex items-center gap-3" data-tmdb-attribution>
         <img [src]="logo" alt="TMDB" class="h-4 w-auto shrink-0" />
         <p class="text-xs text-muted-foreground">{{ 'describe.attribution' | t }}</p>
       </div>
-      <app-setting-row [label]="'describe.ownKeyOptional' | t" [sub]="(keys.keySource() === 'server' ? 'describe.keyServer' : 'describe.keyBuiltIn') | t" kind="static" data-tmdb-key-in-use>
-        <button rowEnd hlmBtn variant="quiet" size="sm" type="button" (click)="useOwnKey()" data-tmdb-use-own>{{ 'describe.useOwnKey' | t }}</button>
-      </app-setting-row>
     } @else {
     @if (keys.ownKey()) {
       <app-setting-row [label]="'describe.ownKey' | t" [sub]="(keys.onAccount() ? 'describe.ownKeyOnAccount' : 'describe.ownKeyInUse') | t" kind="static" data-tmdb-own-key>
@@ -134,11 +131,8 @@ export class TmdbKeyComponent {
     void this.keys.client();
   }
 
-  /** The field for a key of one's own, though another is in use. */
-  readonly wantOwn = signal(false);
-
-  /** Another key in use and none of one's own asked for: nothing to set up, one's own only offered. */
-  readonly tucked = computed(() => !this.keys.ownKey() && (this.keys.keySource() === 'server' || this.keys.keySource() === 'built-in') && !this.wantOwn());
+  /** Another key in use and none of one's own: nothing to set up. */
+  readonly tucked = computed(() => !this.keys.ownKey() && (this.keys.keySource() === 'server' || this.keys.keySource() === 'built-in'));
 
   readonly logo = TMDB_LOGO;
   readonly address = TMDB_KEY_ADDRESS;
@@ -158,14 +152,6 @@ export class TmdbKeyComponent {
     const typed = normaliseTmdbKey(this.draft());
     return typed.length >= 8 && tmdbKeyKind(typed) === null;
   });
-
-  /** Opens the field, and moves focus there: the button pressed went with it. */
-  useOwnKey(): void {
-    this.wantOwn.set(true);
-    requestAnimationFrame(() => {
-      this.host.nativeElement.parentElement?.querySelector<HTMLElement>('[data-tmdb-key-input]')?.focus();
-    });
-  }
 
   /** What came from a phone: into the field, saved with Save on the TV like anything typed. */
   fromPhone(fields: Record<string, string>): void {
