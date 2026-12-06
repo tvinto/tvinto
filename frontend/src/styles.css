@@ -551,6 +551,11 @@ html.tv .app-container {
      everything on a television is in rem, so it all grows together. */
   font-size: calc(100vw * 16 / 1920 * var(--ui-scale, 1));
 }
+/* What does not grow with it (card 54): a height that is a share of the
+   screen (a spotlight's band, the top of a title page) stays that share, so
+   the words in it are what has to give, and is written `x / var(--ui-scale)`
+   where it is in rem. Without that, Larger and Largest pushed every page's
+   first row off the screen and ran text over text. */
 
 .tv body,
 body.tv {
@@ -1820,6 +1825,23 @@ html.tv ::-webkit-scrollbar {
  * ("Lonq Channel"). The padding takes the clip down past them and the margin
  * gives the space back, so nothing moves.
  */
+/* Narrowed by the categories and the menu at Larger and Largest, the header
+   wrapped its time onto two lines and the column, a fixed height, cut its
+   first lines in half (card 54). The picture gives up width before the words
+   go under 18rem, and every line but the description stays one line. */
+.tv [data-guide-preview] {
+  grid-template-columns: minmax(0, calc(12.5rem * 16 / 9)) minmax(18rem, 1fr);
+}
+.tv [data-preview-box] {
+  width: 100%;
+  height: auto;
+}
+.tv [data-preview-info] > p:not([data-preview-description]) {
+  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .tv [data-preview-info] .truncate {
   padding-block: 0.15em;
   margin-block: -0.15em;
@@ -3433,13 +3455,15 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
   height: 1.375rem;
   border-width: 3px;
 }
+/* The keys keep their Standard size and their digits grow: at Largest the
+   pad pushed Cancel off the foot of the screen (card 54). */
 .tv .pin-keys {
-  grid-template-columns: repeat(3, 6.5rem);
-  gap: 1.375rem;
+  grid-template-columns: repeat(3, calc(6.5rem / var(--ui-scale, 1)));
+  gap: calc(1.375rem / var(--ui-scale, 1));
 }
 .tv .pin-key {
-  width: 6.5rem; /* 104 */
-  height: 6.5rem;
+  width: calc(6.5rem / var(--ui-scale, 1)); /* 104 */
+  height: calc(6.5rem / var(--ui-scale, 1));
   font-size: 2.5rem; /* 40 */
 }
 .tv .pin-key ng-icon {
@@ -3627,7 +3651,7 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
 /* The top of a title page fills the first screen on a television, so the
    first row peeks in at the foot (NX-TV-3, NX-TV-5). */
 .tv [data-nx-top] {
-  min-height: 50rem; /* 800 */
+  min-height: calc(50rem / var(--ui-scale, 1)); /* 800 at every display size */
   padding-top: 4rem;
   gap: 1.5rem;
 }
@@ -3752,9 +3776,14 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
   height: 78vh;
 }
 .tv [data-fy-billboard] {
-  min-height: 46rem; /* 736: the first row starts at the foot of the picture */
+  min-height: calc(46rem / var(--ui-scale, 1)); /* 736: the first row starts at the foot of the picture */
   justify-content: center;
   gap: 1.375rem;
+}
+/* Six lines at Standard, four at Larger, three at Largest, so the first row
+   still peeks in under the billboard (card 54). */
+.tv [data-fy-billboard-overview] {
+  -webkit-line-clamp: calc(6 - (var(--ui-scale, 1) - 1) * 11);
 }
 .tv [data-fy-billboard-kicker] {
   font-size: 1.375rem; /* 22 */
@@ -3852,7 +3881,14 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
 }
 .tv [data-spotlight-title] {
   padding-bottom: 0.1em; /* the tail of a g */
-  font-size: 5rem; /* 80 */
+  font-size: calc(5rem / var(--ui-scale, 1)); /* 80 at every display size */
+}
+/* The band is half the screen whatever the display size, and its words are
+   not: at Largest five lines ran down over the row above the focused one
+   (card 54). Five lines at Standard, three at Larger, one at Largest -- what
+   still fits under a title of two lines. */
+.tv [data-spotlight-overview] {
+  -webkit-line-clamp: calc(5 - (var(--ui-scale, 1) - 1) * 13);
 }
 /* As much of the description as the band has room for under a title of one
    or two lines: five lines of 28 (card 44), where it was cut at two. */
@@ -3894,6 +3930,13 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
 }
 .tv [data-front-spot] {
   scroll-padding-top: 58vh;
+  /* Half the screen, less what the page's name, the pills and the first row
+     grow by at Larger and Largest, so that row still starts on the screen
+     (card 54). Exactly 50vh at Standard on a 16:9 screen (33.75rem is 540). */
+  --front-band: min(50vh, 100vh - 33.75rem);
+}
+.tv [data-front-spot] [data-nx-spot-room] {
+  height: var(--front-band);
 }
 /* The picture runs up behind the page's name to the top of the screen, as For
    You's does. Starting under the head it had a hard edge through people's
@@ -3907,6 +3950,8 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
   background: transparent;
 }
 .tv [data-front-spot] .nx-spotlight {
+  height: var(--front-band);
+  margin-bottom: calc(-1 * var(--front-band));
   padding-top: 3rem;
   overflow: visible;
   clip-path: inset(calc(-1 * var(--front-head)) 0 0 0);
