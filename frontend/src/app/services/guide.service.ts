@@ -463,6 +463,21 @@ export class GuideService {
     return absent;
   }
 
+  /**
+   * Takes one guide off this device, its load cancelled first: what removing
+   * it promises, and what stops its channels being matched (card 55).
+   */
+  async drop(sourceId: string): Promise<void> {
+    if (!this.supported) {
+      return;
+    }
+    if (this.loading()?.sourceId === sourceId) {
+      await this.cancel();
+    }
+    await (await this.opened()).dropSource(sourceId);
+    this.knownChannels = null;
+  }
+
   /** Throws the stored guide away, for a sign-out. */
   async forget(): Promise<void> {
     const store = this.store;

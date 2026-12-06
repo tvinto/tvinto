@@ -239,3 +239,23 @@ describe('CapacitorGuideStore.abandonLoad', () => {
     expect(await store.lastLoadedAt('s')).toBeNull();
   });
 });
+
+describe('CapacitorGuideStore.dropSource', () => {
+  it('takes one source off the device, rows and load, and leaves the others', async () => {
+    const { store, query } = await open();
+    for (const source of ['gone', 'kept']) {
+      await store.beginLoad(source);
+      await store.writeChannels(source, [{ id: 'c1', name: 'One' }]);
+      await store.writeProgrammes(source, [programme('c1', 100, 'A'), programme('c1', 200, 'B')]);
+      await store.finishLoad(source, 'now');
+    }
+
+    await store.dropSource('gone');
+
+    const sources = async (table: string) => (await query(`SELECT DISTINCT source_id FROM ${table}`)).values.map(row => row['source_id']);
+    expect(await sources('guide_programmes')).toEqual(['kept']);
+    expect(await sources('guide_channels')).toEqual(['kept']);
+    expect(await sources('guide_loads')).toEqual(['kept']);
+    expect((await store.allChannels()).map(channel => channel.sourceId)).toEqual(['kept']);
+  });
+});

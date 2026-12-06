@@ -53,7 +53,8 @@ describe('GuideSourcesService', () => {
   const account = signal<Account | null>(ACCOUNT);
 
   let keys: { open: jest.Mock; seal: jest.Mock };
-  let local: { queueGuideSource: jest.Mock; queueChannelMapping: jest.Mock };
+  let local: { queueGuideSource: jest.Mock; queueChannelMapping: jest.Mock; queueGuideSourceRemoval?: jest.Mock };
+  let drop: jest.Mock;
 
   const build = (): GuideSourcesService => {
     keys = {
@@ -64,8 +65,10 @@ describe('GuideSourcesService', () => {
 
     local = {
       queueGuideSource: jest.fn(),
-      queueChannelMapping: jest.fn()
+      queueChannelMapping: jest.fn(),
+      queueGuideSourceRemoval: jest.fn()
     };
+    drop = jest.fn().mockResolvedValue(undefined);
 
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -73,13 +76,37 @@ describe('GuideSourcesService', () => {
         { provide: AccountService, useValue: { account, storageName: () => account()?.username, localProfile: { active: () => false } } },
         { provide: AccountKeysService, useValue: keys },
         { provide: LocalUserDataService, useValue: local },
-        { provide: GuideService, useValue: { missing: async () => [] } },
+        { provide: GuideService, useValue: { missing: async () => [], drop } },
         { provide: ProviderAccessService, useValue: { direct: async () => null } }
       ]
     });
 
     return TestBed.inject(GuideSourcesService);
   };
+
+  describe('a guide removed (card 55)', () => {
+    beforeEach(() => localStorage.setItem('xtream_guide_sources:anamaria', held()));
+
+    it('is taken off this device too', () => {
+      build().remove('src-a');
+
+      expect(drop).toHaveBeenCalledWith('src-a');
+    });
+
+    it('stays on this device while a guide list kept here for someone else has it', () => {
+      localStorage.setItem('xtream_guide_sources:someone-else', held());
+
+      build().remove('src-a');
+
+      expect(drop).not.toHaveBeenCalled();
+    });
+
+    it('is taken off this device when the removal comes from another device', async () => {
+      await build().applyIncoming({ deletions: [{ kind: 'guideSource', key: 'src-a', deletedAt: '2026-09-01T00:00:00.000Z' }] });
+
+      expect(drop).toHaveBeenCalledWith('src-a');
+    });
+  });
 
   beforeEach(() => {
     localStorage.clear();

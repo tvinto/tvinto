@@ -99,6 +99,9 @@ export interface GuideStore {
    */
   abandonLoad(sourceId: string): Promise<void>;
 
+  /** Takes a source off this device: its channels, programmes and load. */
+  dropSource(sourceId: string): Promise<void>;
+
   /** When this source last loaded, or null if it never has on this device. */
   lastLoadedAt(sourceId: string): Promise<string | null>;
 

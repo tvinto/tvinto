@@ -45,6 +45,10 @@ class RecordingStore implements GuideStore {
     this.calls.push('abandon');
   }
 
+  async dropSource(): Promise<void> {
+    this.calls.push('drop');
+  }
+
   async lastLoadedAt(): Promise<string | null> {
     return this.loadedAt;
   }

@@ -173,8 +173,7 @@ export class CapacitorGuideStore implements GuideStore {
 
     // `run` for every DELETE: see `finishLoad`.
     if (!(await this.lastLoadedAt(sourceId))) {
-      await this.deleteProgrammesWhere('+source_id = ?', [sourceId]);
-      await this.db.run('DELETE FROM guide_channels WHERE source_id = ?', [sourceId]);
+      await this.dropSource(sourceId);
       return;
     }
     await this.deleteProgrammesWhere('+source_id = ? AND generation IS ?', [sourceId, generation], above.programmes);
@@ -496,6 +495,15 @@ export class CapacitorGuideStore implements GuideStore {
         [from, from + DELETE_PIECE_ROWS, ...values]
       );
     }
+  }
+
+  async dropSource(sourceId: string): Promise<void> {
+    this.channelsHeld = null;
+    // `run`, and programmes in slices: see `finishLoad`.
+    await this.deleteProgrammesWhere('+source_id = ?', [sourceId]);
+    await this.db.run('DELETE FROM guide_channels WHERE source_id = ?', [sourceId]);
+    await this.db.run('DELETE FROM guide_loads WHERE source_id = ?', [sourceId]);
+    this.channelsHeld = null;
   }
 
   /** Throws the lot away, for a sign-out. */

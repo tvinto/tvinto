@@ -350,6 +350,14 @@ export class IndexedDbGuideStore implements GuideStore {
     await committed(transaction);
   }
 
+  async dropSource(sourceId: string): Promise<void> {
+    const transaction = this.open([LOADS, CHANNELS, PROGRAMMES], 'readwrite');
+    transaction.objectStore(CHANNELS).delete(wholeSource(sourceId));
+    transaction.objectStore(PROGRAMMES).delete(wholeSource(sourceId));
+    transaction.objectStore(LOADS).delete(sourceId);
+    await committed(transaction);
+  }
+
   async lastLoadedAt(sourceId: string): Promise<string | null> {
     return (await this.loadRow(sourceId))?.loadedAt ?? null;
   }

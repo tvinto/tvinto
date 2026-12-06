@@ -487,3 +487,23 @@ describe('IndexedDbGuideStore.abandonLoad', () => {
     expect([await count('channels'), await count('programmes')]).toEqual([0, 0]);
   });
 });
+
+describe('IndexedDbGuideStore.dropSource', () => {
+  it('takes one source off the device, rows and load, and leaves the others', async () => {
+    const store = await freshStore();
+    for (const source of ['gone', 'kept']) {
+      await store.beginLoad(source);
+      await store.writeChannels(source, [{ id: 'c1', name: 'One' }]);
+      await store.writeProgrammes(source, [programme('c1', 1, 2)]);
+      await store.finishLoad(source, 'now');
+    }
+
+    await store.dropSource('gone');
+
+    expect(await store.lastLoadedAt('gone')).toBeNull();
+    expect(await store.channels('gone')).toEqual([]);
+    expect((await store.allChannels()).map(channel => channel.sourceId)).toEqual(['kept']);
+    const refs = ['gone', 'kept'].map(sourceId => ({ sourceId, channelId: 'c1' }));
+    expect((await store.programmesFor(refs, at(0), at(23))).length).toBe(1);
+  });
+});
