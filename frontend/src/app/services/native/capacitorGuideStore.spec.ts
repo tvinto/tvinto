@@ -97,38 +97,38 @@ describe('CapacitorGuideStore writes in pieces', () => {
   });
 });
 
-describe('CapacitorGuideStore.searchProgrammes', () => {
-  interface SqlJs {
-    exec(sql: string, params?: unknown[]): { columns: string[]; values: unknown[][] }[];
-  }
+interface SqlJs {
+  exec(sql: string, params?: unknown[]): { columns: string[]; values: unknown[][] }[];
+}
 
-  /** The store on a real SQLite (sql.js, which the web build's plugin already ships). */
-  const open = async () => {
-    const module = 'sql.js/dist/sql-asm.js';
-    const initSqlJs = ((await import(module)) as { default: () => Promise<{ Database: new () => SqlJs }> }).default;
-    const sqlite = new (await initSqlJs()).Database();
-    const query = async (sql: string, params: unknown[] = []) => {
-      const [result] = sqlite.exec(sql, params);
-      return { values: (result?.values ?? []).map(row => Object.fromEntries(result.columns.map((column, i) => [column, row[i]]))) };
-    };
-    const db = {
-      execute: async (sql: string) => (sqlite.exec(sql), { changes: { changes: 0 } }),
-      query,
-      run: async (sql: string, params: unknown[] = []) => (sqlite.exec(sql, params), { changes: { changes: 0 } }),
-      executeSet: async (set: Array<{ statement: string; values: unknown[][] }>) => {
-        for (const row of set[0].values) {
-          sqlite.exec(set[0].statement, row);
-        }
-        return { changes: { changes: set[0].values.length } };
-      }
-    };
-    const store = new CapacitorGuideStore(db as never);
-    await store.initialise();
-    return { store, query };
+/** The store on a real SQLite (sql.js, which the web build's plugin already ships). */
+const open = async () => {
+  const module = 'sql.js/dist/sql-asm.js';
+  const initSqlJs = ((await import(module)) as { default: () => Promise<{ Database: new () => SqlJs }> }).default;
+  const sqlite = new (await initSqlJs()).Database();
+  const query = async (sql: string, params: unknown[] = []) => {
+    const [result] = sqlite.exec(sql, params);
+    return { values: (result?.values ?? []).map(row => Object.fromEntries(result.columns.map((column, i) => [column, row[i]]))) };
   };
+  const db = {
+    execute: async (sql: string) => (sqlite.exec(sql), { changes: { changes: 0 } }),
+    query,
+    run: async (sql: string, params: unknown[] = []) => (sqlite.exec(sql, params), { changes: { changes: 0 } }),
+    executeSet: async (set: Array<{ statement: string; values: unknown[][] }>) => {
+      for (const row of set[0].values) {
+        sqlite.exec(set[0].statement, row);
+      }
+      return { changes: { changes: set[0].values.length } };
+    }
+  };
+  const store = new CapacitorGuideStore(db as never);
+  await store.initialise();
+  return { store, query };
+};
 
-  const programme = (channel: string, start: number, title: string) => ({ channel, start, stop: start + 30, title, description: 'x'.repeat(500), category: '' });
+const programme = (channel: string, start: number, title: string) => ({ channel, start, stop: start + 30, title, description: 'x'.repeat(500), category: '' });
 
+describe('CapacitorGuideStore.searchProgrammes', () => {
   it('finds titles with LIKE until the title index is filled, the earliest first, only in finished loads', async () => {
     const { store } = await open();
     await store.beginLoad('a');
@@ -193,5 +193,49 @@ describe('CapacitorGuideStore.allChannels', () => {
     await store.writeChannels('a', [{ id: 'new', name: 'New' }]);
     await store.finishLoad('a', 'later');
     expect((await store.allChannels()).map(channel => channel.id)).toEqual(['new']);
+  });
+});
+
+describe('CapacitorGuideStore.abandonLoad', () => {
+  const rows = async (query: (sql: string) => Promise<{ values: Record<string, unknown>[] }>, sql: string) =>
+    (await query(sql)).values.map(row => Object.values(row).join(' '));
+
+  it('leaves a refreshed guide as it was: every programme and channel it had, none the cancelled load added', async () => {
+    const { store, query } = await open();
+    await store.beginLoad('s');
+    await store.writeChannels('s', [{ id: 'c1', name: 'One' }]);
+    await store.writeProgrammes('s', [programme('c1', 100, 'Old A'), programme('c1', 200, 'Old B')]);
+    await store.finishLoad('s', '2026-12-06T10:00:00Z', { channels: 1, programmes: 2 });
+
+    await store.beginLoad('s');
+    await store.writeChannels('s', [{ id: 'c1', name: 'One' }, { id: 'c2', name: 'Two' }]);
+    await store.writeProgrammes('s', [programme('c1', 100, 'New A'), programme('c1', 300, 'New C')]);
+    await store.abandonLoad('s');
+
+    expect(await rows(query, 'SELECT channel_id, start FROM guide_programmes ORDER BY start')).toEqual(['c1 100', 'c1 200']);
+    expect(await rows(query, 'SELECT channel_id FROM guide_channels')).toEqual(['c1']);
+    expect(await store.loadSummary('s')).toEqual({ loadedAt: '2026-12-06T10:00:00Z', channels: 1, programmes: 2 });
+
+    // And the next load that finishes still replaces all of it.
+    await store.beginLoad('s');
+    await store.writeProgrammes('s', [programme('c1', 400, 'D')]);
+    await store.finishLoad('s', '2026-12-06T11:00:00Z');
+    expect(await rows(query, 'SELECT channel_id, start FROM guide_programmes')).toEqual(['c1 400']);
+  });
+
+  it('leaves nothing of a first load, and other guides alone', async () => {
+    const { store, query } = await open();
+    await store.beginLoad('other');
+    await store.writeProgrammes('other', [programme('x', 100, 'Kept')]);
+    await store.finishLoad('other', 'now');
+
+    await store.beginLoad('s');
+    await store.writeChannels('s', [{ id: 'c1', name: 'One' }]);
+    await store.writeProgrammes('s', [programme('c1', 100, 'A')]);
+    await store.abandonLoad('s');
+
+    expect(await rows(query, 'SELECT source_id FROM guide_programmes')).toEqual(['other']);
+    expect(await rows(query, "SELECT COUNT(*) FROM guide_channels WHERE source_id = 's'")).toEqual(['0']);
+    expect(await store.lastLoadedAt('s')).toBeNull();
   });
 });

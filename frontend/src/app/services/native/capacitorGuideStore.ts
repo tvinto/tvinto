@@ -144,6 +144,45 @@ export class CapacitorGuideStore implements GuideStore {
       sourceId,
       `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
     );
+    // Rows added from here get higher rowids, and rewritten ones keep theirs
+    // (both writes are upserts): what `abandonLoad` takes away and leaves.
+    this.rowidsAtBegin.set(sourceId, {
+      programmes: await this.lastRowid('guide_programmes'),
+      channels: await this.lastRowid('guide_channels')
+    });
+  }
+
+  /** The highest rowid of each table when each load began. */
+  private readonly rowidsAtBegin = new Map<string, { programmes: number; channels: number }>();
+
+  private async lastRowid(table: 'guide_programmes' | 'guide_channels'): Promise<number> {
+    return Number((await this.db.query(`SELECT MAX(rowid) AS last FROM ${table}`)).values?.[0]?.['last'] ?? 0);
+  }
+
+  /**
+   * A rewritten row keeps the newer copy of its programme, and the next
+   * finished load replaces it; only the rows this load added go. A source
+   * with no finished load loses every row.
+   */
+  async abandonLoad(sourceId: string): Promise<void> {
+    const generation = this.generations.get(sourceId) ?? null;
+    const above = this.rowidsAtBegin.get(sourceId) ?? { programmes: 0, channels: 0 };
+    this.generations.delete(sourceId);
+    this.rowidsAtBegin.delete(sourceId);
+    this.channelsHeld = null;
+
+    // `run` for every DELETE: see `finishLoad`.
+    if (!(await this.lastLoadedAt(sourceId))) {
+      await this.deleteProgrammesWhere('+source_id = ?', [sourceId]);
+      await this.db.run('DELETE FROM guide_channels WHERE source_id = ?', [sourceId]);
+      return;
+    }
+    await this.deleteProgrammesWhere('+source_id = ? AND generation IS ?', [sourceId, generation], above.programmes);
+    await this.db.run('DELETE FROM guide_channels WHERE rowid > ? AND source_id = ? AND generation IS ?', [
+      above.channels,
+      sourceId,
+      generation
+    ]);
   }
 
   async writeChannels(sourceId: string, channels: GuideChannel[]): Promise<void> {
@@ -155,8 +194,9 @@ export class CapacitorGuideStore implements GuideStore {
     await this.db.executeSet([
       {
         statement:
-          'INSERT OR REPLACE INTO guide_channels (source_id, channel_id, name, generation) ' +
-          'VALUES (?, ?, ?, ?)',
+          // An upsert, so a channel written again keeps its rowid (`beginLoad`).
+          'INSERT INTO guide_channels (source_id, channel_id, name, generation) VALUES (?, ?, ?, ?) ' +
+          'ON CONFLICT (source_id, channel_id) DO UPDATE SET name = excluded.name, generation = excluded.generation',
         values: channels.map(channel => [
           sourceId,
           channel.id,
@@ -206,6 +246,7 @@ export class CapacitorGuideStore implements GuideStore {
   async finishLoad(sourceId: string, at: string, totals?: GuideTotals): Promise<void> {
     const generation = this.generations.get(sourceId) ?? null;
     this.generations.delete(sourceId);
+    this.rowidsAtBegin.delete(sourceId);
     this.channelsHeld = null;
 
     // `IS NOT` rather than `!=`, which is never true against a null and would
@@ -447,9 +488,9 @@ export class CapacitorGuideStore implements GuideStore {
    * each its own call: one DELETE reads every programme held, which held the
    * database 1.6 to 1.9 s on a user's TV (275,000 programmes, 27 November).
    */
-  private async deleteProgrammesWhere(condition: string, values: unknown[]): Promise<void> {
-    const last = Number((await this.db.query('SELECT MAX(rowid) AS last FROM guide_programmes')).values?.[0]?.['last'] ?? 0);
-    for (let from = 0; from < last; from += DELETE_PIECE_ROWS) {
+  private async deleteProgrammesWhere(condition: string, values: unknown[], above = 0): Promise<void> {
+    const last = await this.lastRowid('guide_programmes');
+    for (let from = above; from < last; from += DELETE_PIECE_ROWS) {
       await this.db.run(
         `DELETE FROM guide_programmes WHERE rowid > ? AND rowid <= ? AND ${condition}`,
         [from, from + DELETE_PIECE_ROWS, ...values]

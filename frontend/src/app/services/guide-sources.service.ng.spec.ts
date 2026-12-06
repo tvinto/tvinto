@@ -194,7 +194,7 @@ describe('GuideSourcesService', () => {
           { provide: AccountService, useValue: { account, profileScope: scope, storageName: () => account()?.username, localProfile: { active: () => false } } },
           { provide: AccountKeysService, useValue: { open: jest.fn(), seal: jest.fn().mockResolvedValue('sb1$sealed') } },
           { provide: LocalUserDataService, useValue: local },
-          { provide: GuideService, useValue: { missing: async () => [], load, willLoad: jest.fn(), wontLoad: jest.fn() } },
+          { provide: GuideService, useValue: { missing: async () => [], load, willLoad: jest.fn(), wontLoad: jest.fn(), cancelsSoFar: () => 0 } },
           {
             provide: ProviderAccessService,
             useValue: {
@@ -269,7 +269,7 @@ describe('GuideSourcesService', () => {
           { provide: AccountService, useValue: { account, profileScope: scope, storageName: () => account()?.username, localProfile: { active: () => false } } },
           { provide: AccountKeysService, useValue: { open: jest.fn(), seal: jest.fn() } },
           { provide: LocalUserDataService, useValue: { queueGuideSource: jest.fn(), queueChannelMapping: jest.fn() } },
-          { provide: GuideService, useValue: { supported: true, isLoading: () => false, missing: async (ids: string[]) => ids.filter(id => absent.includes(id)), load, willLoad, wontLoad } },
+          { provide: GuideService, useValue: { supported: true, isLoading: () => false, missing: async (ids: string[]) => ids.filter(id => absent.includes(id)), load, willLoad, wontLoad, cancelsSoFar: () => 0 } },
           { provide: ProviderAccessService, useValue: { direct: async () => null } }
         ]
       });

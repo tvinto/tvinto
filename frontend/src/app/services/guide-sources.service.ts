@@ -528,7 +528,12 @@ export class GuideSourcesService {
         try {
           // After the libraries of a first load: one connection, in turn (card 42).
           await afterFirstLibraries();
+          const cancels = this.guide.cancelsSoFar();
           for (const guide of missing) {
+            // A cancel ends the run: it does not start the next guide (card 55).
+            if (this.guide.cancelsSoFar() !== cancels) {
+              break;
+            }
             // One at a time, as the guide store allows; the addresses carry the
             // provider's password, so a failure is logged without them.
             await this.guide
@@ -567,13 +572,15 @@ export class GuideSourcesService {
     this.guide.willLoad(ids);
     try {
       await afterFirstLibraries();
+      const cancels = this.guide.cancelsSoFar();
       for (const source of fresh) {
         // The guide store takes one at a time; one somebody started waits its turn.
         while (this.guide.isLoading()) {
           await new Promise(resolve => setTimeout(resolve, 1000));
         }
-        // Signed out, or somebody else, while waiting.
-        if (this.accounts.storageName() !== owner) {
+        // Signed out, or somebody else, while waiting; or a load was
+        // cancelled, which does not start the next guide (card 55).
+        if (this.accounts.storageName() !== owner || this.guide.cancelsSoFar() !== cancels) {
           return;
         }
         await this.guide

@@ -440,3 +440,50 @@ describe('IndexedDbGuideStore', () => {
     });
   });
 });
+
+describe('IndexedDbGuideStore.abandonLoad', () => {
+  const window = (store: IndexedDbGuideStore, ...channels: string[]) =>
+    store.programmesFor(channels.map(channelId => ({ sourceId: 's', channelId })), at(0), at(23));
+
+  it('leaves a refreshed guide as it was: every programme and channel it had, none the cancelled load added', async () => {
+    const store = await freshStore();
+    await store.beginLoad('s');
+    await store.writeChannels('s', [{ id: 'c1', name: 'One' }]);
+    await store.writeProgrammes('s', [programme('c1', 1, 2, 'A'), programme('c1', 2, 3, 'B')]);
+    await store.finishLoad('s', '2026-12-06T10:00:00Z');
+
+    await store.beginLoad('s');
+    await store.writeChannels('s', [{ id: 'c1', name: 'One' }, { id: 'c2', name: 'Two' }]);
+    await store.writeProgrammes('s', [programme('c1', 1, 2, 'A again'), programme('c1', 5, 6, 'New'), programme('c2', 1, 2, 'New')]);
+    await store.abandonLoad('s');
+
+    expect((await window(store, 'c1', 'c2')).map(found => [found.channel, found.start])).toEqual([
+      ['c1', at(1)],
+      ['c1', at(2)]
+    ]);
+    expect((await store.channels('s')).map(channel => channel.id)).toEqual(['c1']);
+    expect((await store.loadSummary('s'))?.programmes).toBe(2);
+  });
+
+  it('leaves nothing of a first load', async () => {
+    const store = await freshStore();
+    await store.beginLoad('s');
+    await store.writeChannels('s', [{ id: 'c1', name: 'One' }]);
+    await store.writeProgrammes('s', [programme('c1', 1, 2)]);
+    await store.abandonLoad('s');
+
+    // Read from the database itself: reads leave out a source with no finished load anyway.
+    const count = (table: string) =>
+      new Promise<number>(resolve => {
+        const opened = indexedDB.open(`guide-test-${databases}`);
+        opened.onsuccess = () => {
+          const counted = opened.result.transaction(table).objectStore(table).count();
+          counted.onsuccess = () => {
+            opened.result.close();
+            resolve(counted.result);
+          };
+        };
+      });
+    expect([await count('channels'), await count('programmes')]).toEqual([0, 0]);
+  });
+});

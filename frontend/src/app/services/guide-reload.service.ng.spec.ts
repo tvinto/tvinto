@@ -24,6 +24,7 @@ describe('GuideReloadService, with several guides due', () => {
           useValue: {
             supported: true,
             isLoading: signal(false),
+            cancelsSoFar: () => 0,
             // Loaded three days ago and running out in two hours: due.
             lastLoadedAt: async () => new Date(Date.now() - 3 * DAY).toISOString(),
             runsOutAt: async () => Date.now() + 2 * 60 * 60 * 1000,

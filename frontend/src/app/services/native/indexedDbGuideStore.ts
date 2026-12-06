@@ -50,6 +50,8 @@ const DAY = 24 * 60 * 60 * 1000;
  */
 interface Generational {
   generation?: string;
+  /** The load that added the row, where it was not there before; what `abandonLoad` removes. */
+  added?: string;
 }
 
 interface ChannelRow extends GuideChannel, Generational {
@@ -106,6 +108,22 @@ const committed = (transaction: IDBTransaction): Promise<void> =>
  */
 const wholeSource = (sourceId: string): IDBKeyRange =>
   IDBKeyRange.bound([sourceId], [sourceId, []]);
+
+/**
+ * Adds a row as the load's own, or -- where its key is taken -- replaces the
+ * row there without that mark, so an abandoned load can tell the two apart.
+ */
+const addOrReplace = (store: IDBObjectStore, row: ChannelRow | ProgrammeRow): void => {
+  const request = store.add({ ...row, added: row.generation });
+  request.onerror = event => {
+    if (request.error?.name === 'ConstraintError') {
+      // Kept from the transaction, which would otherwise abort and say so.
+      event.preventDefault();
+      event.stopPropagation();
+      store.put(row);
+    }
+  };
+};
 
 /** One channel's programmes that could possibly overlap a window. */
 const channelUpTo = (sourceId: string, channelId: string, to: number): IDBKeyRange =>
@@ -209,7 +227,7 @@ export class IndexedDbGuideStore implements GuideStore {
         name: channel.name,
         generation: this.generations.get(sourceId)
       };
-      store.put(row);
+      addOrReplace(store, row);
     }
 
     await committed(transaction);
@@ -225,7 +243,7 @@ export class IndexedDbGuideStore implements GuideStore {
 
     for (const programme of programmes) {
       const row: ProgrammeRow = { ...programme, sourceId, generation: this.generations.get(sourceId) };
-      store.put(row);
+      addOrReplace(store, row);
     }
 
     await committed(transaction);
@@ -289,6 +307,33 @@ export class IndexedDbGuideStore implements GuideStore {
     };
     transaction.objectStore(LOADS).put(row);
 
+    await committed(transaction);
+  }
+
+  /**
+   * A replaced row keeps the newer copy of its programme, and the next
+   * finished load replaces it; only the rows this load added go. A source
+   * with no finished load loses every row.
+   */
+  async abandonLoad(sourceId: string): Promise<void> {
+    const generation = this.generations.get(sourceId);
+    this.generations.delete(sourceId);
+    const everything = !(await this.loadRow(sourceId));
+
+    const transaction = this.open([CHANNELS, PROGRAMMES], 'readwrite');
+    for (const name of [CHANNELS, PROGRAMMES]) {
+      const request = transaction.objectStore(name).openCursor(wholeSource(sourceId));
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) {
+          return;
+        }
+        if (everything || (generation && (cursor.value as Generational).added === generation)) {
+          cursor.delete();
+        }
+        cursor.continue();
+      };
+    }
     await committed(transaction);
   }
 

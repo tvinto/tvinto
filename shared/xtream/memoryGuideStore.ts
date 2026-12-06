@@ -73,6 +73,10 @@ export class MemoryGuideStore implements GuideStore {
     });
   }
 
+  async abandonLoad(sourceId: string): Promise<void> {
+    this.incoming.delete(sourceId);
+  }
+
   /** Writes with no beginLoad before them still land somewhere. */
   private pending(sourceId: string) {
     let found = this.incoming.get(sourceId);
