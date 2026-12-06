@@ -255,6 +255,7 @@ describe('GuideSourcesService', () => {
     let willLoad: jest.Mock;
     let wontLoad: jest.Mock;
     let absent: string[];
+    let cancels = 0;
 
     const buildNew = (): GuideSourcesService => {
       load = jest.fn().mockImplementation(async (id: string) => {
@@ -269,7 +270,7 @@ describe('GuideSourcesService', () => {
           { provide: AccountService, useValue: { account, profileScope: scope, storageName: () => account()?.username, localProfile: { active: () => false } } },
           { provide: AccountKeysService, useValue: { open: jest.fn(), seal: jest.fn() } },
           { provide: LocalUserDataService, useValue: { queueGuideSource: jest.fn(), queueChannelMapping: jest.fn() } },
-          { provide: GuideService, useValue: { supported: true, isLoading: () => false, missing: async (ids: string[]) => ids.filter(id => absent.includes(id)), load, willLoad, wontLoad, cancelsSoFar: () => 0 } },
+          { provide: GuideService, useValue: { supported: true, isLoading: () => false, missing: async (ids: string[]) => ids.filter(id => absent.includes(id)), load, willLoad, wontLoad, cancelsSoFar: () => cancels } },
           { provide: ProviderAccessService, useValue: { direct: async () => null } }
         ]
       });
@@ -279,6 +280,7 @@ describe('GuideSourcesService', () => {
     beforeEach(() => {
       scope.set('full');
       absent = ['src-a'];
+      cancels = 0;
       localStorage.setItem('xtream_guide_sources:anamaria', held());
     });
 
@@ -310,6 +312,23 @@ describe('GuideSourcesService', () => {
 
       expect(load).toHaveBeenCalledWith('src-a', FEED);
       expect(service.firstLoadsComing()).toBe(false);
+    });
+
+    it('stop at a cancel: the next one is not started by it (card 55)', async () => {
+      const two = JSON.parse(held());
+      two.sources.push({ ...two.sources[0], id: 'src-b', url: `${FEED}?b` });
+      localStorage.setItem('xtream_guide_sources:anamaria', JSON.stringify(two));
+      absent = ['src-a', 'src-b'];
+      const service = buildNew();
+      load.mockImplementationOnce(async () => {
+        cancels += 1;
+        throw new Error('cancelled');
+      });
+
+      await service.loadFirstTimeHere();
+
+      expect(load).toHaveBeenCalledTimes(1);
+      expect(wontLoad).toHaveBeenCalledWith(['src-a', 'src-b']);
     });
 
     it('are not downloaded again when already here', async () => {

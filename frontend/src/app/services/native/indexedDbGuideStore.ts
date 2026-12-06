@@ -50,8 +50,6 @@ const DAY = 24 * 60 * 60 * 1000;
  */
 interface Generational {
   generation?: string;
-  /** The load that added the row, where it was not there before; what `abandonLoad` removes. */
-  added?: string;
 }
 
 interface ChannelRow extends GuideChannel, Generational {
@@ -110,11 +108,12 @@ const wholeSource = (sourceId: string): IDBKeyRange =>
   IDBKeyRange.bound([sourceId], [sourceId, []]);
 
 /**
- * Adds a row as the load's own, or -- where its key is taken -- replaces the
- * row there without that mark, so an abandoned load can tell the two apart.
+ * Adds a row, noting its key in `added`, or -- where its key is taken --
+ * replaces the row there: an abandoned load removes the first and keeps the second.
  */
-const addOrReplace = (store: IDBObjectStore, row: ChannelRow | ProgrammeRow): void => {
-  const request = store.add({ ...row, added: row.generation });
+const addOrReplace = (store: IDBObjectStore, row: ChannelRow | ProgrammeRow, added: IDBValidKey[]): void => {
+  const request = store.add(row);
+  request.onsuccess = () => added.push(request.result);
   request.onerror = event => {
     if (request.error?.name === 'ConstraintError') {
       // Kept from the transaction, which would otherwise abort and say so.
@@ -210,6 +209,21 @@ export class IndexedDbGuideStore implements GuideStore {
       throw new Error('The guide database has not been opened');
     }
     this.generations.set(sourceId, `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
+    this.added.set(sourceId, { [CHANNELS]: [], [PROGRAMMES]: [] });
+  }
+
+  /**
+   * The keys each load in progress added, by store, for `abandonLoad`: only
+   * what was not there before, which for a reload is little of the guide.
+   */
+  private readonly added = new Map<string, Record<string, IDBValidKey[]>>();
+
+  private addedBy(sourceId: string, storeName: string): IDBValidKey[] {
+    // Writes with no beginLoad before them are kept track of all the same.
+    if (!this.added.has(sourceId)) {
+      this.added.set(sourceId, { [CHANNELS]: [], [PROGRAMMES]: [] });
+    }
+    return this.added.get(sourceId)![storeName];
   }
 
   async writeChannels(sourceId: string, channels: GuideChannel[]): Promise<void> {
@@ -227,7 +241,7 @@ export class IndexedDbGuideStore implements GuideStore {
         name: channel.name,
         generation: this.generations.get(sourceId)
       };
-      addOrReplace(store, row);
+      addOrReplace(store, row, this.addedBy(sourceId, CHANNELS));
     }
 
     await committed(transaction);
@@ -243,7 +257,7 @@ export class IndexedDbGuideStore implements GuideStore {
 
     for (const programme of programmes) {
       const row: ProgrammeRow = { ...programme, sourceId, generation: this.generations.get(sourceId) };
-      addOrReplace(store, row);
+      addOrReplace(store, row, this.addedBy(sourceId, PROGRAMMES));
     }
 
     await committed(transaction);
@@ -252,6 +266,7 @@ export class IndexedDbGuideStore implements GuideStore {
   async finishLoad(sourceId: string, at: string, totals?: GuideTotals): Promise<void> {
     const generation = this.generations.get(sourceId);
     this.generations.delete(sourceId);
+    this.added.delete(sourceId);
 
     // One transaction for the sweep and the mark, so there is no moment where
     // the guide is marked as the new load while rows from the old one remain.
@@ -316,23 +331,21 @@ export class IndexedDbGuideStore implements GuideStore {
    * with no finished load loses every row.
    */
   async abandonLoad(sourceId: string): Promise<void> {
-    const generation = this.generations.get(sourceId);
+    const added = this.added.get(sourceId);
     this.generations.delete(sourceId);
+    this.added.delete(sourceId);
     const everything = !(await this.loadRow(sourceId));
 
     const transaction = this.open([CHANNELS, PROGRAMMES], 'readwrite');
     for (const name of [CHANNELS, PROGRAMMES]) {
-      const request = transaction.objectStore(name).openCursor(wholeSource(sourceId));
-      request.onsuccess = () => {
-        const cursor = request.result;
-        if (!cursor) {
-          return;
+      const store = transaction.objectStore(name);
+      if (everything) {
+        store.delete(wholeSource(sourceId));
+      } else {
+        for (const key of added?.[name] ?? []) {
+          store.delete(key);
         }
-        if (everything || (generation && (cursor.value as Generational).added === generation)) {
-          cursor.delete();
-        }
-        cursor.continue();
-      };
+      }
     }
     await committed(transaction);
   }

@@ -72,8 +72,9 @@
             >
               @if (busy() === row.source.id) {
                 <ng-icon name="lucideLoaderCircle" class="animate-spin" />
-                @if (guide.loading(); as running) {
-                  {{ running.programmes | number }} ·
+                <!-- Not while Android downloads, before a programme has been read. -->
+                @if (guide.loading()?.programmes; as programmes) {
+                  {{ programmes | number }} ·
                 }
                 {{ 'common.cancel' | t }}
               } @else if (row.summary) {
