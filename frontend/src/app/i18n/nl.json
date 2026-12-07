@@ -1717,11 +1717,16 @@
     "noticeBody": "Als er iets misgaat: wat er misging en het soort apparaat, niets persoonlijks. Uitzetten onder Account, Afspelen.",
     "noticeAction": "Instellingen"
   },
-  "croatian": {
-    "title": "Alleen Kroatisch en ex-YU",
-    "body": "Films en series in deze talen gemaakt, of met een Kroatische kopie",
-    "end": "Dit zijn alle titels op deze lijst in het Kroatisch of ex-YU-talen, of met een Kroatische kopie",
-    "none": "Geen van de tot nu toe bekeken titels op deze lijst is in het Kroatisch of ex-YU-talen of heeft een Kroatische kopie",
-    "rowsNone": "‘Alleen Kroatisch en ex-YU’ staat aan, en geen enkele TMDB-lijst heeft zo’n titel in je bibliotheek. Je categorieën staan hieronder."
+  "myLanguages": {
+    "title": "Alleen titels in mijn talen",
+    "body": { "one": "{{languages}}: daarin gemaakt of met een kopie daarin", "other": "{{languages}}: in een ervan gemaakt of met een kopie in een ervan" },
+    "noneChosen": "Geen talen gekozen: kies ze eerst bij ‘Jouw talen’",
+    "end": "Dit zijn alle titels op deze lijst in je talen ({{languages}})",
+    "none": "Geen van de tot nu toe bekeken titels op deze lijst is in je talen ({{languages}})",
+    "rowsNone": "‘Alleen titels in mijn talen’ staat aan ({{languages}}), en geen enkele TMDB-lijst heeft zo’n titel in je bibliotheek. Je categorieën staan hieronder."
+  },
+  "prefer4k": {
+    "title": "Voorkeur voor 4K",
+    "body": "Uit: eerst Full HD, voor een trage verbinding of een tv zonder 4K"
   }
 }

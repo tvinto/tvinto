@@ -2,10 +2,11 @@ import { Injectable, computed, inject } from '@angular/core';
 import { SETTING_KEYS, Stream } from '@shared/types';
 import { TmdbKind, TmdbList, TmdbTrending } from '@shared/tmdb/client';
 import { versionsOf } from '@shared/tmdb/popular';
-import { croatianOnly, followsInCroatian } from '@shared/tmdb/exYu';
+import { inMyLanguages, myLanguagesOnly } from '@shared/tmdb/myLanguages';
 import { TmdbService } from './tmdb.service';
 import { XtreamService } from './xtream.service';
 import { SettingsService } from './settings.service';
+import { LanguagesService } from './languages.service';
 import { posterTitle } from '../utils/series-display.utils';
 import { CategoryNames, categoryNames } from '../components/for-you/popular-cards';
 
@@ -63,8 +64,8 @@ interface Row {
   libraryAt?: string;
   limit: number;
   found: Popular[];
-  /** Matched with "Only Croatian and ex-YU" on; a row is never shown with the switch the other way. */
-  croatian?: boolean;
+  /** The languages "Only titles in my languages" kept it to (onlyIn), joined; a row is never shown with them otherwise. */
+  only?: string;
 }
 
 /**
@@ -145,9 +146,17 @@ export class PopularService {
   private readonly tmdb = inject(TmdbService);
   private readonly xtream = inject(XtreamService);
   private readonly settings = inject(SettingsService);
-  /** "Only Croatian and ex-YU" (shared/tmdb/exYu.ts): every row and page here keeps to what passes. */
-  readonly croatianOnly = computed(() => croatianOnly(this.settings.get(SETTING_KEYS.croatianOnly)));
-  /** Category names, read once a launch for each library, for the Croatian test. */
+  private readonly yourLanguages = inject(LanguagesService);
+  /** "Only titles in my languages" as switched, whether or not any languages are chosen. */
+  readonly myLanguagesOnly = computed(() => myLanguagesOnly(this.settings.get(SETTING_KEYS.myLanguagesOnly)));
+  /**
+   * The languages every row and page here keeps to (shared/tmdb/myLanguages.ts):
+   * the profile's chosen Your languages with the switch on; null otherwise,
+   * as with none chosen there is nothing to keep to.
+   */
+  readonly onlyIn = computed(() => (this.myLanguagesOnly() && this.yourLanguages.chosen() ? this.yourLanguages.languages() : null));
+  private readonly onlyKey = computed(() => this.onlyIn()?.join(',') ?? '');
+  /** Category names, read once a launch for each library, for the language test. */
   private names: { library: string; names: Promise<CategoryNames> } | null = null;
   private readonly held = new Map<string, Held>();
   private row: Row | null = null;
@@ -172,14 +181,14 @@ export class PopularService {
     this.shown.set(page, { library: this.shownFor(library), value });
   }
 
-  /** What a page last showed for this library; null if nothing, or another library's, or kept with "Only Croatian" the other way. */
+  /** What a page last showed for this library; null if nothing, or another library's, or kept to other languages. */
   lastShown<T>(page: string, library: string): T | null {
     const kept = this.shown.get(page);
     return kept?.library === this.shownFor(library) ? (kept.value as T) : null;
   }
 
   private shownFor(library: string): string {
-    return this.croatianOnly() ? `${library}|hr` : library;
+    return this.onlyKey() ? `${library}|${this.onlyKey()}` : library;
   }
 
   /** When this kind's library was last downloaded whole; null while it is not held whole. */
@@ -253,7 +262,7 @@ export class PopularService {
     // Read again: either library may have arrived while it was matched.
     const matchedIn = await this.rowLibraries();
     if (found.length && matchedIn) {
-      this.keepRow({ at: Date.now(), library, libraryAt: matchedIn, limit, found, croatian: this.croatianOnly() });
+      this.keepRow({ at: Date.now(), library, libraryAt: matchedIn, limit, found, only: this.onlyKey() });
     }
     return found;
   }
@@ -282,7 +291,7 @@ export class PopularService {
     }
     // A row matched without both libraries whole is never shown again, however recent.
     const row = this.row;
-    return row && row.libraryAt && row.library === library && row.limit === limit && !!row.croatian === this.croatianOnly() ? row : null;
+    return row && row.libraryAt && row.library === library && row.limit === limit && (row.only ?? '') === this.onlyKey() ? row : null;
   }
 
   private keepRow(row: Row): void {
@@ -299,8 +308,8 @@ export class PopularService {
    * TMDB does not answer, so a page asked for on purpose can say so; pages
    * 0 when there is no key at all. Matched once a day; `remember` false for a
    * count (DiscoverService.countGenres) that should not push rows off the
-   * device, and counts the library's titles whatever "Only Croatian" says.
-   * Pages are kept whole and kept to "Only Croatian" as they are handed out,
+   * device, and counts the library's titles whatever "Only titles in my languages" says.
+   * Pages are kept whole and kept to "Only titles in my languages" as they are handed out,
    * so turning it on or off asks TMDB for nothing.
    */
   async page(kind: TmdbKind, page: number, which: TmdbList = 'trending', remember = true): Promise<PopularPage> {
@@ -337,9 +346,10 @@ export class PopularService {
     return remember ? this.forThisProfile(matched, kind, library) : matched;
   }
 
-  /** A page with only what "Only Croatian and ex-YU" keeps, when it is on; as it is otherwise. */
+  /** A page with only what "Only titles in my languages" keeps, when it applies; as it is otherwise. */
   private async forThisProfile(page: PopularPage, kind: TmdbKind, library: string): Promise<PopularPage> {
-    if (!this.croatianOnly()) {
+    const only = this.onlyIn();
+    if (!only) {
       return page;
     }
     if (this.names?.library !== library) {
@@ -348,7 +358,8 @@ export class PopularService {
     const names = await this.names.names;
     const type = kind === 'movie' ? 'vod' : 'series';
     const found = page.found.filter(entry =>
-      followsInCroatian(
+      inMyLanguages(
+        only,
         entry.item.originalLanguage,
         entry.versions.map(stream => ({ name: stream.name, category: names[type].get(String(stream.category_id)) ?? '' }))
       )

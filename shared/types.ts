@@ -375,11 +375,13 @@ export const SETTING_KEYS = {
    */
   errorReports: 'errorReports',
   /**
-   * 'on' to keep TMDB's rows to titles made in an ex-YU language or with a
-   * Croatian copy (shared/tmdb/exYu.ts). A profile's own, like every account
-   * setting: a family member's choice never reaches the owner's.
+   * 'on' to keep TMDB's rows to titles made in the profile's Your languages
+   * or with a copy in one (shared/tmdb/myLanguages.ts). A profile's own, like
+   * every account setting: a family member's choice never reaches the owner's.
+   * Stored under card 52's name, when it meant Croatian, so an 'on' kept then
+   * still holds.
    */
-  croatianOnly: 'croatianOnly'
+  myLanguagesOnly: 'croatianOnly'
 } as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];

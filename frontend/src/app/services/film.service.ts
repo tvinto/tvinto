@@ -15,7 +15,7 @@ import { TmdbService } from './tmdb.service';
 import { XtreamService } from './xtream.service';
 import { categoryNames, preferredLanguages } from '../components/for-you/popular-cards';
 import { posterTitle } from '../utils/series-display.utils';
-import { locale } from '../utils/i18n';
+import { languageNames, prefers4k } from '../utils/languages';
 
 /** One copy of a film as its page lists it (TV-28). */
 export interface FilmCopy {
@@ -237,7 +237,8 @@ export class FilmService {
         };
       }),
       preferredLanguages(),
-      copy => ({ name: copy.stream.name, category: copy.category })
+      copy => ({ name: copy.stream.name, category: copy.category }),
+      prefers4k()
     );
   }
 
@@ -342,20 +343,6 @@ export class FilmService {
   }
 }
 
-
-/** Language codes as words, in the app's language, first letter up: "Hrvatski", "Arabic". */
-function languageNames(): (code: string) => string {
-  let names: Intl.DisplayNames | null = null;
-  try {
-    names = new Intl.DisplayNames([locale()], { type: 'language' });
-  } catch {
-    names = null;
-  }
-  return code => {
-    const name = names?.of(code) ?? code.toUpperCase();
-    return name.charAt(0).toLocaleUpperCase(locale()) + name.slice(1);
-  };
-}
 
 /** How many trailers a page offers: TMDB lists a dozen for a big film, most of them adverts for one cinema. */
 export const TRAILERS_OFFERED = 4;

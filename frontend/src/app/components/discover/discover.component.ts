@@ -5,6 +5,7 @@ import { catchError } from 'rxjs/operators';
 import { WatchProgress } from '@shared/types';
 import { TmdbKind } from '@shared/tmdb/client';
 import { PopularService } from '../../services/popular.service';
+import { LanguagesService } from '../../services/languages.service';
 import { DiscoverService } from '../../services/discover.service';
 import { TmdbService } from '../../services/tmdb.service';
 import { XtreamService } from '../../services/xtream.service';
@@ -61,8 +62,9 @@ export class DiscoverComponent {
   private readonly router = inject(Router);
   private readonly tmdb = inject(TmdbService);
   private readonly popular = inject(PopularService);
-  /** "Only Croatian and ex-YU" on and no row kept anything: said, so the category rows below are not taken for TMDB's. */
-  readonly croatianNone = signal(false);
+  /** "Only titles in my languages" applied and no row kept anything: said, so the category rows below are not taken for TMDB's. */
+  readonly onlyNone = signal(false);
+  readonly languageNames = inject(LanguagesService).names;
   private readonly discover = inject(DiscoverService);
   private readonly xtream = inject(XtreamService);
   private readonly shows = inject(ShowService);
@@ -113,7 +115,7 @@ export class DiscoverComponent {
       return;
     }
     this.library = library;
-    this.croatianNone.set(false);
+    this.onlyNone.set(false);
     const kept = this.popular.lastShown<{ rows: DiscoverRow[]; order: string[] }>(`discover:${kind}`, this.library);
     this.order = kept?.order ?? [];
     this.rows.set((kept?.rows ?? []).map(row => ({ ...row, cards: stillAllowed(this.xtream, row.cards) })).filter(row => row.cards.length));
@@ -171,7 +173,7 @@ export class DiscoverComponent {
       await this.showToday(kind, `genre-${genre.id}`, genre.name, t('discover.watchMost'));
     }
     if (!this.gone && this.kind() === kind && !this.rows().length) {
-      this.croatianNone.set(this.popular.croatianOnly());
+      this.onlyNone.set(!!this.popular.onlyIn());
       this.state.emit('none');
     }
   }

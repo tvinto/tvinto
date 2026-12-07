@@ -368,12 +368,12 @@ export const TOOLS: Tool[] = [
     argv: args => ['last-channel', args['on'] === true ? 'on' : 'off']
   },
   {
-    name: 'croatian_only',
-    description: `Whether TMDB's rows (Popular, Top rated, genres, For You) keep to titles made in Croatian or ex-YU languages, or with a copy labelled Hrvatski. A profile's own: set it for a family member with that member acting. ${PREVIEW}`,
+    name: 'my_languages_only',
+    description: `Whether TMDB's rows (Popular, Top rated, genres, For You) keep to titles made in the profile's Your languages (set with languages), or with a copy labelled with one; Croatian also keeps Serbian, Bosnian and the other ex-YU languages, Czech keeps Slovak. Does nothing while no languages are chosen. A profile's own: set it for a family member with that member acting. ${PREVIEW}`,
     properties: { on: { type: 'boolean' } },
     required: ['on'],
     readOnly: true,
-    argv: args => ['croatian-only', args['on'] === true ? 'on' : 'off']
+    argv: args => ['my-languages-only', args['on'] === true ? 'on' : 'off']
   },
   {
     name: 'error_reports',

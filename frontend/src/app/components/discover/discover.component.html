@@ -1,6 +1,6 @@
 <!-- TMDB's rows on Movies and TV Shows (14 November). Absent without TMDB. -->
-@if (croatianNone()) {
-  <p class="text-sm text-muted-foreground" role="status" data-croatian-none>{{ 'croatian.rowsNone' | t }}</p>
+@if (onlyNone()) {
+  <p class="text-sm text-muted-foreground" role="status" data-my-languages-none>{{ 'myLanguages.rowsNone' | t: { languages: languageNames() } }}</p>
 }
 @for (row of rows(); track row.list) {
   <section class="flex flex-col gap-2" [attr.data-discover-row]="row.list">

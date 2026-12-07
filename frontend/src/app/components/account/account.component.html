@@ -129,6 +129,15 @@
           <app-setting-group [heading]="'account.thisDevice' | t">
             @if (accounts.canChangeSetup()) {
               <app-display-size />
+              <app-setting-row
+                [label]="'prefer4k.title' | t"
+                [sub]="'prefer4k.body' | t"
+                kind="switch"
+                [checked]="prefers4k()"
+                focusKey="prefer-4k"
+                (activate)="toggle4k()"
+                data-prefer-4k
+              />
               <app-language-picker />
             }
             <app-storage-settings />

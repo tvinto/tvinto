@@ -683,10 +683,14 @@ describe('changing more of the account', () => {
     await tvinto(`apply ${codeIn((await tvinto('error-reports off')).out)}`);
     expect(await settingNow(token, 'errorReports')).toBe('off');
     expect((await tvinto('settings')).out).toContain('Error reports: off');
-    await tvinto(`apply ${codeIn((await tvinto('croatian-only on')).out)}`);
+    expect((await tvinto('my-languages-only on')).out).toContain('No languages are chosen yet');
+    await tvinto(`apply ${codeIn((await tvinto('my-languages-only on')).out)}`);
     expect(await settingNow(token, 'croatianOnly')).toBe('on');
-    expect((await tvinto('settings')).out).toContain('Only Croatian and ex-YU: on');
-    expect((await tvinto('croatian-only maybe')).out).toContain('tvinto croatian-only <on|off>');
+    expect((await tvinto('settings')).out).toContain('Only titles in my languages: on (no languages chosen, so every title)');
+    await tvinto(`apply ${codeIn((await tvinto('languages bg')).out)}`);
+    expect((await tvinto('my-languages-only on')).out).toContain('only titles made in bg');
+    expect((await tvinto('settings')).out).toMatch(/^Only titles in my languages: on$/m);
+    expect((await tvinto('my-languages-only maybe')).out).toContain('tvinto my-languages-only <on|off>');
     expect((await tvinto('settings')).out).toContain('Channel preview on a television: off');
     expect(await settingNow(token, 'descriptionLanguage')).toBe('en');
     expect(await settingNow(token, 'openLastChannel')).toBe('on');

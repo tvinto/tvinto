@@ -4,6 +4,7 @@ import { HlmInput } from '@spartan-ng/helm/input';
 import { FamilyService } from '../../services/family.service';
 import { locale, t } from '../../utils/i18n';
 import { appVersion } from '../../utils/app-version.utils';
+import { prefers4k, setPrefers4k } from '../../utils/languages';
 import { clockTime } from '../../utils/channel-display.utils';
 import { GuideSourcesService } from '../../services/guide-sources.service';
 import { GuideService } from '../../services/guide.service';
@@ -108,6 +109,11 @@ const SECTIONS_FOR = {
 export class AccountComponent {
   readonly accounts = inject(AccountService);
   readonly version = signal('');
+  /** "Prefer 4K", this device's own (utils/languages.ts). */
+  readonly prefers4k = prefers4k;
+  toggle4k(): void {
+    setPrefers4k(!prefers4k());
+  }
   /** The sync service this account is on, by its host. */
   readonly serverShown = serverName(inject(API_URL)());
   private readonly router = inject(Router);

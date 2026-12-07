@@ -31,7 +31,7 @@ const harbour = film(9005, 'Quiet Harbour', 2025, [18]);
 const matrix = film(603, 'The Matrix', 1999, [28, 878]);
 const dune = film(438631, 'Dune', 2021, [878, 12]);
 const spare = film(9006, 'Spare Copy', 2020, [18]);
-// Made in Croatian, in an English-named category: "Only Croatian and ex-YU" keeps it by TMDB's language alone.
+// Made in Croatian, in an English-named category: "Only titles in my languages" with Hrvatski keeps it by TMDB's language alone.
 const zagora = film(9007, 'Ljeto u Zagori', 2025, [18], 'hr');
 // Namesakes, as TMDB has for most short titles: another The Odyssey, and a
 // Quiet Harbour of the same year, so a match by name alone is not unique

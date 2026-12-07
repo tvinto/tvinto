@@ -7,6 +7,7 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { TmdbGenre, TmdbKind, listGenre, listRequest } from '@shared/tmdb/client';
 import { DiscoverService } from '../../services/discover.service';
 import { LIST_PAGES, PopularService } from '../../services/popular.service';
+import { LanguagesService } from '../../services/languages.service';
 import { XtreamService } from '../../services/xtream.service';
 import { ToastService } from '../../services/toast.service';
 import { BackButtonService } from '../../services/back-button.service';
@@ -53,8 +54,9 @@ export class PopularComponent implements AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly popular = inject(PopularService);
-  /** "Only Croatian and ex-YU" on: the end and the empty list say that is why. */
-  readonly croatianOnly = this.popular.croatianOnly;
+  /** "Only titles in my languages" applied: the end and the empty list say that is why, naming them. */
+  readonly onlyIn = this.popular.onlyIn;
+  readonly languageNames = inject(LanguagesService).names;
   private readonly xtream = inject(XtreamService);
   private readonly toasts = inject(ToastService);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);

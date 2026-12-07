@@ -10,7 +10,7 @@ import { ItemAction } from '../item-actions/item-actions.component';
 import { channelDisplay, posterTitle } from '../../utils';
 import { namePrefix } from '../../utils/series-display.utils';
 import { t } from '../../utils/i18n';
-import { preferredLanguages } from '../../utils/languages';
+import { preferredLanguages, prefers4k } from '../../utils/languages';
 
 /**
  * A "Popular this week" card -- on For You's row and on the full lists
@@ -60,7 +60,8 @@ export function popularCard(entry: Popular, names: CategoryNames): PopularCard {
   const copies = orderCopies(
     entry.versions.map(stream => ({ stream, category: names[entry.type].get(String(stream.category_id)) ?? '' })),
     preferredLanguages(),
-    copy => ({ name: copy.stream.name, category: copy.category })
+    copy => ({ name: copy.stream.name, category: copy.category }),
+    prefers4k()
   );
   return {
     ...entry,

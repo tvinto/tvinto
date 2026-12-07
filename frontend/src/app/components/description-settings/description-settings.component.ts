@@ -13,7 +13,7 @@ import { TPipe } from '../../pipes/t.pipe';
 import { PopularService } from '../../services/popular.service';
 import { SettingsService } from '../../services/settings.service';
 import { SETTING_KEYS } from '@shared/types';
-import { croatianOnlyValue } from '@shared/tmdb/exYu';
+import { myLanguagesOnlyValue } from '@shared/tmdb/myLanguages';
 
 export { TMDB_LOGO } from '../tmdb-key/tmdb-key.component';
 
@@ -42,13 +42,13 @@ export { TMDB_LOGO } from '../tmdb-key/tmdb-key.component';
       </app-setting-row>
 
       <app-setting-row
-        [label]="'croatian.title' | t"
-        [sub]="'croatian.body' | t"
+        [label]="'myLanguages.title' | t"
+        [sub]="yourLanguages.chosen() ? ('myLanguages.body' | t: { count: yourLanguages.languages().length, languages: yourLanguages.names() }) : ('myLanguages.noneChosen' | t)"
         kind="switch"
-        [checked]="popular.croatianOnly()"
-        focusKey="croatian-only"
-        (activate)="toggleCroatian()"
-        data-croatian-only
+        [checked]="popular.myLanguagesOnly()"
+        focusKey="my-languages-only"
+        (activate)="toggleMyLanguages()"
+        data-my-languages-only
       />
 
       @if (available() === false) {
@@ -70,9 +70,9 @@ export class DescriptionSettingsComponent {
   readonly popular = inject(PopularService);
   private readonly settings = inject(SettingsService);
 
-  /** "Only Croatian and ex-YU": this profile's own (SETTING_KEYS.croatianOnly). */
-  toggleCroatian(): void {
-    this.settings.set(SETTING_KEYS.croatianOnly, croatianOnlyValue(!this.popular.croatianOnly()));
+  /** "Only titles in my languages": this profile's own (SETTING_KEYS.myLanguagesOnly). */
+  toggleMyLanguages(): void {
+    this.settings.set(SETTING_KEYS.myLanguagesOnly, myLanguagesOnlyValue(!this.popular.myLanguagesOnly()));
   }
 
   /**
@@ -90,7 +90,7 @@ export class DescriptionSettingsComponent {
       }));
   });
   private readonly appLanguage = inject(LanguageService);
-  private readonly yourLanguages = inject(LanguagesService);
+  readonly yourLanguages = inject(LanguagesService);
 
   readonly choices: readonly DescriptionLanguage[] = DESCRIPTION_LANGUAGES;
 

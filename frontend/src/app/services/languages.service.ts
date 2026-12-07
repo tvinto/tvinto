@@ -1,10 +1,9 @@
 import { Injectable, computed, effect, inject } from '@angular/core';
 import { SETTING_KEYS } from '@shared/types';
-import { defaultLanguages, readLanguages, writeLanguages } from '@shared/languages';
-import { croatianFirst, croatianOnly } from '@shared/tmdb/exYu';
+import { readLanguages, writeLanguages } from '@shared/languages';
 import { SettingsService } from './settings.service';
 import { currentLanguage } from '../utils/i18n';
-import { preferredLanguages, setPreferredLanguages } from '../utils/languages';
+import { languageNames, preferredLanguages, setPreferredLanguages } from '../utils/languages';
 
 /**
  * Your languages (Account, Playback): the order copies and trailers are
@@ -23,13 +22,16 @@ export class LanguagesService {
     return raw ? readLanguages(raw, currentLanguage()) : preferredLanguages();
   });
 
+  /** The languages as words, "Hrvatski, English", in the app's language. */
+  readonly names = computed(() => {
+    const name = languageNames();
+    return this.languages().map(name).join(', ');
+  });
+
   constructor() {
     effect(() => {
       const raw = this.settings.get(SETTING_KEYS.languages);
-      const list = raw ? readLanguages(raw, currentLanguage()) : null;
-      // "Only Croatian and ex-YU" puts the Hrvatski copy first for Play and the copy list.
-      const croatian = croatianOnly(this.settings.get(SETTING_KEYS.croatianOnly));
-      setPreferredLanguages(croatian ? croatianFirst(list ?? defaultLanguages(currentLanguage())) : list);
+      setPreferredLanguages(raw ? readLanguages(raw, currentLanguage()) : null);
     });
   }
 

@@ -1797,11 +1797,16 @@
     "noticeBody": "Ko kaj ne uspe: kaj ni uspelo in vrsto naprave, nič osebnega. Izklopite jih lahko pod Račun, Predvajanje.",
     "noticeAction": "Nastavitve"
   },
-  "croatian": {
-    "title": "Samo hrvaško in ex-YU",
-    "body": "Filmi in serije, posneti v teh jezikih ali s hrvaško kopijo",
-    "end": "To so vsi naslovi s tega seznama v hrvaščini ali ex-YU jezikih ali s hrvaško kopijo",
-    "none": "Noben doslej pregledan naslov s tega seznama ni v hrvaščini ali ex-YU jezikih in nima hrvaške kopije",
-    "rowsNone": "Vklopljeno je »Samo hrvaško in ex-YU«, noben seznam TMDB pa nima takega naslova v vaši knjižnici. Vaše kategorije so spodaj."
+  "myLanguages": {
+    "title": "Samo naslovi v mojih jezikih",
+    "body": { "one": "{{languages}}: posneto v njem ali s kopijo v njem", "two": "{{languages}}: posneto v enem od njih ali s kopijo v enem", "few": "{{languages}}: posneto v enem od njih ali s kopijo v enem", "other": "{{languages}}: posneto v enem od njih ali s kopijo v enem" },
+    "noneChosen": "Noben jezik ni izbran: najprej jih izberite v »Vaši jeziki«",
+    "end": "To so vsi naslovi s tega seznama v vaših jezikih ({{languages}})",
+    "none": "Noben doslej pregledan naslov s tega seznama ni v vaših jezikih ({{languages}})",
+    "rowsNone": "Vklopljeno je »Samo naslovi v mojih jezikih« ({{languages}}), noben seznam TMDB pa nima takega naslova v vaši knjižnici. Vaše kategorije so spodaj."
+  },
+  "prefer4k": {
+    "title": "Prednost 4K",
+    "body": "Izklopljeno: najprej Full HD, za počasno povezavo ali televizor, ki ni 4K"
   }
 }

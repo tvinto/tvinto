@@ -29,7 +29,7 @@ import {
   hideChange,
   lastChannelChange,
   errorReportsChange,
-  croatianOnlyChange,
+  myLanguagesOnlyChange,
   ageLockChange,
   languagesChange,
   previewChange,
@@ -160,7 +160,7 @@ Changes answer with what they will do and a code; nothing changes until
   tvinto last-channel <on|off>                 televisions open into it
   tvinto preview <on|off>                      a television plays the channel in focus
   tvinto error-reports <on|off>                the apps send error reports (nothing personal)
-  tvinto croatian-only <on|off>                TMDB's rows: only Croatian and ex-YU titles, or with a Croatian copy
+  tvinto my-languages-only <on|off>            TMDB's rows: only titles made in Your languages, or with a copy in one
   tvinto languages <code...|default>          copies and trailers in this order, up to 3
   tvinto tmdb-key [remove]                     the account's own TMDB key, typed at a terminal
                                                (not a change: kept at once, sealed)
@@ -502,7 +502,7 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
             `Open into the last channel: ${onOff(view.openLastChannel)}`,
             `Channel preview on a television: ${onOff(view.channelPreview)}`,
             `Error reports: ${onOff(view.errorReports)}`,
-            `Only Croatian and ex-YU: ${onOff(view.croatianOnly)}`,
+            `Only titles in my languages: ${onOff(view.myLanguagesOnly)}${view.myLanguagesOnly && !view.languages.length ? ' (no languages chosen, so every title)' : ''}`,
             `Your languages: ${view.languages.length ? view.languages.join(', ') : "the app's, then English"}`,
             `Age lock: ${view.ageLock.limit ? `${view.ageLock.limit} and over, by ${view.ageLock.country}'s ratings` : 'off'}`,
             `Subtitles: ${onOff(player.subtitlesEnabled)}, ${player.subtitleScale}%, ${player.subtitleLanguage || 'any language'}`,
@@ -932,12 +932,14 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
         return 0;
       }
 
+      // croatian-only: its name in 1.0.153.
+      case 'my-languages-only':
       case 'croatian-only': {
         if (args.length !== 1 || (args[0] !== 'on' && args[0] !== 'off')) {
-          throw new Error('tvinto croatian-only <on|off>');
+          throw new Error('tvinto my-languages-only <on|off>');
         }
         const current = await acting();
-        preview(current, croatianOnlyChange(await current.service.pull(), args[0] === 'on'));
+        preview(current, myLanguagesOnlyChange(await current.service.pull(), args[0] === 'on'));
         return 0;
       }
 

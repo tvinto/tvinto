@@ -221,6 +221,15 @@ describe('which copy comes first', () => {
     expect(order(['en'])[0]).toBe('[4K] - Hope');
     expect(orderCopies([{ name: 'AR - Hope (CAM)' }], ['hr'], copy => copy)).toHaveLength(1);
   });
+
+  it('puts 4K first with Prefer 4K on, and after Full HD and HD with it off, language still first', () => {
+    const copies = [{ name: 'EN - Hope 4K' }, { name: 'HR - Hope HD' }, { name: 'HR - Hope FHD' }, { name: 'HR - Hope 4K' }, { name: 'HR - Hope' }, { name: 'HR - Hope (CAM)' }];
+    const order = (prefer4k: boolean) => orderCopies(copies, ['hr', 'en'], copy => copy, prefer4k).map(copy => copy.name);
+
+    expect(order(true)).toEqual(['HR - Hope 4K', 'HR - Hope FHD', 'HR - Hope HD', 'HR - Hope', 'EN - Hope 4K', 'HR - Hope (CAM)']);
+    expect(order(false)).toEqual(['HR - Hope FHD', 'HR - Hope HD', 'HR - Hope 4K', 'HR - Hope', 'EN - Hope 4K', 'HR - Hope (CAM)']);
+    expect(orderCopies(copies, ['hr', 'en'], copy => copy)).toEqual(orderCopies(copies, ['hr', 'en'], copy => copy, true));
+  });
 });
 
 describe("a film's own page", () => {

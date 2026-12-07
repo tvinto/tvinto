@@ -38,7 +38,7 @@ describe('PopularService', () => {
   let searched: string[];
   let libraryLooks = 0;
   let fetched: string[];
-  /** This profile's settings: "Only Croatian and ex-YU" among them. */
+  /** This profile's settings: "Only titles in my languages" among them. */
   const settings = signal<Record<string, string>>({});
 
   /** TMDB's list, films and shows apart, twenty -- here two -- to a page. */
@@ -281,7 +281,7 @@ describe('PopularService', () => {
     expect(localStorage.getItem('xtream_popular_pages')).toBe(kept);
   });
 
-  it('keeps to titles made in ex-YU languages or with a Hrvatski copy while "Only Croatian and ex-YU" is on, and to everything when off', async () => {
+  it('keeps to titles made in the chosen languages or with a copy in one while "Only titles in my languages" is on, and to everything when off or none are chosen', async () => {
     const service = setup({
       trending: [
         { ...trend('movie', 1, 'Dune', '2021'), originalLanguage: 'en' },
@@ -300,12 +300,15 @@ describe('PopularService', () => {
 
     expect(await ids()).toEqual([1, 2, 3, 4]);
     service.keepShown('discover:movie', 'owner', 'every title');
+    // On with no languages chosen: nothing to keep to.
     settings.set({ croatianOnly: 'on' });
+    expect(await ids()).toEqual([1, 2, 3, 4]);
+    settings.set({ croatianOnly: 'on', languages: '["hr"]' });
     expect(await ids()).toEqual([1, 2, 3]);
     // What a page showed with the switch the other way is never shown again.
     expect(service.lastShown('discover:movie', 'owner')).toBeNull();
     expect(tmdbAsked).toEqual(['movie:1']);
-    settings.set({ croatianOnly: 'off' });
+    settings.set({ croatianOnly: 'off', languages: '["hr"]' });
     expect(await ids()).toEqual([1, 2, 3, 4]);
     expect(service.lastShown('discover:movie', 'owner')).toBe('every title');
   });

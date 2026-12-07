@@ -1757,11 +1757,16 @@
     "noticeBody": "Kad nešto ne uspije: šta nije uspjelo i vrstu uređaja, ništa lično. Možete to isključiti pod Račun, Reprodukcija.",
     "noticeAction": "Postavke"
   },
-  "croatian": {
-    "title": "Samo hrvatski i ex-YU",
-    "body": "Filmovi i serije snimljeni na tim jezicima ili s hrvatskom kopijom",
-    "end": "To su svi naslovi s ove liste na hrvatskom ili ex-YU jezicima, ili s hrvatskom kopijom",
-    "none": "Nijedan dosad pregledani naslov s ove liste nije na hrvatskom ili ex-YU jezicima niti ima hrvatsku kopiju",
-    "rowsNone": "Uključeno je „Samo hrvatski i ex-YU”, a nijedna TMDB lista nema takav naslov u vašoj biblioteci. Vaše kategorije su ispod."
+  "myLanguages": {
+    "title": "Samo naslovi na mojim jezicima",
+    "body": { "one": "{{languages}}: snimljeno na njemu ili s kopijom na njemu", "few": "{{languages}}: snimljeno na jednom od njih ili s kopijom na jednom", "other": "{{languages}}: snimljeno na jednom od njih ili s kopijom na jednom" },
+    "noneChosen": "Nijedan jezik nije odabran: prvo ih odaberite u „Vaši jezici”",
+    "end": "To su svi naslovi s ove liste na vašim jezicima ({{languages}})",
+    "none": "Nijedan dosad pregledani naslov s ove liste nije na vašim jezicima ({{languages}})",
+    "rowsNone": "Uključeno je „Samo naslovi na mojim jezicima” ({{languages}}), a nijedna TMDB lista nema takav naslov u vašoj biblioteci. Vaše kategorije su ispod."
+  },
+  "prefer4k": {
+    "title": "Prednost 4K",
+    "body": "Isključeno: prvo Full HD, za sporu vezu ili televizor koji nije 4K"
   }
 }

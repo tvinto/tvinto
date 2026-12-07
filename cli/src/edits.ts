@@ -11,8 +11,8 @@ import { DESKTOP_PLAYERS, PlayerPreferences, SUBTITLE_SCALES, readPlayerPreferen
 import { DESCRIPTION_LANGUAGES } from '../../shared/tmdb/describe';
 import { openLastChannelValue } from '../../shared/startup';
 import { errorReportsValue } from '../../shared/errorReports';
-import { croatianOnlyValue } from '../../shared/tmdb/exYu';
-import { LANGUAGES_MAX, LANGUAGE_CHOICES, writeLanguages } from '../../shared/languages';
+import { myLanguagesOnlyValue } from '../../shared/tmdb/myLanguages';
+import { LANGUAGES_MAX, LANGUAGE_CHOICES, readLanguages, writeLanguages } from '../../shared/languages';
 import { AGE_COUNTRIES, AGE_LIMITS, AgeLock, loosens, readAgeLock, writeAgeLock } from '../../shared/tmdb/age';
 import { categoryScope } from '../../shared/xtream/ordering';
 import { guideSourceId } from '../../shared/xtream/guideSourceId';
@@ -297,11 +297,18 @@ export function lastChannelChange(pulled: PullResult, on: boolean): Change {
   };
 }
 
-/** Whether TMDB's rows keep to titles in Croatian or ex-YU languages, or with a Croatian copy (shared/tmdb/exYu.ts). */
-export function croatianOnlyChange(pulled: PullResult, on: boolean): Change {
+/** Whether TMDB's rows keep to titles made in Your languages, or with a copy in one (shared/tmdb/myLanguages.ts). */
+export function myLanguagesOnlyChange(pulled: PullResult, on: boolean): Change {
+  const raw = pulled.settings?.find(setting => setting.key === SETTING_KEYS.languages)?.value;
+  const languages = raw ? readLanguages(raw, 'en').join(', ') : '';
+  const line = !on
+    ? "TMDB's rows show every title the library has."
+    : languages
+      ? `TMDB's rows show only titles made in ${languages}, or with a copy in one (Serbian, Bosnian and the other ex-YU languages count with Croatian).`
+      : "No languages are chosen yet (tvinto languages <code...>), so TMDB's rows still show every title until some are.";
   return {
-    lines: [[on ? "TMDB's rows show only titles made in Croatian or ex-YU languages, or with a Croatian copy." : "TMDB's rows show every title the library has."]],
-    ...withBefore(pulled, [{ kind: 'setting', key: SETTING_KEYS.croatianOnly, value: croatianOnlyValue(on) }])
+    lines: [[line]],
+    ...withBefore(pulled, [{ kind: 'setting', key: SETTING_KEYS.myLanguagesOnly, value: myLanguagesOnlyValue(on) }])
   };
 }
 

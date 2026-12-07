@@ -52,9 +52,16 @@ export function isCinemaRecording(name: string, category = ''): boolean {
 /**
  * The copies in the order Play should try them. `languages` is the person's
  * own, first preferred; copies in none of them come after, then cinema
- * recordings, each group best picture first and otherwise as given.
+ * recordings, each group best picture first and otherwise as given. Without
+ * `prefer4k` (a device's "Prefer 4K" off: a slow connection, a TV that isn't
+ * 4K) a 4K copy comes after Full HD and HD in its group.
  */
-export function orderCopies<T>(copies: readonly T[], languages: readonly string[], read: (copy: T) => { name: string; category?: string }): T[] {
+export function orderCopies<T>(
+  copies: readonly T[],
+  languages: readonly string[],
+  read: (copy: T) => { name: string; category?: string },
+  prefer4k = true
+): T[] {
   const ranked = copies.map((copy, index) => {
     const { name, category = '' } = read(copy);
     const language = languages.indexOf(copyLanguage(name, category));
@@ -63,12 +70,15 @@ export function orderCopies<T>(copies: readonly T[], languages: readonly string[
       index,
       cinema: isCinemaRecording(name, category) ? 1 : 0,
       language: language < 0 ? languages.length : language,
-      quality: copyQuality(name, category)
+      quality: rankedQuality(copyQuality(name, category), prefer4k)
     };
   });
   ranked.sort((a, b) => a.cinema - b.cinema || a.language - b.language || b.quality - a.quality || a.index - b.index);
   return ranked.map(entry => entry.copy);
 }
+
+/** 4K after HD, before a copy that says nothing, when 4K is not preferred. */
+const rankedQuality = (quality: number, prefer4k: boolean): number => (quality === 3 && !prefer4k ? 0.5 : quality);
 
 /** The quality as a copy row shows it in its box (TV-28): "4K", "HD", or nothing. */
 export function copyQualityLabel(name: string, category = ''): string {

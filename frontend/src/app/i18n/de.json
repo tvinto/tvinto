@@ -1717,11 +1717,16 @@
     "noticeBody": "Wenn etwas fehlschlägt: was fehlschlug und die Art des Geräts, nichts Persönliches. Ausschalten unter Konto, Wiedergabe.",
     "noticeAction": "Einstellungen"
   },
-  "croatian": {
-    "title": "Nur Kroatisch und Ex-YU",
-    "body": "Filme und Serien in diesen Sprachen oder mit einer kroatischen Fassung",
-    "end": "Das sind alle Titel dieser Liste auf Kroatisch oder in Ex-YU-Sprachen oder mit kroatischer Fassung",
-    "none": "Keiner der bisher geprüften Titel dieser Liste ist auf Kroatisch oder in Ex-YU-Sprachen oder hat eine kroatische Fassung",
-    "rowsNone": "„Nur Kroatisch und Ex-YU“ ist an, und keine TMDB-Liste hat einen solchen Titel in deiner Mediathek. Deine Kategorien stehen unten."
+  "myLanguages": {
+    "title": "Nur Titel in meinen Sprachen",
+    "body": { "one": "{{languages}}: darin gedreht oder mit einer Fassung darin", "other": "{{languages}}: in einer davon gedreht oder mit einer Fassung in einer" },
+    "noneChosen": "Keine Sprachen gewählt: wähle sie zuerst unter „Deine Sprachen“",
+    "end": "Das sind alle Titel dieser Liste in deinen Sprachen ({{languages}})",
+    "none": "Keiner der bisher geprüften Titel dieser Liste ist in deinen Sprachen ({{languages}})",
+    "rowsNone": "„Nur Titel in meinen Sprachen“ ist an ({{languages}}), und keine TMDB-Liste hat einen solchen Titel in deiner Mediathek. Deine Kategorien stehen unten."
+  },
+  "prefer4k": {
+    "title": "4K bevorzugen",
+    "body": "Aus: zuerst Full HD, für eine langsame Verbindung oder einen Fernseher ohne 4K"
   }
 }

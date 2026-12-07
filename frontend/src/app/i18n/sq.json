@@ -1717,11 +1717,16 @@
     "noticeBody": "Kur diçka dështon: çfarë dështoi dhe llojin e pajisjes, asgjë personale. Mund ta çaktivizoni te Llogaria, Luajtja.",
     "noticeAction": "Cilësimet"
   },
-  "croatian": {
-    "title": "Vetëm kroatisht dhe ex-YU",
-    "body": "Filma dhe seriale të bëra në këto gjuhë ose me një kopje kroatisht",
-    "end": "Këta janë të gjithë titujt e kësaj liste në kroatisht ose gjuhë ex-YU, ose me një kopje kroatisht",
-    "none": "Asnjë nga titujt e parë deri tani në këtë listë nuk është në kroatisht ose gjuhë ex-YU dhe nuk ka kopje kroatisht",
-    "rowsNone": "“Vetëm kroatisht dhe ex-YU” është ndezur dhe asnjë listë e TMDB nuk ka një titull të tillë në bibliotekën tuaj. Kategoritë tuaja janë më poshtë."
+  "myLanguages": {
+    "title": "Vetëm tituj në gjuhët e mia",
+    "body": { "one": "{{languages}}: të bëra në të ose me një kopje në të", "other": "{{languages}}: të bëra në njërën prej tyre ose me një kopje në njërën" },
+    "noneChosen": "Asnjë gjuhë e zgjedhur: zgjidhini fillimisht te “Gjuhët tuaja”",
+    "end": "Këta janë të gjithë titujt e kësaj liste në gjuhët tuaja ({{languages}})",
+    "none": "Asnjë nga titujt e parë deri tani në këtë listë nuk është në gjuhët tuaja ({{languages}})",
+    "rowsNone": "“Vetëm tituj në gjuhët e mia” është ndezur ({{languages}}) dhe asnjë listë e TMDB nuk ka një titull të tillë në bibliotekën tuaj. Kategoritë tuaja janë më poshtë."
+  },
+  "prefer4k": {
+    "title": "Prefero 4K",
+    "body": "Fikur: fillimisht Full HD, për lidhje të ngadaltë ose televizor që nuk është 4K"
   }
 }

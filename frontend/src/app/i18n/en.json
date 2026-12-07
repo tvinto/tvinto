@@ -1690,11 +1690,16 @@
     "noticeBody": "When something fails: what failed and the kind of device, nothing personal. You can turn it off under Account, Playback.",
     "noticeAction": "Settings"
   },
-  "croatian": {
-    "title": "Only Croatian and ex-YU",
-    "body": "Films and shows made in these languages, or with a Croatian copy",
-    "end": "That's every title on this list in Croatian or ex-YU languages, or with a Croatian copy",
-    "none": "None of the titles on this list so far is in Croatian or ex-YU languages, or has a Croatian copy",
-    "rowsNone": "Only Croatian and ex-YU is on, and none of TMDB's lists has such a title in your library. Your categories are below."
+  "myLanguages": {
+    "title": "Only titles in my languages",
+    "body": { "one": "{{languages}}: made in it, or with a copy in it", "other": "{{languages}}: made in one of them, or with a copy in one" },
+    "noneChosen": "No languages chosen: pick them first in “Your languages”",
+    "end": "That's every title on this list in your languages ({{languages}})",
+    "none": "None of the titles on this list so far is in your languages ({{languages}})",
+    "rowsNone": "Only titles in my languages is on ({{languages}}), and none of TMDB's lists has such a title in your library. Your categories are below."
+  },
+  "prefer4k": {
+    "title": "Prefer 4K",
+    "body": "Off: Full HD first, for a slow connection or a TV that isn't 4K"
   }
 }

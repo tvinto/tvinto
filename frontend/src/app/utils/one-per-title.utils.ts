@@ -1,7 +1,7 @@
 import { groupCopies } from '@shared/tmdb/popular';
 import { orderCopies } from '@shared/tmdb/copies';
 import { posterTitle } from './series-display.utils';
-import { preferredLanguages } from './languages';
+import { preferredLanguages, prefers4k } from './languages';
 
 /**
  * A film or show once, not once per copy (round 6: "a title is one thing,
@@ -15,7 +15,7 @@ export function oneCardPerTitle<T>(items: readonly T[], nameOf: (item: T) => str
   return groupCopies(items, item => {
     const own = posterTitle(nameOf(item));
     return { title: own.title, year: own.year ? Number(own.year) : null };
-  }).map(group => orderCopies(group, languages, item => ({ name: nameOf(item) }))[0]);
+  }).map(group => orderCopies(group, languages, item => ({ name: nameOf(item) }), prefers4k())[0]);
 }
 
 /** The first of each title, as given: for rows whose order is their point, such as Continue watching. */

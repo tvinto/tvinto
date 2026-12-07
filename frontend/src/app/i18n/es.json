@@ -1717,11 +1717,16 @@
     "noticeBody": "Cuando algo falla: qué falló y el tipo de dispositivo, nada personal. Puedes desactivarlo en Cuenta, Reproducción.",
     "noticeAction": "Ajustes"
   },
-  "croatian": {
-    "title": "Solo croata y ex-YU",
-    "body": "Películas y series hechas en estos idiomas o con una copia en croata",
-    "end": "Estos son todos los títulos de esta lista en croata o idiomas ex-YU, o con una copia en croata",
-    "none": "Ninguno de los títulos revisados de esta lista está en croata o idiomas ex-YU ni tiene una copia en croata",
-    "rowsNone": "«Solo croata y ex-YU» está activado y ninguna lista de TMDB tiene un título así en tu biblioteca. Tus categorías están debajo."
+  "myLanguages": {
+    "title": "Solo títulos en mis idiomas",
+    "body": { "one": "{{languages}}: hechos en él o con una copia en él", "other": "{{languages}}: hechos en uno de ellos o con una copia en uno" },
+    "noneChosen": "Ningún idioma elegido: elígelos primero en «Tus idiomas»",
+    "end": "Estos son todos los títulos de esta lista en tus idiomas ({{languages}})",
+    "none": "Ninguno de los títulos revisados de esta lista está en tus idiomas ({{languages}})",
+    "rowsNone": "«Solo títulos en mis idiomas» está activado ({{languages}}) y ninguna lista de TMDB tiene un título así en tu biblioteca. Tus categorías están debajo."
+  },
+  "prefer4k": {
+    "title": "Preferir 4K",
+    "body": "Desactivado: primero Full HD, para una conexión lenta o un televisor que no es 4K"
   }
 }
