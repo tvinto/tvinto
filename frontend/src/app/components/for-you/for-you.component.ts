@@ -47,6 +47,7 @@ import { newsChip, newsTileLine } from '../../utils/show-news.utils';
 import { RouterLink } from '@angular/router';
 import { ProviderNamePipe } from '../../pipes/provider-name.pipe';
 import { FilmService } from '../../services/film.service';
+import { DescriptionsService } from '../../services/descriptions.service';
 import { SpotlightComponent, SpotlightHostDirective } from '../spotlight/spotlight.component';
 import { runtimeLabel } from '../film/film.component';
 import { GuideByStream } from '../../utils/guide.utils';
@@ -543,12 +544,15 @@ export class ForYouComponent {
   // --- The billboard (NX-TV-1, NX-P-1) ------------------------------------------
 
   private readonly films = inject(FilmService);
+  private readonly descriptions = inject(DescriptionsService);
 
   /** What the billboard is about: the newest film or show in Continue watching. */
   readonly featured = computed(() => this.continueRows().find(row => row.entry.type !== 'live') ?? null);
 
   /** Its backdrop and words once TMDB has them; its poster and name until then, or without a key. */
   readonly featuredDetails = signal<FeaturedDetails | null>(null);
+  /** The Descriptions language the billboard was last asked in. */
+  private featuredLanguage = '';
 
   private readonly findFeatured = effect(() => {
     const row = this.featured();
@@ -557,12 +561,15 @@ export class ForYouComponent {
     }
     const entry = row.entry;
     const key = entry.type + entry.itemId;
+    // Read here so a new Descriptions language asks again; the old words stay on screen until the new ones come.
+    const language = this.descriptions.language();
     untracked(() => {
-      if (this.featuredDetails()?.key === key) {
+      if (this.featuredDetails()?.key === key && this.featuredLanguage === language) {
         return;
       }
+      this.featuredLanguage = language;
       const done = (found: Omit<FeaturedDetails, 'key'> | null) => {
-        if (this.featured()?.entry.itemId === entry.itemId) {
+        if (this.featured()?.entry.itemId === entry.itemId && this.featuredLanguage === language) {
           this.featuredDetails.set({ key, ...(found ?? { backdrop: '', overview: '', meta: '', rating: '', vote: null }) });
         }
       };

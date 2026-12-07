@@ -70,24 +70,28 @@ export class ShowService {
 
   /** The page for a provider series, from the `get_series_info` its page already holds. */
   forSeries(seriesId: string, name: string, seriesInfo: unknown): Promise<ShowPage | null> {
-    const held = this.pages.get(seriesId);
+    // Kept by the words' language too: changing Descriptions makes another page.
+    const key = `${seriesId}|${this.language()}`;
+    const held = this.pages.get(key);
     if (held && Date.now() - held.at < PAGE_KEEP_MS) {
       return held.page;
     }
     const page = this.build(seriesId, name, seriesInfo);
-    this.pages.set(seriesId, { at: Date.now(), page });
-    page.catch(() => this.pages.delete(seriesId));
+    this.pages.set(key, { at: Date.now(), page });
+    page.catch(() => this.pages.delete(key));
     return page;
   }
 
   /** Forgets a kept page, so the next `forSeries` looks for its copies again. */
   forget(seriesId: string): void {
-    this.pages.delete(seriesId);
+    for (const key of [...this.pages.keys()].filter(key => key.startsWith(`${seriesId}|`))) {
+      this.pages.delete(key);
+    }
   }
 
   /** A page already worked out, for the copies page. */
   cached(seriesId: string): Promise<ShowPage | null> | null {
-    return this.pages.get(seriesId)?.page ?? null;
+    return this.pages.get(`${seriesId}|${this.language()}`)?.page ?? null;
   }
 
   private async build(seriesId: string, name: string, seriesInfo: unknown): Promise<ShowPage | null> {
@@ -180,11 +184,13 @@ export class ShowService {
    * What the spotlight and the billboard show of a show (round 13): TMDB's,
    * by the id the card knows (`tmdbId`, a TMDB list's), its page's when it has
    * been opened, else the one found by the name the catalogue shows -- the
-   * provider is asked nothing. Kept for the session. Always TMDB's own answer,
-   * not the page's: the page holds no description (card 44).
+   * provider is asked nothing. Kept for the session, in each description
+   * language. Always TMDB's own answer, not the page's: the page holds no
+   * description (card 44).
    */
   feature(seriesId: string, name: string, tmdbId: number | null = null): Promise<FilmFeature | null> {
-    const held = this.features.get(seriesId);
+    const key = `${seriesId}|${this.language()}`;
+    const held = this.features.get(key);
     if (held) {
       return held;
     }
@@ -207,10 +213,10 @@ export class ShowService {
         seasons: show.seasons
       };
     })();
-    this.features.set(seriesId, found);
+    this.features.set(key, found);
     found.then(
-      feature => feature || this.features.delete(seriesId),
-      () => this.features.delete(seriesId)
+      feature => feature || this.features.delete(key),
+      () => this.features.delete(key)
     );
     return found;
   }
