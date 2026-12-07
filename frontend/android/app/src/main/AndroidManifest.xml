@@ -133,6 +133,16 @@
                 android:value="Recording a live TV programme the user chose, for watching later" />
         </service>
 
+        <!--
+          Keeps the app running while a library loads out of sight
+          (guide/LibraryLoadService). dataSync: a load is minutes, well inside
+          Android 15's six hours a day.
+        -->
+        <service
+            android:name=".guide.LibraryLoadService"
+            android:foregroundServiceType="dataSync"
+            android:exported="false" />
+
         <service
             android:name=".storage.CompactJobService"
             android:permission="android.permission.BIND_JOB_SERVICE"
@@ -164,6 +174,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

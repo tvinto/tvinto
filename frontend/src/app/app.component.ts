@@ -147,6 +147,8 @@ export class AppComponent {
     const recordings = inject(RecordingsService);
     const provider = inject(ProviderAccessService);
     const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+    // What a library download gives way to: the provider's one connection (card 58).
+    xtream.playingHere = () => nativePlayer.active() || preview.state() === 'opening' || preview.state() === 'playing';
     const busy = () =>
       nativePlayer.active() ||
       preview.state() === 'opening' ||

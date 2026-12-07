@@ -187,6 +187,39 @@ public class GuideDownloadPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Holders of LibraryLoadService: the library load, and a refresh deciding whether to start. */
+    private int holders = 0;
+
+    /**
+     * Keeps the app running out of sight until `letGo` (LibraryLoadService).
+     * Resolves `held: false` where Android will not start it now -- the app
+     * already in the background -- and the caller decides what that means.
+     */
+    @PluginMethod
+    public void keepRunning(PluginCall call) {
+        boolean held;
+        synchronized (this) {
+            held = holders > 0 || LibraryLoadService.start(getContext(), call.getString("text", ""));
+            if (held) {
+                holders++;
+            }
+        }
+        JSObject result = new JSObject();
+        result.put("held", held);
+        call.resolve(result);
+    }
+
+    /** One holder fewer; the service stops with the last. */
+    @PluginMethod
+    public void letGo(PluginCall call) {
+        synchronized (this) {
+            if (holders > 0 && --holders == 0) {
+                LibraryLoadService.stop();
+            }
+        }
+        call.resolve();
+    }
+
     private void stopIfCancelled(String tag) throws java.io.InterruptedIOException {
         if (tag != null && cancelled.contains(tag)) {
             throw new java.io.InterruptedIOException("cancelled");
