@@ -191,6 +191,24 @@ public class GuideDownloadPlugin extends Plugin {
     private int holders = 0;
 
     /**
+     * How long the service outlives its last holder. Films, then shows: the
+     * next load takes the hold over, because out of sight Android refuses a
+     * new foreground service (the shows of a first load stopped, card 58).
+     */
+    private static final long LET_GO_AFTER_MS = 15_000L;
+
+    private final android.os.Handler later = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /** On the main thread, as the service's own calls are; nobody took the hold over meanwhile. */
+    private final Runnable stopService = () -> {
+        synchronized (this) {
+            if (holders == 0) {
+                LibraryLoadService.stop();
+            }
+        }
+    };
+
+    /**
      * Keeps the app running out of sight until `letGo` (LibraryLoadService).
      * Resolves `held: false` where Android will not start it now -- the app
      * already in the background -- and the caller decides what that means.
@@ -199,7 +217,8 @@ public class GuideDownloadPlugin extends Plugin {
     public void keepRunning(PluginCall call) {
         boolean held;
         synchronized (this) {
-            held = holders > 0 || LibraryLoadService.start(getContext(), call.getString("text", ""));
+            later.removeCallbacks(stopService);
+            held = holders > 0 || LibraryLoadService.isRunning() || LibraryLoadService.start(getContext(), call.getString("text", ""));
             if (held) {
                 holders++;
             }
@@ -209,12 +228,12 @@ public class GuideDownloadPlugin extends Plugin {
         call.resolve(result);
     }
 
-    /** One holder fewer; the service stops with the last. */
+    /** One holder fewer; the service stops LET_GO_AFTER_MS after the last, unless held again. */
     @PluginMethod
     public void letGo(PluginCall call) {
         synchronized (this) {
             if (holders > 0 && --holders == 0) {
-                LibraryLoadService.stop();
+                later.postDelayed(stopService, LET_GO_AFTER_MS);
             }
         }
         call.resolve();

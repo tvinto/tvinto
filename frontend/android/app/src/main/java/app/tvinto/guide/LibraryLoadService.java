@@ -75,14 +75,19 @@ public class LibraryLoadService extends Service {
         }
     }
 
-    /** Stops the service, now or as soon as it has started. */
+    /** Whether it is running and not told to stop. */
+    static boolean isRunning() {
+        return running != null && !stopWhenStarted;
+    }
+
+    /** Stops the service, now or as soon as it has started. On the main thread. */
     static void stop() {
         LibraryLoadService service = running;
         if (service == null) {
             stopWhenStarted = true;
             return;
         }
-        new android.os.Handler(service.getMainLooper()).post(service::finish);
+        service.finish();
     }
 
     @Nullable
