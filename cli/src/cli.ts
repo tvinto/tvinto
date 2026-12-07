@@ -30,6 +30,7 @@ import {
   lastChannelChange,
   errorReportsChange,
   myLanguagesOnlyChange,
+  prefer4kChange,
   ageLockChange,
   languagesChange,
   previewChange,
@@ -161,6 +162,7 @@ Changes answer with what they will do and a code; nothing changes until
   tvinto preview <on|off>                      a television plays the channel in focus
   tvinto error-reports <on|off>                the apps send error reports (nothing personal)
   tvinto my-languages-only <on|off>            TMDB's rows: only titles made in Your languages, or with a copy in one
+  tvinto prefer-4k <on|off>                    Play starts with a 4K copy, or Full HD first
   tvinto languages <code...|default>          copies and trailers in this order, up to 3
   tvinto tmdb-key [remove]                     the account's own TMDB key, typed at a terminal
                                                (not a change: kept at once, sealed)
@@ -503,6 +505,7 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
             `Channel preview on a television: ${onOff(view.channelPreview)}`,
             `Error reports: ${onOff(view.errorReports)}`,
             `Only titles in my languages: ${onOff(view.myLanguagesOnly)}${view.myLanguagesOnly && !view.languages.length ? ' (no languages chosen, so every title)' : ''}`,
+            `Prefer 4K: ${onOff(view.prefer4k)}`,
             `Your languages: ${view.languages.length ? view.languages.join(', ') : "the app's, then English"}`,
             `Age lock: ${view.ageLock.limit ? `${view.ageLock.limit} and over, by ${view.ageLock.country}'s ratings` : 'off'}`,
             `Subtitles: ${onOff(player.subtitlesEnabled)}, ${player.subtitleScale}%, ${player.subtitleLanguage || 'any language'}`,
@@ -940,6 +943,15 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
         }
         const current = await acting();
         preview(current, myLanguagesOnlyChange(await current.service.pull(), args[0] === 'on'));
+        return 0;
+      }
+
+      case 'prefer-4k': {
+        if (args.length !== 1 || (args[0] !== 'on' && args[0] !== 'off')) {
+          throw new Error('tvinto prefer-4k <on|off>');
+        }
+        const current = await acting();
+        preview(current, prefer4kChange(await current.service.pull(), args[0] === 'on'));
         return 0;
       }
 

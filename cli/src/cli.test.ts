@@ -691,6 +691,12 @@ describe('changing more of the account', () => {
     expect((await tvinto('my-languages-only on')).out).toContain('only titles made in bg');
     expect((await tvinto('settings')).out).toMatch(/^Only titles in my languages: on$/m);
     expect((await tvinto('my-languages-only maybe')).out).toContain('tvinto my-languages-only <on|off>');
+    expect((await tvinto('settings')).out).toContain('Prefer 4K: on');
+    expect((await tvinto('prefer-4k off')).out).toContain('Play starts with Full HD');
+    await tvinto(`apply ${codeIn((await tvinto('prefer-4k off')).out)}`);
+    expect(await settingNow(token, 'prefer4k')).toBe('off');
+    expect((await tvinto('settings')).out).toContain('Prefer 4K: off');
+    expect((await tvinto('prefer-4k maybe')).out).toContain('tvinto prefer-4k <on|off>');
     expect((await tvinto('settings')).out).toContain('Channel preview on a television: off');
     expect(await settingNow(token, 'descriptionLanguage')).toBe('en');
     expect(await settingNow(token, 'openLastChannel')).toBe('on');

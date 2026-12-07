@@ -12,6 +12,7 @@ import { DESCRIPTION_LANGUAGES } from '../../shared/tmdb/describe';
 import { openLastChannelValue } from '../../shared/startup';
 import { errorReportsValue } from '../../shared/errorReports';
 import { myLanguagesOnlyValue } from '../../shared/tmdb/myLanguages';
+import { prefer4kValue } from '../../shared/prefer4k';
 import { LANGUAGES_MAX, LANGUAGE_CHOICES, readLanguages, writeLanguages } from '../../shared/languages';
 import { AGE_COUNTRIES, AGE_LIMITS, AgeLock, loosens, readAgeLock, writeAgeLock } from '../../shared/tmdb/age';
 import { categoryScope } from '../../shared/xtream/ordering';
@@ -309,6 +310,14 @@ export function myLanguagesOnlyChange(pulled: PullResult, on: boolean): Change {
   return {
     lines: [[line]],
     ...withBefore(pulled, [{ kind: 'setting', key: SETTING_KEYS.myLanguagesOnly, value: myLanguagesOnlyValue(on) }])
+  };
+}
+
+/** Whether Play starts with a 4K copy or with Full HD (shared/prefer4k.ts). */
+export function prefer4kChange(pulled: PullResult, on: boolean): Change {
+  return {
+    lines: [[on ? 'Play starts with a 4K copy where there is one.' : 'Play starts with Full HD, then HD, and 4K after them.']],
+    ...withBefore(pulled, [{ kind: 'setting', key: SETTING_KEYS.prefer4k, value: prefer4kValue(on) }])
   };
 }
 

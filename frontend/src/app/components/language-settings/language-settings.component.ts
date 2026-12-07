@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { OrderChipsComponent } from '../../ui/choice-chips.component';
-import { SettingGroupComponent } from '../../ui/setting-row.component';
+import { SettingGroupComponent, SettingRowComponent } from '../../ui/setting-row.component';
 import { LANGUAGES_MAX, LANGUAGE_CHOICES } from '@shared/languages';
 import { LanguagesService } from '../../services/languages.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { locale } from '../../utils/i18n';
 
 /**
- * Your languages: which copy of a film or show comes first, and which
+ * Your languages and Prefer 4K: which copy of a film or show comes first, and which
  * trailer opens, in the order chosen -- up to three. An account setting.
  * Chips in order (DS-TV-3) rather than a select, as everywhere a television
  * reaches, and nothing applies until Save.
@@ -16,7 +16,7 @@ import { locale } from '../../utils/i18n';
 @Component({
   selector: 'app-language-settings',
   standalone: true,
-  imports: [TPipe, HlmButton, OrderChipsComponent, SettingGroupComponent],
+  imports: [TPipe, HlmButton, OrderChipsComponent, SettingGroupComponent, SettingRowComponent],
   host: { class: 'contents' },
   template: `
     <app-setting-group [heading]="'yourLanguages.title' | t" data-language-settings>
@@ -41,6 +41,15 @@ import { locale } from '../../utils/i18n';
           </div>
         }
       </div>
+      <app-setting-row
+        [label]="'prefer4k.title' | t"
+        [sub]="'prefer4k.body' | t"
+        kind="switch"
+        [checked]="languages.prefer4k()"
+        focusKey="prefer-4k"
+        (activate)="languages.setPrefer4k(!languages.prefer4k())"
+        data-prefer-4k
+      />
     </app-setting-group>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush

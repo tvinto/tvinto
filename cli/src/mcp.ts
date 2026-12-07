@@ -376,6 +376,14 @@ export const TOOLS: Tool[] = [
     argv: args => ['my-languages-only', args['on'] === true ? 'on' : 'off']
   },
   {
+    name: 'prefer_4k',
+    description: `Whether Play and Choose a copy start with a 4K copy (on, the default) or with Full HD, for a slow connection or a television that is not 4K. A profile's own: set it for a family member with that member acting. ${PREVIEW}`,
+    properties: { on: { type: 'boolean' } },
+    required: ['on'],
+    readOnly: true,
+    argv: args => ['prefer-4k', args['on'] === true ? 'on' : 'off']
+  },
+  {
     name: 'error_reports',
     description: `Whether this account's devices send error reports when something goes wrong (errors only, nothing personal). ${PREVIEW}`,
     properties: { on: { type: 'boolean' } },
