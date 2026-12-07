@@ -21,15 +21,16 @@
     <!--
       Offered, not fetched. A guide is tens of megabytes, so a device that has
       just signed in is told what its account uses and left to decide -- with
-      "Not now" beside it, so declining is as easy as accepting.
+      "Not now" beside each, so declining is as easy as accepting; it hides
+      that one guide's offer here, and the guide stays in Sources below.
     -->
-    @if (sources.missingHere().length && !offerDismissed()) {
+    @if (missing().length) {
       <app-setting-group [heading]="'guides.missingTitle' | t">
-        @for (missed of missing(); track missed.source.id) {
+        @for (missed of missing(); track missed.source.id; let i = $index) {
           @let source = missed.source;
           <app-setting-row [label]="missed.label" [sub]="'guides.missingBody' | t: { label: missed.label }" kind="static">
             <span rowEnd class="flex flex-wrap gap-2">
-              <button hlmBtn variant="primary" size="sm" type="button" [attr.aria-disabled]="busy() && busy() !== source.id ? true : null" (click)="press(source)">
+              <button hlmBtn variant="primary" size="sm" type="button" [attr.aria-disabled]="busy() && busy() !== source.id ? true : null" (click)="press(source)" data-offer-load>
                 @if (busy() === source.id) {
                   <ng-icon name="lucideLoaderCircle" class="animate-spin" />
                   {{ 'common.cancel' | t }}
@@ -38,7 +39,7 @@
                   {{ 'guides.loadIt' | t }}
                 }
               </button>
-              <button hlmBtn variant="quiet" size="sm" type="button" (click)="offerDismissed.set(true)">{{ 'guides.notNow' | t }}</button>
+              <button hlmBtn variant="quiet" size="sm" type="button" (click)="declineOffer(source.id, i)" data-offer-not-now>{{ 'guides.notNow' | t }}</button>
             </span>
           </app-setting-row>
         }

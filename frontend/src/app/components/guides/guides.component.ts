@@ -1,7 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
   OnInit,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -49,6 +52,7 @@ import { t } from '../../utils/i18n';
 import { TPipe } from '../../pipes/t.pipe';
 import { ClockService } from '../../services/clock.service';
 import { SlowWaitComponent } from '../slow-wait/slow-wait.component';
+import { focusAfterNotNow, keepNotNow, readNotNow, writeNotNow } from '../../utils/guide-offers.utils';
 
 /** What a source's row needs to know beyond the source itself. */
 interface SourceRow {
@@ -133,8 +137,12 @@ export class GuidesComponent implements OnInit {
   /** Whether adding a provider guide is even possible on this build. */
   readonly canUseProviderGuide = this.guide.supported;
 
-  /** "Not now" on the download offer. For this visit only: it comes back next time. */
-  readonly offerDismissed = signal(false);
+  /**
+   * The guides "Not now" was pressed on, on this device (localStorage, like
+   * its other per-device choices). One flag for the whole offer used to hide
+   * every guide at once (card 59).
+   */
+  private readonly notNow = signal(readNotNow(localStorage));
 
   /** Each provider's own guide. */
   readonly providerGuides = signal<ProviderGuide[]>([]);
@@ -155,13 +163,38 @@ export class GuidesComponent implements OnInit {
     }));
   });
 
-  /** Guides this device has not loaded, by name. */
-  readonly missing = computed(() => this.sources.missingHere().map(source => ({ source, label: this.labelOf(source) })));
+  /** Guides this device has not loaded and has not declined, by name. */
+  readonly missing = computed(() =>
+    this.sources
+      .missingHere()
+      .filter(source => !this.notNow().includes(source.id))
+      .map(source => ({ source, label: this.labelOf(source) }))
+  );
 
   /** The provider's guides on offer, by name. */
   readonly offered = computed(() => this.offeredGuides().map(guide => ({ guide, name: this.guideName(guide.label) })));
 
   private readonly now = inject(ClockService).minute;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
+  /** "Not now" on one guide's offer: that row goes, the others stay, and focus moves to a row still there. */
+  declineOffer(sourceId: string, index: number): void {
+    const declined = [...this.notNow(), sourceId];
+    this.notNow.set(declined);
+    writeNotNow(localStorage, declined);
+    const next = focusAfterNotNow(index, this.missing().length);
+    afterNextRender(
+      () => {
+        const target =
+          next === null
+            ? this.host.nativeElement.querySelector<HTMLElement>('[data-guide-load]')
+            : this.host.nativeElement.querySelectorAll<HTMLElement>('[data-offer-load]')[next];
+        target?.focus();
+      },
+      { injector: this.injector }
+    );
+  }
 
   /** How many sources this device holds a copy of, for "2 on this device". */
   readonly loadedHereCount = computed(() => this.rows().filter(row => row.summary).length);
@@ -377,6 +410,12 @@ export class GuidesComponent implements OnInit {
 
     this.rows.set(rows);
     this.rowsLoaded.set(true);
+    // A guide removed here or elsewhere is forgotten, so added again it is offered again.
+    const kept = keepNotNow(this.notNow(), rows.map(row => row.source.id));
+    if (kept.length !== this.notNow().length) {
+      this.notNow.set(kept);
+      writeNotNow(localStorage, kept);
+    }
     await this.sources.refreshMissing();
   }
 
