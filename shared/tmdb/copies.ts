@@ -53,7 +53,7 @@ export function isCinemaRecording(name: string, category = ''): boolean {
  * The copies in the order Play should try them. `languages` is the person's
  * own, first preferred; copies in none of them come after, then cinema
  * recordings, each group best picture first and otherwise as given. Without
- * `prefer4k` (a device's "Prefer 4K" off: a slow connection, a TV that isn't
+ * `prefer4k` (a profile's "Prefer 4K" off: a slow connection, a TV that isn't
  * 4K) a 4K copy comes after Full HD and HD in its group.
  */
 export function orderCopies<T>(

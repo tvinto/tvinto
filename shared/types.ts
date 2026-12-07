@@ -381,7 +381,9 @@ export const SETTING_KEYS = {
    * Stored under card 52's name, when it meant Croatian, so an 'on' kept then
    * still holds.
    */
-  myLanguagesOnly: 'croatianOnly'
+  myLanguagesOnly: 'croatianOnly',
+  /** 'off' to start Play with Full HD rather than 4K; on otherwise (shared/prefer4k.ts). A profile's own. */
+  prefer4k: 'prefer4k'
 } as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];

@@ -14,33 +14,16 @@ export const preferredLanguages = (): string[] => chosen() ?? defaultLanguages(c
 
 export const setPreferredLanguages = (list: string[] | null): void => chosen.set(list);
 
-const PREFER_4K_KEY = 'xtream.prefer4k';
-
 /**
- * "Prefer 4K" (Account, This device): whether Play and Choose a copy start
- * with a 4K copy. Per device, as Display size is: it depends on the screen
- * and the connection, not on the person. On unless switched off here.
+ * "Prefer 4K" (Account, Playback; SETTING_KEYS.prefer4k): whether Play and
+ * Choose a copy start with a 4K copy. The account's, kept in step by
+ * LanguagesService.
  */
-const fourK = signal(readPrefer4k());
-
-function readPrefer4k(): boolean {
-  try {
-    return localStorage.getItem(PREFER_4K_KEY) !== 'off';
-  } catch {
-    return true;
-  }
-}
+const fourK = signal(true);
 
 export const prefers4k = (): boolean => fourK();
 
-export function setPrefers4k(on: boolean): void {
-  fourK.set(on);
-  try {
-    localStorage.setItem(PREFER_4K_KEY, on ? 'on' : 'off');
-  } catch {
-    // Storage unavailable: holds for this launch.
-  }
-}
+export const setPrefers4k = (on: boolean): void => fourK.set(on);
 
 /** Language codes as words, in the app's language, first letter up: "Hrvatski", "Arabic". */
 export function languageNames(): (code: string) => string {
