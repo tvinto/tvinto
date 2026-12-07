@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { WritableSignal, signal } from '@angular/core';
 import { Stream } from '@shared/types';
 import { TmdbShow } from '@shared/tmdb/client';
 import { DescriptionsService } from './descriptions.service';
@@ -42,14 +42,15 @@ describe('ShowService', () => {
       providers: [
         { provide: TmdbService, useValue: {
             client: async () => ({
-              show: async () => {
+              show: async (_id: number, language: string) => {
                 if (options.asked) {
                   options.asked.count++;
                 }
                 if (options.fail) {
                   throw new Error('down');
                 }
-                return options.show ?? severance(localToday());
+                const show = options.show ?? severance(localToday());
+                return language === 'hr-HR' ? { ...show, title: 'Razdvajanje', overview: 'Hrvatski.' } : { ...show, overview: 'English.' };
               }
             })
           }
@@ -104,6 +105,25 @@ describe('ShowService', () => {
     expect(await setup({ asked, fail: true }).newsFacts('10', 'Severance', null, '2026-10-18')).toBeNull();
     expect(await setup({ asked }).newsFacts('10', 'Severance', null, '2026-10-18')).not.toBeNull();
     expect(asked.count).toBe(2);
+  });
+
+  it('asks again in a new Descriptions language, and gives the same answer while it is unchanged (card 60)', async () => {
+    const shows = setup();
+    const language = TestBed.inject(DescriptionsService).language as WritableSignal<string>;
+    const page = shows.forSeries('10', 'EN - Severance', {});
+    const feature = shows.feature('10', 'EN - Severance', 95396);
+    expect(shows.forSeries('10', 'EN - Severance', {})).toBe(page);
+    expect(shows.cached('10')).toBe(page);
+    expect(shows.feature('10', 'EN - Severance', 95396)).toBe(feature);
+    expect((await page)?.title).toBe('Severance');
+    expect((await feature)?.overview).toBe('English.');
+
+    language.set('hr');
+    expect(shows.cached('10')).toBeNull();
+    expect((await shows.forSeries('10', 'EN - Severance', {}))?.title).toBe('Razdvajanje');
+    expect((await shows.feature('10', 'EN - Severance', 95396))?.overview).toBe('Hrvatski.');
+    shows.forget('10');
+    expect(shows.cached('10')).toBeNull();
   });
 
   it('remembers the copy chosen for a show', () => {

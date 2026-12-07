@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { WritableSignal, signal } from '@angular/core';
 import { of } from 'rxjs';
 import { Stream } from '@shared/types';
-import { TmdbFilm } from '@shared/tmdb/client';
+import { TmdbFetch, TmdbFilm, tmdbClient } from '@shared/tmdb/client';
 import { DescriptionsService } from './descriptions.service';
 import { FilmService } from './film.service';
 import { PopularService } from './popular.service';
@@ -49,14 +49,14 @@ const matrix: TmdbFilm = {
 };
 
 describe('FilmService', () => {
-  const setup = (options: { film?: TmdbFilm | null; failing?: boolean; tmdbId?: number | null; providerName?: string } = {}) => {
+  const setup = (options: { film?: TmdbFilm | null; failing?: boolean; tmdbId?: number | null; providerName?: string; client?: unknown } = {}) => {
     TestBed.resetTestingModule();
-    const client = {
-      film: async () => {
+    const client = options.client ?? {
+      film: async (_id: number, language: string) => {
         if (options.failing) {
           throw new Error('TMDB answered 503');
         }
-        return options.film === undefined ? matrix : options.film;
+        return options.film === undefined ? { ...matrix, overview: language === 'hr-HR' ? 'Haker.' : matrix.overview } : options.film;
       },
       collection: async () => ({ id: 2344, name: 'The Matrix Collection', backdrop: '', parts: [matrix, { ...matrix.recommendations[0] }, { ...matrix.recommendations[1] }].map(item => ({ ...item, kind: 'movie' as const })) })
     };
@@ -110,6 +110,37 @@ describe('FilmService', () => {
       ['2', 'ar', '', false],
       ['1', 'ar', '', true]
     ]);
+  });
+
+  it('asks again in a new Descriptions language, and gives the same answer while it is unchanged (card 60)', async () => {
+    const films = setup();
+    const language = TestBed.inject(DescriptionsService).language as WritableSignal<string>;
+    const page = films.open('603');
+    const feature = films.feature('4', 'EN - The Matrix', 603);
+    expect(films.open('603')).toBe(page);
+    expect(films.feature('4', 'EN - The Matrix', 603)).toBe(feature);
+    expect((await page).overview).toBe('A hacker.');
+    expect((await feature)?.overview).toBe('A hacker.');
+
+    language.set('hr');
+    expect((await films.open('603')).overview).toBe('Haker.');
+    expect((await films.feature('4', 'EN - The Matrix', 603))?.overview).toBe('Haker.');
+  });
+
+  it("asks TMDB itself in the new language: the billboard's words change without a restart (card 60)", async () => {
+    const asked: string[] = [];
+    const fetchImpl: TmdbFetch = async url => {
+      const language = new URL(url).searchParams.get('language') ?? '';
+      asked.push(language);
+      return { ok: true, status: 200, json: async () => ({ id: 603, title: 'The Matrix', overview: language === 'hr-HR' ? 'Haker.' : 'A hacker.' }) };
+    };
+    const films = setup({ client: tmdbClient(fetchImpl, 'test-key') });
+    const language = TestBed.inject(DescriptionsService).language as WritableSignal<string>;
+    expect((await films.feature('4', 'EN - The Matrix', 603))?.overview).toBe('A hacker.');
+    expect((await films.feature('4', 'EN - The Matrix', 603))?.overview).toBe('A hacker.');
+    language.set('hr');
+    expect((await films.feature('4', 'EN - The Matrix', 603))?.overview).toBe('Haker.');
+    expect(asked).toEqual(['en-US', 'hr-HR']);
   });
 
   it('remembers the copy chosen for a film, and goes back to the first when it is gone', async () => {

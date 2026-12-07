@@ -132,8 +132,8 @@ export class FilmService {
 
   /** The page for a ref -- a TMDB id, or "s" and a stream id -- with what the opening list knew. */
   open(ref: string, known: FilmKnown = {}): Promise<FilmPage> {
-    // Kept by the copies' order too: Your languages or Prefer 4K changed since puts them in another.
-    const key = `${ref}|${preferredLanguages().join(',')}|${prefers4k()}`;
+    // Kept by the copies' order and the words' language too: a change to either since makes another page.
+    const key = `${ref}|${preferredLanguages().join(',')}|${prefers4k()}|${this.language()}`;
     const held = this.pages.get(key);
     if (held && Date.now() - held.at < PAGE_KEEP_MS) {
       return held.page;
@@ -300,10 +300,11 @@ export class FilmService {
    * and words from TMDB, by the id the card knows (`tmdbId`, a TMDB list's)
    * or found by the name the catalogue shows -- For You asks the provider
    * nothing, so not its details either. Lighter than `open` -- the copies are
-   * not looked for -- and kept for the session.
+   * not looked for -- and kept for the session, in each description language.
    */
   feature(streamId: string, name: string, tmdbId: number | null = null): Promise<FilmFeature | null> {
-    const held = this.features.get(streamId);
+    const key = `${streamId}|${this.language()}`;
+    const held = this.features.get(key);
     if (held) {
       return held;
     }
@@ -323,10 +324,10 @@ export class FilmService {
         vote: details.vote ?? null
       };
     })();
-    this.features.set(streamId, found);
+    this.features.set(key, found);
     found.then(
-      feature => feature || this.features.delete(streamId),
-      () => this.features.delete(streamId)
+      feature => feature || this.features.delete(key),
+      () => this.features.delete(key)
     );
     return found;
   }
