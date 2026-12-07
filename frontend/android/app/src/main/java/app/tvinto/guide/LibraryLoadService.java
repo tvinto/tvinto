@@ -33,7 +33,8 @@ import androidx.core.app.ServiceCompat;
  * against a library load of minutes; `onTimeout` lets go if that is ever hit.
  *
  * A partial wake lock and a Wi-Fi lock hold while it runs, so a locked phone
- * goes on downloading. Started and stopped by GuideDownloadPlugin.keepRunning
+ * goes on downloading; and the page is kept from being frozen as hidden
+ * (LoadingWebView). Started and stopped by GuideDownloadPlugin.keepRunning
  * and letGo, which count the holders.
  */
 public class LibraryLoadService extends Service {
@@ -108,6 +109,7 @@ public class LibraryLoadService extends Service {
         }
         running = this;
         hold();
+        LoadingWebView.setHeld(true);
         if (stopWhenStarted) {
             finish();
         }
@@ -170,6 +172,7 @@ public class LibraryLoadService extends Service {
     }
 
     private void release() {
+        LoadingWebView.setHeld(false);
         if (wakeLock != null && wakeLock.isHeld()) {
             wakeLock.release();
         }
