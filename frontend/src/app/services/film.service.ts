@@ -132,20 +132,24 @@ export class FilmService {
 
   /** The page for a ref -- a TMDB id, or "s" and a stream id -- with what the opening list knew. */
   open(ref: string, known: FilmKnown = {}): Promise<FilmPage> {
-    const held = this.pages.get(ref);
+    // Kept by the copies' order too: Your languages or Prefer 4K changed since puts them in another.
+    const key = `${ref}|${preferredLanguages().join(',')}|${prefers4k()}`;
+    const held = this.pages.get(key);
     if (held && Date.now() - held.at < PAGE_KEEP_MS) {
       return held.page;
     }
     const page = ref.startsWith('s') ? this.byStream(ref.slice(1), known) : this.build(Number(ref), known);
-    this.pages.set(ref, { at: Date.now(), page });
+    this.pages.set(key, { at: Date.now(), page });
     // A failure is asked again next time, not kept.
-    page.catch(() => this.pages.delete(ref));
+    page.catch(() => this.pages.delete(key));
     return page;
   }
 
   /** Forgets a kept page, so the next `open` looks for its copies again. */
   forget(ref: string): void {
-    this.pages.delete(ref);
+    for (const key of [...this.pages.keys()].filter(key => key.startsWith(`${ref}|`))) {
+      this.pages.delete(key);
+    }
   }
 
   /** A library film's page: TMDB's, when its id can be found; otherwise the library's own. */

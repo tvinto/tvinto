@@ -390,8 +390,9 @@ vod.push(
 vodCategories.push({ category_id: '13', category_name: 'EN| New releases', parent_id: 0 });
 [
   ['EN - The Odyssey 4K (2026)', 'EN - The Odyssey HD (2026)', 'DE - The Odyssey (2026)'],
-  ['EN - Fall 2 4K (2026)', 'EN - Fall 2 (2026)'],
-  ['EN - Other Mommy (2026)', 'EN - Other Mommy FHD (2026)'],
+  ['EN - Fall 2 4K (2026)', 'EN - Fall 2 (2026)', 'BG - Fall 2 (2026)'],
+  // 4K, Full HD and HD of one film, for Prefer 4K's order on Choose a copy (card 56).
+  ['EN - Other Mommy (2026)', 'EN - Other Mommy FHD (2026)', 'EN - Other Mommy 4K (2026)', 'EN - Other Mommy HD (2026)'],
   ['EN - Never Surrender (2026)', 'HR - Never Surrender (2026)'],
   ['EN - Quiet Harbour (2025)']
 ].forEach((copies, title) =>
@@ -403,12 +404,14 @@ vodCategories.push({ category_id: '13', category_name: 'EN| New releases', paren
   )
 );
 
-// "Only Croatian and ex-YU" (shared/tmdb/exYu.ts): a foreign film Croatian by
-// its category's tag, and a film made in Croatian filed under plain Films.
+// "Only titles in my languages" (shared/tmdb/myLanguages.ts): a foreign film
+// Croatian by its category's tag, a film made in Croatian and one made in
+// Bulgarian filed under plain Films; Fall 2 above has a BG copy.
 vodCategories.push({ category_id: '14', category_name: '|EX-YU| STRANI FILMOVI', parent_id: 0 });
 vod.push(
   { num: vod.length + 1, name: 'Dune (2021)', stream_type: 'movie', stream_id: 2400, stream_icon: ART, rating: '8', added, category_id: '14', container_extension: 'mkv' },
-  { num: vod.length + 2, name: 'Ljeto u Zagori (2025)', stream_type: 'movie', stream_id: 2401, stream_icon: ART, rating: '7', added, category_id: '11', container_extension: 'mkv' }
+  { num: vod.length + 2, name: 'Ljeto u Zagori (2025)', stream_type: 'movie', stream_id: 2401, stream_icon: ART, rating: '7', added, category_id: '11', container_extension: 'mkv' },
+  { num: vod.length + 3, name: 'Sofia Nights (2025)', stream_type: 'movie', stream_id: 2402, stream_icon: ART, rating: '7', added, category_id: '11', container_extension: 'mkv' }
 );
 
 const seriesCategories = [

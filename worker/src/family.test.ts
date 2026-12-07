@@ -509,7 +509,7 @@ describe('profile pictures', () => {
 });
 
 describe("a profile's own settings", () => {
-  it('keeps "Only Croatian and ex-YU" set for a family profile off the owner, and the owner\'s off the profile', async () => {
+  it('keeps "Only titles in my languages" set for a family profile off the owner, and the owner\'s off the profile', async () => {
     const owner = await register('mario');
     const father = await addMember(owner.token, 'tata', { household: true });
     const fatherToken = (await signIn('tata')).token!;

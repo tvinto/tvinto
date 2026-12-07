@@ -33,6 +33,8 @@ const dune = film(438631, 'Dune', 2021, [878, 12]);
 const spare = film(9006, 'Spare Copy', 2020, [18]);
 // Made in Croatian, in an English-named category: "Only titles in my languages" with Hrvatski keeps it by TMDB's language alone.
 const zagora = film(9007, 'Ljeto u Zagori', 2025, [18], 'hr');
+// Made in Bulgarian: kept for a profile that chose Bulgarian, as Fall 2 is by its BG copy (card 56).
+const sofia = film(9008, 'Sofia Nights', 2025, [18], 'bg');
 // Namesakes, as TMDB has for most short titles: another The Odyssey, and a
 // Quiet Harbour of the same year, so a match by name alone is not unique
 // (For You's spotlight with no words, a film page with no backdrop; card 44).
@@ -59,11 +61,11 @@ const missingShow = show(9300, 'Never Made', 2024, [18]);
 
 const lists = {
   movie: {
-    trending: [odyssey, missing[0], fall, matrix, mommy, dune, zagora],
-    popular: [dune, odyssey, surrender, missing[1], matrix, fall, mommy, zagora],
+    trending: [odyssey, missing[0], fall, matrix, mommy, dune, zagora, sofia],
+    popular: [dune, odyssey, surrender, missing[1], matrix, fall, mommy, zagora, sofia],
     top: [matrix, dune, harbour, spare, missing[0]],
-    new: [odyssey, fall, mommy, surrender, harbour, missing[1], zagora],
-    genre: [matrix, dune, odyssey, surrender, fall, spare, zagora]
+    new: [odyssey, fall, mommy, surrender, harbour, missing[1], zagora, sofia],
+    genre: [matrix, dune, odyssey, surrender, fall, spare, zagora, sofia]
   },
   tv: {
     trending: [severance, missingShow, spareShow],
