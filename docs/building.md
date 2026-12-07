@@ -243,6 +243,14 @@ Each of these has cost someone hours.
   `tools/qa/tv-walk.js` presses every direction from every focusable element
   on each screen of the TV emulator and reports where focus gets lost.
   `tools/qa/phone-walk.js` does the same on a phone.
+- **Test lists with three of everything, and press every button in them.**
+  The Guides page's "Not now" hid every missing guide at once, because one
+  flag served the whole list: it was written when the offer showed one guide,
+  and nobody ever tested it with two (December 2026). A control inside a
+  `@for` acts on its own item, with state kept per item. Before calling a
+  screen done, set it up with at least three items (guides, profiles, copies,
+  sources), press each button on one of them, and check the others did not
+  change.
 - **A sign-in answering 200 proves nothing on its own.** On the desktop,
   Chromium drops Authorization when a request is redirected to another
   origin (an `http://` address on an HSTS host, for one), so sign-in worked
