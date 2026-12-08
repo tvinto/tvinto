@@ -1,5 +1,5 @@
 import { connectionsAllowedFrom, connectionsKey } from '@shared/recording/recording';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, Injector, effect, inject, signal, untracked } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { AccountService } from './account.service';
 import { SettingsService } from './settings.service';
@@ -43,6 +43,7 @@ import { ParentalLockService } from './parental-lock.service';
 import { ProviderSlot } from './routed-client';
 import { fetchProgress } from './native/fetchTransport';
 import { DownloadedFile, GuideDownloadPlugin, downloadedFileAddress, downloadedFileBytes, guideDownloadPlugin } from './native/guideDownload';
+import { PlaybackWatch, downloadGivingWay, keepRunning } from './native/libraryLoad';
 import {
   FileCategory,
   LibraryFileUnreadable,
@@ -141,6 +142,32 @@ export class XtreamService {
   private readonly local = inject(LocalUserDataService);
   private readonly nativePlayer = inject(NativePlayerService);
   private readonly lock = inject(ParentalLockService);
+  private readonly injector = inject(Injector);
+
+  /**
+   * Whether this device plays from the provider now. AppComponent adds the
+   * channel preview, which depends on this service and so cannot be asked
+   * here. Reads signals, so an effect follows it.
+   */
+  playingHere: () => boolean = () => this.nativePlayer.active();
+
+  /** Playback here, for a library download to give way to (card 58). */
+  private readonly playback: PlaybackWatch = {
+    onPlaying: stop => {
+      const watching = effect(() => {
+        if (this.playingHere()) {
+          untracked(stop);
+        }
+      }, { injector: this.injector });
+      return () => watching.destroy();
+    },
+    untilStopped: async () => {
+      while (this.playingHere()) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+    }
+  };
+
   private readonly seriesCache = new SeriesInfoCache();
 
   /** The library being indexed for search right now, for the screen to say so. */
@@ -945,6 +972,9 @@ export class XtreamService {
     // How many categories there are, where the reader cannot say until it is
     // done (a television's): the list held, for a rough time left (card 42).
     let known: number | null = null;
+    // On Android, held running until it is done, out of sight or locked
+    // (LibraryLoadService, card 58); released however it ends.
+    const letGo = await keepRunning(guideDownloadPlugin(), t(`activity.library.${type}`));
     const onFiled = (filed: number, total: number | null, titles: number) => {
       const now = Date.now();
       if (now - shownAt >= 500 || filed === total) {
@@ -973,7 +1003,16 @@ export class XtreamService {
           const address = slot.xtream.streamsAddress(type);
           known = (await slot.catalogue.categories(type).catch(() => [])).length || null;
           count += await slot.catalogue.indexWith(type, async file => {
-            const downloaded = await this.downloadCounted(plugin, address);
+            // Giving way to playback here: the provider allows one connection.
+            const downloaded = await downloadGivingWay(
+              tag => this.downloadCounted(plugin, address, tag),
+              tag => plugin.cancel?.({ tag }) ?? Promise.resolve(),
+              this.playback,
+              () => {
+                console.info(`The ${type} library download gave way to playback; it starts again after`);
+                this.indexProgress.set(null);
+              }
+            );
             try {
               return await this.readLibraryFile(plugin, downloaded, type, file);
             } finally {
@@ -1002,6 +1041,7 @@ export class XtreamService {
     } finally {
       this.indexing.set(null);
       this.indexProgress.set(null);
+      await letGo?.();
     }
   }
 
@@ -1010,8 +1050,7 @@ export class XtreamService {
    * (an APK from card 42 says; an older one says nothing until it is in): on
    * a television the listing is minutes of a first load.
    */
-  private async downloadCounted(plugin: GuideDownloadPlugin, url: string): Promise<DownloadedFile> {
-    const tag = `library-${Date.now()}`;
+  private async downloadCounted(plugin: GuideDownloadPlugin, url: string, tag: string): Promise<DownloadedFile> {
     const listening = await plugin
       .addListener?.('progress', event => {
         if (event.tag === tag && !this.indexProgress()?.titles) {
@@ -1135,6 +1174,14 @@ export class XtreamService {
       if (this.nativePlayer.active() || busy() || Date.now() - tried < 60 * 60 * 1000 || (await direct.catalogue.indexIsFresh(type))) {
         continue;
       }
+      // Out of sight on Android the app is frozen within seconds, so a
+      // refresh starts there only if it may keep running (card 58); else the
+      // next look, on screen, starts it.
+      const plugin = guideDownloadPlugin();
+      const stay = document.hidden && plugin?.keepRunning ? await keepRunning(plugin, t(`activity.library.${type}`)) : undefined;
+      if (stay === null) {
+        continue;
+      }
       this.refreshTried.set(type, Date.now());
       try {
         // Only a library held already yields: one never held is what a page
@@ -1145,6 +1192,8 @@ export class XtreamService {
         // Without the error: a transport failure can carry the request's
         // address, and for Xtream the address is the credential.
         console.warn(`Could not refresh the ${type} library; keeping what is held`);
+      } finally {
+        await stay?.();
       }
     }
     return refreshed;

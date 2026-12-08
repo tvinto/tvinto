@@ -24,6 +24,14 @@ export interface GuideDownloadPlugin {
   discard(options: { id: string }): Promise<void>;
   /** Stops the download with this tag, which then rejects; an APK from before card 55 has no such method. */
   cancel?(options: { tag: string }): Promise<void>;
+  /**
+   * Keeps the app running out of sight until `letGo` -- a quiet foreground
+   * service and a wake lock (LibraryLoadService, card 58). `held` is false
+   * where Android will not start one now, the app being in the background
+   * already. An APK from before card 58 has neither method.
+   */
+  keepRunning?(options: { text: string }): Promise<{ held: boolean }>;
+  letGo?(): Promise<void>;
 }
 
 /**
