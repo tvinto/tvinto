@@ -523,6 +523,52 @@ describe('TvNavigationService', () => {
       expect(focused()).toBe(start);
     });
 
+    // The owner's guide at 11:52 (card 62): Sport 4's 11:00-13:00 running off
+    // the screen, then Sport 5 and 6 on air since 08:00 until 12:00 -- mostly
+    // under the names -- and Sport 7's 11:00-12:00. Aimed at the middle of
+    // Sport 4's block, Down landed on the 12:00 "Najava programa" after it.
+    it('goes from a programme on air to the one on air in the next channel', () => {
+      const width = window.innerWidth;
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1000 });
+      try {
+        const onAir = (block: HTMLElement): HTMLElement => {
+          block.setAttribute('data-on-air', '');
+          return block;
+        };
+        const [sport4] = channel(0, [[240, 1200]]).map(onAir);
+        const [sport5, next5] = channel(1, [[-500, 970], [480, 380]]);
+        const [sport6, next6] = channel(2, [[-500, 970], [480, 570]]);
+        const [sport7] = channel(3, [[240, 235], [480, 380]]);
+        [sport5, sport6, sport7].forEach(onAir);
+
+        sport4.focus();
+        const landed: Array<Element | null> = [];
+        for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'ArrowUp']) {
+          press(key);
+          landed.push(focused());
+        }
+
+        expect(landed).toEqual([sport5, sport6, sport7, sport6, sport5, sport4]);
+        expect(landed).not.toContain(next5);
+        expect(landed).not.toContain(next6);
+      } finally {
+        Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+      }
+    });
+
+    it('keeps the time of a run begun later in the day through a programme on air', () => {
+      const [, later] = channel(0, [[240, 360], [600, 60]]);
+      const [long] = channel(1, [[400, 900]]);
+      const [now, , under] = channel(2, [[240, 300], [540, 60], [600, 60]]);
+      [long, now].forEach(block => block.setAttribute('data-on-air', ''));
+
+      later.focus();
+      press('ArrowDown');
+      press('ArrowDown');
+
+      expect(focused()).toBe(under);
+    });
+
     it('aims Down from a programme running off the screen at the part on it', () => {
       const width = window.innerWidth;
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1000 });

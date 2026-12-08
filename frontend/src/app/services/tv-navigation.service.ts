@@ -269,9 +269,10 @@ export class TvNavigationService {
    * The column a run of Up and Down presses started in, and where it is now.
    * Measured from each item landed on instead, the column wandered: through a
    * long programme the next press went to the one under *its* middle, hours
-   * on, and Down then Up did not come back (6 December).
+   * on, and Down then Up did not come back (6 December). `onAir`: the run
+   * began on a programme on air, and goes from one on air to the next.
    */
-  private column: { element: HTMLElement; rect: DOMRect } | null = null;
+  private column: { element: HTMLElement; rect: DOMRect; onAir: boolean } | null = null;
 
   /**
    * Whether to present this as a television.
@@ -612,8 +613,9 @@ export class TvNavigationService {
     // is not would stop the page scrolling at the end of a list.
     event.preventDefault();
     const column = direction === 'up' || direction === 'down' ? this.columnOf(active as HTMLElement) : null;
+    const onAir = this.startedOnAir(active as HTMLElement);
     this.land(next, direction);
-    this.column = column && { element: next, rect: column };
+    this.column = column && { element: next, rect: column, onAir };
   };
 
   /**
@@ -629,6 +631,11 @@ export class TvNavigationService {
     const left = Math.max(box.left, 0);
     const right = Math.min(box.right, window.innerWidth);
     return right > left ? new DOMRect(left, box.top, right - left, box.height) : box;
+  }
+
+  /** Whether the run of Up and Down that `from` is in began on a programme on air. */
+  private startedOnAir(from: HTMLElement): boolean {
+    return this.column?.element === from ? this.column.onAir : from.hasAttribute('data-on-air');
   }
 
   /**
@@ -1041,7 +1048,14 @@ export class TvNavigationService {
     }
 
     if (!sideways) {
-      return this.best(origin, this.nearestRow(origin, outside, direction), direction, column);
+      const row = this.nearestRow(origin, outside, direction);
+      // From what is on air, to what is on air in the next channel, for a run
+      // that began on air; one begun later in the day keeps its time. Aimed at
+      // the middle of the column, a run begun on a long programme running off
+      // the screen landed on the one after a programme ending soon: the 12:00
+      // "Najava programa" rather than the 08:00-12:00 one on air (card 62).
+      const onAir = this.startedOnAir(from) ? row.find(({ element }) => element.hasAttribute('data-on-air')) : null;
+      return onAir?.element ?? this.best(origin, row, direction, column);
     }
     return this.best(origin, outside, direction) ?? this.best(origin, overlapping, direction);
   }
