@@ -351,6 +351,27 @@ const channel = (category, name, epg) => live.push({
 channel('3', 'In the long category');
 for (let i = 1; i <= 400; i++) channel('4', `Channel number ${i} of four hundred`, i <= 10 ? undefined : '');
 
+// The rows the owner filmed (card 62): on air since hours before the guide's
+// first hour and ending on the next hour, beside one that is exactly the
+// current hour, with the same title twice in a row and on neighbouring
+// channels. Each is [title, from, to] in hours from the current hour.
+liveCategories.push({ category_id: '5', category_name: 'Guide edges', parent_id: 0 });
+const NAJAVA = 'Najava programa';
+const EARLY = [[NAJAVA, -4, 1], [NAJAVA, 1, 3], [NAJAVA, 3, 10]];
+const HOURLY = [['Nogomet - Europa liga', 0, 1], ['Nogomet - Europa liga: Celta - Bournemouth', 1, 3], ['Studio', 3, 10]];
+[
+  ['ARENA SPORT 4', [['Nogomet - Liga prvaka', 0, 2], ['Studio', 2, 10]]],
+  ['ARENA SPORT 5', EARLY],
+  ['ARENA SPORT 6', [[NAJAVA, -4, 1], [NAJAVA, 1, 4], [NAJAVA, 4, 10]]],
+  ['ARENA SPORT 7', HOURLY],
+  ['ARENA SPORT 8', EARLY],
+  ['ARENA SPORT 9', HOURLY],
+  ['ARENA SPORT 10', EARLY]
+].forEach(([name, guide]) => {
+  channel('5', name);
+  live[live.length - 1].guide = guide;
+});
+
 const vodCategories = [
   { category_id: '11', category_name: 'Films', parent_id: 0 },
   { category_id: '12', category_name: 'EN| 4K Films', parent_id: 0 }
@@ -502,13 +523,17 @@ function xmltv() {
   for (const entry of guided) {
     let at = new Date(start);
     const end = new Date(start.getTime() + 14 * 3600000);
-    for (let i = 0; DEMO && at < end; i++) {
+    for (const [title, from, to] of entry.guide ?? []) {
+      const hour = start.getTime() + 2 * 3600000;
+      xml += `  <programme start="${time(new Date(hour + from * 3600000))}" stop="${time(new Date(hour + to * 3600000))}" channel="${entry.epg_channel_id}"><title>${esc(title)}</title><desc>${esc(sentence(10))}</desc></programme>\n`;
+    }
+    for (let i = 0; !entry.guide && DEMO && at < end; i++) {
       const programme = DEMO.programmeOf(entry, i);
       const to = new Date(at.getTime() + programme.minutes * 60000);
       xml += `  <programme start="${time(at)}" stop="${time(to)}" channel="${entry.epg_channel_id}"><title>${esc(programme.title)}</title><desc>${esc(programme.desc)}</desc></programme>\n`;
       at = to;
     }
-    for (let i = 0; !DEMO && at < end; i++) {
+    for (let i = 0; !entry.guide && !DEMO && at < end; i++) {
       const minutes = entry.name === NOSPACE ? 5 : entry.name.startsWith('📺') ? 720 : 30 + (i % 3) * 15;
       const title = entry.name === LONG ? 'A programme title of two hundred characters, '.repeat(5).slice(0, 200) : `Programme ${i + 1}: ${sentence(3 + (i % 5))}`;
       const to = new Date(at.getTime() + minutes * 60000);
