@@ -1725,10 +1725,6 @@
     "audio": "Zvuk",
     "subtitles": "Titlovi",
     "off": "Isključeno",
-    "where": "Gdje se filmovi gledaju na ovom računaru",
-    "whereSub": "U aplikaciji s njenim kontrolama ili u prozoru mpv-a kao prije",
-    "inApp": "U aplikaciji",
-    "inWindow": "Prozor mpv-a",
     "forced": "Prisilni",
     "default": "Zadani",
     "unlabelled": {

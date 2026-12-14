@@ -1764,10 +1764,6 @@
     "audio": "Zvok",
     "subtitles": "Podnapisi",
     "off": "Izklopljeno",
-    "where": "Kje se filmi predvajajo na tem računalniku",
-    "whereSub": "V aplikaciji z njenimi kontrolami ali v oknu mpv kot prej",
-    "inApp": "V aplikaciji",
-    "inWindow": "Okno mpv",
     "forced": "Prisilni",
     "default": "Privzeti",
     "unlabelled": {

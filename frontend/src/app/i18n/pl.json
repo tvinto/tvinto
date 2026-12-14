@@ -1764,10 +1764,6 @@
     "audio": "Dźwięk",
     "subtitles": "Napisy",
     "off": "Wyłączone",
-    "where": "Gdzie filmy grają na tym komputerze",
-    "whereSub": "W aplikacji z jej własnymi przyciskami albo jak dotąd w oknie mpv",
-    "inApp": "W aplikacji",
-    "inWindow": "Okno mpv",
     "forced": "Wymuszone",
     "default": "Domyślne",
     "unlabelled": {

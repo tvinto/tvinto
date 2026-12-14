@@ -33,12 +33,10 @@ import { subtitleArguments, subtitleCommands } from './subtitleChoice';
  * its JSON pipe, so everything below -- live pause, Skip intro, switching
  * channel, reopening a dropped one -- talks to either the same way.
  *
- * mpv.exe's own window over the app is the fallback: no helper, a machine
- * where it cannot start, or the account's player setting `desktopPlayer:
- * 'window'`. Kept for one release. What goes with it then: overlayGeometry
- * and the window-only arguments (--ontop, --no-border, --geometry, --screen),
- * the preload's full-window canvas and its key forwarding, the mpv OSD
- * banner (osdBanner) and live pause badge (badgeAss), and the setting.
+ * mpv.exe's own window over the app is only the fallback: no helper, a
+ * machine where it cannot start, not Windows, or XTREAM_PLAYER=window. The
+ * account setting that chose it is gone (card 64); an older page's
+ * `engine: 'window'` is ignored.
  */
 
 /**
@@ -126,12 +124,6 @@ export interface PlayRequest {
   /** The pause's words, in the app's language. */
   liveWords?: LiveWords;
 
-  /**
-   * Where to play (shared/player.ts DesktopPlayer): 'window' is mpv's own
-   * window, as before tvinto-player; anything else, inside the app when it
-   * can. Absent from an older page.
-   */
-  engine?: string;
   /** 0 to 100, kept by the page between films. Absent from an older page. */
   volume?: number;
   muted?: boolean;
@@ -1697,7 +1689,7 @@ export function registerNativePlayer(): void {
     const window = BrowserWindow.fromWebContents(event.sender);
     // Inside the app's window when tvinto-player can (src/videoFrames.ts);
     // mpv's own window over the app otherwise.
-    const helper = window && request.engine !== 'window' ? await findHelper(mpv) : null;
+    const helper = window ? await findHelper(mpv) : null;
     const inside = helper ? null : overlayGeometry(window);
     if (helper && window) {
       // The page's player (videoState.ts): set before the live pause and
