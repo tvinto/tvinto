@@ -86,10 +86,9 @@ describe('readPlayerPreferences', () => {
     expect(readPlayerPreferences(stored({ skipIntros: 'sometimes' as 'off' })).skipIntros).toBe('button');
   });
 
-  it("plays inside the desktop app unless mpv's own window was chosen", () => {
-    expect(readPlayerPreferences(stored({})).desktopPlayer).toBe('app');
-    expect(readPlayerPreferences(stored({ desktopPlayer: 'window' })).desktopPlayer).toBe('window');
-    expect(readPlayerPreferences(stored({ desktopPlayer: 'vlc' as 'app' })).desktopPlayer).toBe('app');
+  it("drops the old choice of mpv's own window, so the desktop always plays inside the app", () => {
+    expect(readPlayerPreferences(JSON.stringify({ desktopPlayer: 'window' }))).toEqual(DEFAULT_PLAYER_PREFERENCES);
+    expect(readPlayerPreferences(JSON.stringify({ desktopPlayer: 'window' }))).not.toHaveProperty('desktopPlayer');
   });
 });
 
@@ -104,8 +103,7 @@ describe('round trip', () => {
       subtitleLanguage: 'en',
       subtitlesEnabled: true,
       matchFrameRate: false,
-      skipIntros: 'off',
-      desktopPlayer: 'window'
+      skipIntros: 'off'
     };
 
     expect(readPlayerPreferences(writePlayerPreferences(chosen))).toEqual(chosen);

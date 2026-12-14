@@ -443,7 +443,7 @@ export class NativePlayerService {
   }
 
   /**
-   * Plays through mpv, in its own window, alongside the app.
+   * Plays through mpv, inside the app's window (tvinto-player).
    *
    * Null when the bridge is not there -- an Electron build whose preload did
    * not run -- which sends the caller back to the in-page player rather than
@@ -457,7 +457,7 @@ export class NativePlayerService {
     }
 
     const chosen = this.preferences.preferences();
-    this.lastEngine = chosen.desktopPlayer === 'app' ? 'tvinto-player' : 'mpv';
+    this.lastEngine = 'tvinto-player';
     const tracks = this.tracksWanted(request);
 
     // Switching inside mpv when the main process can (plan, stage 4); the
@@ -514,8 +514,6 @@ export class NativePlayerService {
         subtitles: request.subtitles,
         skips: request.skips?.length && chosen.skipIntros !== 'off' ? request.skips : undefined,
         skipIntros: chosen.skipIntros,
-        // Inside the app (tvinto-player) or mpv's own window (shared/player.ts).
-        engine: chosen.desktopPlayer,
         skipWords: { intro: t('player.skipIntroDesktop'), recap: t('player.skipRecapDesktop') },
         // A live channel can be paused in mpv (electron/src/livePause.ts).
         live: request.item?.type === 'live',
