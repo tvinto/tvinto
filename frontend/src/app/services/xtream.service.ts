@@ -493,22 +493,31 @@ export class XtreamService {
   getRecentlyWatched(type: StreamType, limit = RECENT_LIMIT): Observable<WatchProgress[]> {
     return this.withoutLockedOut(
       type,
-      this.personal(
-        () => this.local.recent(type, limit),
-        () =>
-          this.http
-            .get<{ success: boolean; data: WatchProgress[] }>(
-              `${this.apiUrl}/streams/progress/recent`,
-              { params: { type, limit: String(limit) } }
-            )
-            .pipe(
-              map(r => (r.success ? r.data : [])),
-              // History is a convenience: a section should still open if it fails.
-              catchError(() => of([] as WatchProgress[]))
-            )
-      ),
+      this.getWatchHistory(type, limit),
       // An episode is kept out by its show, which is what the category holds.
       entry => String(entry.type === 'series' ? (entry.seriesId ?? entry.itemId) : entry.itemId)
+    );
+  }
+
+  /**
+   * The history as recorded, on every provider, switched on or not: what a
+   * page of a title already open matches its other providers' positions from
+   * (card 63). Lists show `getRecentlyWatched`.
+   */
+  getWatchHistory(type: StreamType, limit = RECENT_LIMIT): Observable<WatchProgress[]> {
+    return this.personal(
+      () => this.local.recent(type, limit),
+      () =>
+        this.http
+          .get<{ success: boolean; data: WatchProgress[] }>(
+            `${this.apiUrl}/streams/progress/recent`,
+            { params: { type, limit: String(limit) } }
+          )
+          .pipe(
+            map(r => (r.success ? r.data : [])),
+            // History is a convenience: a section should still open if it fails.
+            catchError(() => of([] as WatchProgress[]))
+          )
     );
   }
 

@@ -2,6 +2,8 @@ import { WatchProgress } from '@shared/types';
 import { isComplete } from './progress.utils';
 import { locale, t } from './i18n';
 import { LooseProgramme } from './guide.utils';
+import { groupCopies } from '@shared/tmdb/popular';
+import { titleOfName } from './series-display.utils';
 
 /**
  * What the For You page puts in its rails (FY-TV, FY-D, FY-P), from data the
@@ -71,9 +73,18 @@ export function latestPerShow(entries: readonly WatchProgress[], hidden: HiddenS
 export function continueWatching(histories: WatchProgress[][], limit = 12, hidden: HiddenShows = {}): WatchProgress[] {
   const all = histories.flat();
   const others = all.filter(entry => entry.type !== 'series' && (entry.type === 'live' || !isComplete(entry)));
-  return [...others, ...latestPerShow(all, hidden)]
-    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
-    .slice(0, limit);
+  const sorted = [...others, ...latestPerShow(all, hidden)].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  // A film or show watched on two providers is one card, its newest (card 63).
+  const oneEach = new Set([...newestPerTitle(sorted, 'vod'), ...newestPerTitle(sorted, 'series')]);
+  return sorted.filter(entry => entry.type === 'live' || oneEach.has(entry)).slice(0, limit);
+}
+
+/** The first of each title of one type in a list already newest first (one-per-title.utils' firstPerTitle, without its Angular). */
+function newestPerTitle(sorted: readonly WatchProgress[], type: WatchProgress['type']): WatchProgress[] {
+  return groupCopies(
+    sorted.filter(entry => entry.type === type),
+    entry => titleOfName(entry.name)
+  ).map(group => group[0]);
 }
 
 /** "last night", "yesterday", "Tuesday", "3 Sep": when something was last watched. */

@@ -11,7 +11,7 @@
  * seasons and one of none), and answers every stream address with 404:
  * nothing can play.
  *
- *   node tools/qa/fake-xtream.js [--port 8767] [--play <local .ts file>] [--art <image address>] [--demo] [--slow <seconds>] [--pad <films>] [--pad-guide <programmes>] [--library-kbps <n>] [--redirect http|https [--tls <folder>]]
+ *   node tools/qa/fake-xtream.js [--port 8767] [--play <local .ts file>] [--art <image address>] [--demo] [--slow <seconds>] [--pad <films>] [--pad-guide <programmes>] [--library-kbps <n>] [--redirect http|https [--tls <folder>]] [--series-ids-from <n>]
  *
  * --demo answers with demo-catalogue.js instead: a believable, invented
  * line-up with drawn posters and logos, for screenshots people will see.
@@ -435,6 +435,13 @@ vod.push(
   { num: vod.length + 3, name: 'Sofia Nights (2025)', stream_type: 'movie', stream_id: 2402, stream_icon: ART, rating: '7', added, category_id: '11', container_extension: 'mkv' }
 );
 
+/**
+ * --series-ids-from <n>: the shows numbered from n instead of 3000, so a
+ * second provider started beside this one holds the same shows under other
+ * ids, as two real providers do (card 63).
+ */
+const SERIES_IDS_FROM = process.argv.includes('--series-ids-from') ? Number(process.argv[process.argv.indexOf('--series-ids-from') + 1]) : 3000;
+
 const seriesCategories = [
   { category_id: '21', category_name: 'Drama', parent_id: 0 },
   { category_id: '22', category_name: 'Comedy', parent_id: 0 }
@@ -457,7 +464,7 @@ const series = [
   { name: 'EN - Ring Saga HD (2022)', tmdb: '9203', layout: { 1: [1, 2, 3], 2: [1, 2, 3], 3: [1, 2, 3, 4, 5] } },
   { name: 'DE - Ring Saga (2022)', tmdb: '9203', layout: { 3: [1, 2, 3, 4, 6] } }
 ].map((show, i) => ({
-  ...show, num: i + 1, series_id: 3000 + i, cover: ART, plot: show.plot ?? sentence(30), cast: 'Somebody, Somebody Else', director: '',
+  ...show, num: i + 1, series_id: SERIES_IDS_FROM + i, cover: ART, plot: show.plot ?? sentence(30), cast: 'Somebody, Somebody Else', director: '',
   genre: 'Drama', releaseDate: '2022-02-18', last_modified: added, rating: '8', rating_5based: 4, backdrop_path: [],
   youtube_trailer: '', episode_run_time: '50', category_id: i === 2 ? '22' : '21'
 }));

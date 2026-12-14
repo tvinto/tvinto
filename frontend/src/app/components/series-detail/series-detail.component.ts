@@ -29,7 +29,8 @@ import { PlatformService } from '../../services/platform.service';
 import { IntroSkipsService } from '../../services/intro-skips.service';
 import { Skip } from '@shared/tmdb/introdb';
 import { AheadEpisode, EpisodesAhead, FilmPresentation, ListedEpisode, ShowSeasons, bySeason, episodePresentation, episodesAfter } from '../../utils/film-presentation.utils';
-import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
+import { catchError, firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
+import { historyOf, positionsByEpisode } from '@shared/progressAcrossCopies';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -62,6 +63,7 @@ import {
   remainingLabel,
   resumePosition,
   posterTitle,
+  titleOfName,
   seriesFacts,
   shortEpisodeTitle,
   watchedPercent
@@ -92,6 +94,9 @@ const EPISODES_AHEAD = 5;
 
 /** How many other copies of a show are looked into for an episode that failed: each costs a request. */
 const MOST_SHOWS_LOOKED_AT = 3;
+
+/** How much of the history a show page looks through for the show on other providers: the most the sync service answers. */
+const SHOWS_HISTORY_LOOKED_AT = 100;
 
 /** The episode with this season and number in a show's list, if it has one. */
 function episodeAt(info: SeriesInfo, season: number, number: number): Episode | null {
@@ -164,8 +169,13 @@ export class SeriesDetailComponent implements OnInit {
   seriesId = signal<string>('');
   seriesName = signal<string>('');
 
-  /** Where every episode of this show was left, keyed by episode id. */
-  readonly progressByEpisode = signal<Record<string, WatchProgress>>({});
+  private progressLoads = 0;
+
+  /** Every position recorded for this show, on this copy, its other copies and other providers. */
+  private readonly positions = signal<WatchProgress[]>([]);
+
+  /** Where every episode of this show was left, keyed by episode id: by season and number, whichever copy it was watched on. */
+  readonly progressByEpisode = computed(() => positionsByEpisode(this.allEpisodes(), this.positions()));
 
   /** Set when arriving from a "continue watching" card, which plays on arrival. */
   private readonly autoResume = signal<boolean>(false);
@@ -893,30 +903,50 @@ export class SeriesDetailComponent implements OnInit {
   }
 
   /**
-   * The positions of every episode of the show, from this copy's history and
-   * its other copies': an episode watched in one copy shows as watched here
-   * when this page lists it from there. This copy's own win.
+   * The positions of every episode of the show, from this copy's history, its
+   * other copies' and the same show's on other providers (card 63), found in
+   * the history by name and year: an episode watched anywhere shows as
+   * watched here, the newest position winning.
    */
   private loadProgress(): void {
     const id = this.seriesId();
+    // Only the latest load's answer is used: an earlier one may have looked for another name.
+    const mine = ++this.progressLoads;
     const others = this.otherCopies().map(copy => String(copy.stream.stream_id));
-    forkJoin([id, ...others].map(one => this.xtreamService.getSeriesProgress(one).pipe(catchError(() => of({} as Record<string, WatchProgress>))))).subscribe(
-      ([own, ...theirs]) => {
-        if (this.seriesId() !== id) {
+    const show = this.tmdbShow();
+    // Before the provider's answer the show has no name to find it by elsewhere.
+    const named = !!this.store.seriesInfo();
+    const own = posterTitle(this.knownName());
+    const title = show ? { title: show.title, originalTitle: show.title, year: show.year } : { title: own.title, originalTitle: own.title, year: own.year };
+    // shortcut: only the last SHOWS_HISTORY_LOOKED_AT history entries are matched; a lookup by name on the sync service if older ones are missed.
+    this.xtreamService
+      .getWatchHistory('series', SHOWS_HISTORY_LOOKED_AT)
+      .pipe(
+        catchError(() => of([] as WatchProgress[])),
+        switchMap(history => {
+          const elsewhere = historyOf(title, history, titleOfName).map(entry => String(entry.seriesId ?? ''));
+          const ids = [...new Set([id, ...others, ...elsewhere])].filter(Boolean);
+          return forkJoin(ids.map(one => this.xtreamService.getSeriesProgress(one).pipe(catchError(() => of({} as Record<string, WatchProgress>)))));
+        })
+      )
+      .subscribe(([here, ...theirs]) => {
+        if (this.seriesId() !== id || mine !== this.progressLoads) {
           return;
         }
-        this.ownProgress.set(own);
-        this.progressByEpisode.set(Object.assign({}, ...theirs, own));
+        this.ownProgress.set(here);
+        this.positions.set([here, ...theirs].flatMap(found => Object.values(found)));
         // The effect above decides whether this completes an auto-resume.
-        this.progressLoaded.set(true);
+        if (named) {
+          this.progressLoaded.set(true);
+        }
         this.progressCovers.set(others.join(','));
-      }
-    );
+      });
   }
 
-  /** Positions again once the other copies are known. */
+  /** Positions again once the show's name, then TMDB's and its other copies, are known: the other providers' are found by them. */
   private readonly progressOfCopies = effect(() => {
-    if (this.otherCopies().length) {
+    this.tmdbShow();
+    if (this.store.seriesInfo()) {
       untracked(() => this.loadProgress());
     }
   });

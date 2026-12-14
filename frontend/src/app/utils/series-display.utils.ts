@@ -113,3 +113,9 @@ export function posterTitle(name: string | null | undefined): PosterTitle {
   const stripped = title.slice(0, match.index).trim();
   return { title: stripped || title, tags, year: stripped ? match[1] : '' };
 }
+
+/** A library name as the title and year copies are matched by (shared/tmdb/popular.ts). */
+export function titleOfName(name: string): { title: string; year: number | null } {
+  const own = posterTitle(name);
+  return { title: own.title, year: own.year ? Number(own.year) : null };
+}

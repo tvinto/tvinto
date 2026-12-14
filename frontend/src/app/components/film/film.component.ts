@@ -21,7 +21,8 @@ import { TPipe } from '../../pipes/t.pipe';
 import { ProviderNamePipe } from '../../pipes/provider-name.pipe';
 import { ChannelMonogramPipe } from '../../pipes/format.pipes';
 import { formatTimecode, isComplete, remainingLabel } from '../../utils/progress.utils';
-import { namePrefix } from '../../utils/series-display.utils';
+import { namePrefix, titleOfName } from '../../utils/series-display.utils';
+import { historyOf } from '@shared/progressAcrossCopies';
 import { t } from '../../utils/i18n';
 import { TMDB_LOGO } from '../description-settings/description-settings.component';
 import { DescriptionReaderService } from '../description-reader/description-reader.component';
@@ -274,10 +275,13 @@ export class FilmComponent {
   private async loadWatching(page: FilmPage): Promise<void> {
     const ids = new Set(page.copies.map(copy => String(copy.stream.stream_id)));
     const [recent, favourites] = await Promise.all([
-      firstValueFrom(this.xtream.getRecentlyWatched('vod').pipe(catchError(() => of([] as WatchProgress[])))),
+      // shortcut: the last 100 films only (the most the sync service answers); a lookup by name there if older ones are missed.
+      firstValueFrom(this.xtream.getWatchHistory('vod', 100).pipe(catchError(() => of([] as WatchProgress[])))),
       firstValueFrom(this.xtream.getFavorites('vod').pipe(catchError(() => of([] as Stream[]))))
     ]);
-    const watching = recent.find(entry => ids.has(String(entry.itemId)));
+    // A copy on this page, or the film watched on a provider the page has no copy from (card 63).
+    const elsewhere = new Set(historyOf({ title: page.title, originalTitle: page.title, year: page.year }, recent, titleOfName));
+    const watching = recent.find(entry => ids.has(String(entry.itemId)) || elsewhere.has(entry));
     this.progress.set(watching && watching.positionSeconds > 0 && !isComplete(watching) ? watching : null);
     this.favourites.set(new Set(favourites.map(stream => String(stream.stream_id)).filter(id => ids.has(id))));
   }

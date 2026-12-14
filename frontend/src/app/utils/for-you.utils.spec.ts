@@ -36,9 +36,21 @@ describe('continueWatching', () => {
     expect(result.map(item => item.itemId)).toEqual(['e2']);
   });
 
+  it('gives a show on two providers one card, the newer', () => {
+    const result = continueWatching([
+      [
+        entry({ type: 'series', itemId: '501', seriesId: '50', name: 'EN - Dark (2017)', updatedAt: '2026-09-14T18:00:00Z' }),
+        entry({ type: 'series', itemId: 'p2~902', seriesId: 'p2~90', name: 'Dark (2017)', updatedAt: '2026-09-14T19:00:00Z' }),
+        entry({ type: 'series', itemId: '601', seriesId: '60', name: 'Dark (2030)', updatedAt: '2026-09-14T17:00:00Z' })
+      ],
+      [entry({ itemId: '77', name: 'Inception (2010)' }), entry({ itemId: 'p2~88', name: 'HR - Inception (2010)', updatedAt: '2026-09-14T21:00:00Z' })]
+    ]);
+    expect(result.map(item => item.itemId)).toEqual(['p2~88', 'p2~902', '601']);
+  });
+
   it('keeps no more than it is asked for', () => {
     const many = Array.from({ length: 20 }, (_, i) =>
-      entry({ itemId: String(i), updatedAt: new Date(Date.UTC(2026, 8, 1, i)).toISOString() })
+      entry({ itemId: String(i), name: `Film ${i}`, updatedAt: new Date(Date.UTC(2026, 8, 1, i)).toISOString() })
     );
     expect(continueWatching([many], 5)).toHaveLength(5);
   });
