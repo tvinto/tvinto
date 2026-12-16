@@ -370,6 +370,8 @@
     "skipOff": "No",
     "copyFailed": "Esa versión no se reprodujo",
     "tryingCopy": "Esa versión no se reprodujo. Probando {{name}}",
+    "noCopyPlayed": "Este episodio no se reprodujo en ninguna versión",
+    "fromStart": "No se abrió donde lo dejaste. Empezando desde el principio",
     "skipIntroDesktop": "Saltar intro · Intro",
     "skipRecapDesktop": "Saltar resumen · Intro",
     "skipIntrosHelp": "Con botón muestra un botón Omitir durante una intro o un resumen. Automáticamente lo omite sin preguntar. Solo en episodios cuyos tiempos se conocen: vienen de TheIntroDB, una base de datos libre y compartida, y para encontrar una serie allí hace falta TMDB."

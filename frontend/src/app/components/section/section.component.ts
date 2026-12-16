@@ -3037,6 +3037,10 @@ export class SectionComponent {
   /** What the next player's opening panel says about why it opened. */
   private copyOpeningLine: string | null = null;
 
+  /** Gone from the screen: a switch waiting on its pause opens nothing. */
+  private destroyed = false;
+  private readonly marksDestroyed = inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+
   /**
    * After a film failed to start, opens the next copy of it by itself, and
    * says so on the player's opening panel (on the desktop, which has no such
@@ -3054,6 +3058,26 @@ export class SectionComponent {
       return false;
     }
     const failed = { stream_id: item.itemId, name: item.name };
+    const here = this.router.url;
+    // A moment between one request to the provider and the next. Back, or
+    // leaving the page, meanwhile ends the run: nothing opens by itself.
+    const stillHere = async (): Promise<boolean> => {
+      await new Promise(resolve => setTimeout(resolve, COPY_SWITCH_PAUSE_MS));
+      if (this.destroyed || this.router.url !== here) {
+        this.copies.cancel();
+        this.starting.set(null);
+        return false;
+      }
+      return true;
+    };
+    if (this.copies.fromStart(failed, result, startAt)) {
+      console.info(`A copy refused its resume point (${withoutAddresses(result.errorCode)}); opening it from the start`);
+      if (await stillHere()) {
+        this.copyOpeningLine = t('player.fromStart');
+        this.play(item, 0);
+      }
+      return true;
+    }
     const next = this.copies.next(failed, await this.versionsOf(item), result, startAt);
     if (!next) {
       return false;
@@ -3066,9 +3090,9 @@ export class SectionComponent {
     }
     this.copyOpeningLine = said;
     this.starting.set(posterTitle(next.name).title || next.name);
-    // A moment between one request to the provider and the next.
-    await new Promise(resolve => setTimeout(resolve, COPY_SWITCH_PAUSE_MS));
-    this.play(this.asPlayingItem(next, 'vod'), Math.max(startAt, result.positionSeconds || 0));
+    if (await stillHere()) {
+      this.play(this.asPlayingItem(next, 'vod'), Math.max(startAt, result.positionSeconds || 0));
+    }
     return true;
   }
 

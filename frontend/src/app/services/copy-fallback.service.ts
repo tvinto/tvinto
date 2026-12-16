@@ -4,8 +4,7 @@ import {
   NamedStream,
   copiesWorthTrying,
   copyFailure,
-  nextCopy,
-  versionKey
+  nextCopy
 } from '../utils/other-versions.utils';
 
 /** A film or an episode that failed within this much of where it started is a copy worth swapping. */
@@ -25,15 +24,39 @@ export interface CopyOutcome {
   positionSeconds: number;
 }
 
+/** A failure that says the player asked for a place the file doesn't have: a resume point past its end, most likely. */
+const POSITION_REFUSED = /READ_POSITION_OUT_OF_RANGE|\bHTTP 416\b/;
+
+/**
+ * Whether a position in one copy means the same place in another: their
+ * lengths within a tenth of each other, or either one unknown (then a refused
+ * position is retried from the start, `fromStart`).
+ */
+export const lengthsAgree = (mine: number, theirs: number): boolean =>
+  !(mine > 0 && theirs > 0) || Math.abs(mine - theirs) <= Math.max(mine, theirs) / 10;
+
+/** A switch to another copy that the page it opens is to play, once. */
+export interface CopyHandover {
+  showId: string;
+  season: number;
+  episode: number;
+  at: number;
+  line: string;
+}
+
 /**
  * The copies of one film or show tried since the person pressed Play, kept
  * across pages: another copy of a show is another show's page.
  *
- * Forgotten once a copy plays, or when it is a different film or show.
+ * One press is one run, whatever the copies are called (card 65): a failure
+ * of a copy the run didn't open is a new press. Forgotten once a copy plays,
+ * when the run gives up, or when the person goes Back.
  */
 @Injectable({ providedIn: 'root' })
 export class CopyFallbackService {
-  private run: { title: string; tried: Set<string>; left: number } | null = null;
+  private run: { tried: Set<string>; fromStart: Set<string>; left: number } | null = null;
+  private handover: CopyHandover | null = null;
+  private gaveUp = false;
 
   /**
    * After `failed` closed with `outcome`, the copy among `candidates` to try
@@ -41,28 +64,81 @@ export class CopyFallbackService {
    * only when the copy it returns will be opened.
    */
   next<T extends NamedStream>(failed: NamedStream, candidates: T[], outcome: CopyOutcome, startAt: number): T | null {
-    if (!outcome.errorCode || outcome.positionSeconds - startAt > COPY_FAILS_WITHIN_S) {
-      this.run = null;
+    this.gaveUp = false;
+    const run = this.runFor(failed, outcome, startAt);
+    if (!run || !outcome.errorCode) {
       return null;
     }
-    const title = versionKey(failed.name);
-    if (this.run?.title !== title) {
-      this.run = { title, tried: new Set(), left: MOST_COPIES_TRIED };
-    }
-    const run = this.run;
-    run.tried.add(String(failed.stream_id));
-    run.left = Math.min(run.left, copiesWorthTrying(outcome.errorCode));
     const failure = copyFailure(outcome.errorCode);
     if (failure === 'copy' || failure === 'decode') {
       // The copy's own fault, or this device's: either way, not the first offered tomorrow.
       this.remember(failed);
     }
-    const next = run.left > 0 ? nextCopy(failed, candidates, run.tried, copyFailure(outcome.errorCode)) : null;
+    const next = run.left > 0 ? nextCopy(failed, candidates, run.tried, failure) : null;
     if (next) {
       run.left -= 1;
       run.tried.add(String(next.stream_id));
+    } else {
+      this.gaveUp = run.tried.size > 1 || run.fromStart.size > 0;
+      this.run = null;
     }
     return next;
+  }
+
+  /** Whether the last `next` that found nothing ended a run that had already tried another copy. */
+  noCopyPlayed(): boolean {
+    return this.gaveUp;
+  }
+
+  /**
+   * Whether `failed` is to be opened again from the start, before any other
+   * copy: it was resumed and refused the position at once. Once per copy and
+   * run, and it counts as a try.
+   */
+  fromStart(failed: NamedStream, outcome: CopyOutcome, startAt: number): boolean {
+    if (!(startAt > 0) || !POSITION_REFUSED.test(outcome.errorCode ?? '')) {
+      return false;
+    }
+    const run = this.runFor(failed, outcome, startAt);
+    const id = String(failed.stream_id);
+    if (!run || run.left <= 0 || run.fromStart.has(id)) {
+      return false;
+    }
+    run.fromStart.add(id);
+    run.left -= 1;
+    return true;
+  }
+
+  /** Back, or the page left, during a switch: the run is over and nothing opens by itself. */
+  cancel(): void {
+    this.run = null;
+    this.handover = null;
+  }
+
+  /** The episode the show page opened by a switch is to play; it plays once, only there. */
+  handOver(handover: CopyHandover): void {
+    this.handover = handover;
+  }
+
+  /** The switch waiting for the show `showId`, taken: nobody else, and no Back to this page, plays it again. */
+  takeHandover(showId: string): CopyHandover | null {
+    const handover = this.handover?.showId === showId ? this.handover : null;
+    this.handover = null;
+    return handover;
+  }
+
+  /** The run `failed` belongs to, a new one if it didn't open it, or null when the failure isn't a copy's to swap. */
+  private runFor(failed: NamedStream, outcome: CopyOutcome, startAt: number) {
+    if (!outcome.errorCode || outcome.positionSeconds - startAt > COPY_FAILS_WITHIN_S) {
+      this.run = null;
+      return null;
+    }
+    const id = String(failed.stream_id);
+    if (!this.run?.tried.has(id)) {
+      this.run = { tried: new Set([id]), fromStart: new Set(), left: MOST_COPIES_TRIED };
+    }
+    this.run.left = Math.min(this.run.left, copiesWorthTrying(outcome.errorCode));
+    return this.run;
   }
 
   /** A copy that turned out not to be worth opening after all (a show without the episode): tried, and passed over. */

@@ -370,6 +370,8 @@
     "skipOff": "Uit",
     "copyFailed": "Die versie speelde niet af",
     "tryingCopy": "Die versie speelde niet af. {{name}} wordt geprobeerd",
+    "noCopyPlayed": "Deze aflevering speelde in geen enkele versie af",
+    "fromStart": "Hij opende niet waar je was gebleven. Begint bij het begin",
     "skipIntroDesktop": "Intro overslaan · Enter",
     "skipRecapDesktop": "Samenvatting overslaan · Enter",
     "skipIntrosHelp": "Met een knop toont een Overslaan-knop tijdens een intro of samenvatting. Vanzelf slaat die over zonder te vragen. Alleen bij afleveringen waarvan de tijden bekend zijn: die komen van TheIntroDB, een vrije gedeelde database, en om een serie daar te vinden is TMDB nodig."

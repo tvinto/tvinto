@@ -370,6 +370,8 @@
     "skipOff": "Fikur",
     "copyFailed": "Ajo kopje nuk luajti",
     "tryingCopy": "Ajo kopje nuk luajti. Po provohet {{name}}",
+    "noCopyPlayed": "Ky episod nuk luajti në asnjë kopje",
+    "fromStart": "Nuk u hap aty ku e le. Po fillon nga fillimi",
     "skipIntroDesktop": "Kapërce hyrjen · Enter",
     "skipRecapDesktop": "Kapërce përmbledhjen · Enter",
     "skipIntrosHelp": "Me buton shfaq një buton Kapërce gjatë hyrjes ose përmbledhjes. Automatikisht e kapërcen pa pyetur. Vetëm për episodet, kohët e të cilave dihen: vijnë nga TheIntroDB, një bazë të dhënash falas e përbashkët, dhe për të gjetur një serial atje duhet TMDB."

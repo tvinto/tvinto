@@ -11,7 +11,7 @@
  * seasons and one of none), and answers every stream address with 404:
  * nothing can play.
  *
- *   node tools/qa/fake-xtream.js [--port 8767] [--play <local .ts file>] [--art <image address>] [--demo] [--slow <seconds>] [--pad <films>] [--pad-guide <programmes>] [--library-kbps <n>] [--redirect http|https [--tls <folder>]] [--series-ids-from <n>]
+ *   node tools/qa/fake-xtream.js [--port 8767] [--play <local .ts file>] [--art <image address>] [--demo] [--slow <seconds>] [--pad <films>] [--pad-guide <programmes>] [--library-kbps <n>] [--redirect http|https [--tls <folder>]] [--series-ids-from <n>] [--name-prefix <text>] [--episode-fails]
  *
  * --demo answers with demo-catalogue.js instead: a believable, invented
  * line-up with drawn posters and logos, for screenshots people will see.
@@ -441,6 +441,14 @@ vod.push(
  * ids, as two real providers do (card 63).
  */
 const SERIES_IDS_FROM = process.argv.includes('--series-ids-from') ? Number(process.argv[process.argv.indexOf('--series-ids-from') + 1]) : 3000;
+/** --name-prefix <text>: every show named with this in front, as another provider names the same shows ("EN - "). */
+const NAME_PREFIX = process.argv.includes('--name-prefix') ? process.argv[process.argv.indexOf('--name-prefix') + 1] : '';
+/**
+ * --episode-fails: every episode fails the way TVINTO-F and G did (card 65):
+ * a range past the start answers 416, as a resume point past what the file
+ * holds, and from the start the file is not a container anything reads.
+ */
+const EPISODE_FAILS = process.argv.includes('--episode-fails');
 
 const seriesCategories = [
   { category_id: '21', category_name: 'Drama', parent_id: 0 },
@@ -464,7 +472,7 @@ const series = [
   { name: 'EN - Ring Saga HD (2022)', tmdb: '9203', layout: { 1: [1, 2, 3], 2: [1, 2, 3], 3: [1, 2, 3, 4, 5] } },
   { name: 'DE - Ring Saga (2022)', tmdb: '9203', layout: { 3: [1, 2, 3, 4, 6] } }
 ].map((show, i) => ({
-  ...show, num: i + 1, series_id: SERIES_IDS_FROM + i, cover: ART, plot: show.plot ?? sentence(30), cast: 'Somebody, Somebody Else', director: '',
+  ...show, name: NAME_PREFIX + show.name, num: i + 1, series_id: SERIES_IDS_FROM + i, cover: ART, plot: show.plot ?? sentence(30), cast: 'Somebody, Somebody Else', director: '',
   genre: 'Drama', releaseDate: '2022-02-18', last_modified: added, rating: '8', rating_5based: 4, backdrop_path: [],
   youtube_trailer: '', episode_run_time: '50', category_id: i === 2 ? '22' : '21'
 }));
@@ -686,6 +694,15 @@ const main = http
       if (fault.live === 'hang' && /\/live\//.test(url.pathname)) {
         res.writeHead(200, { 'Content-Type': 'video/mp2t' });
         return undefined;
+      }
+      if (EPISODE_FAILS && /^\/series\//.test(url.pathname)) {
+        const from = Number(/^bytes=(\d+)-/.exec(req.headers.range ?? '')?.[1] ?? 0);
+        if (from > 0) {
+          res.writeHead(416, { 'Content-Range': 'bytes */65536' });
+          return res.end();
+        }
+        res.writeHead(200, { 'Content-Type': 'video/x-matroska', 'Content-Length': 65536, 'Accept-Ranges': 'bytes' });
+        return res.end(Buffer.alloc(65536));
       }
       const film = /\/movie\/[^/]+\/[^/]+\/(\d+)\./.exec(url.pathname)?.[1];
       if (Number(film) === COPY_GONE || Number(film) === COPY_REFUSED) {

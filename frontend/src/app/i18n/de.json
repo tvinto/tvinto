@@ -370,6 +370,8 @@
     "skipOff": "Aus",
     "copyFailed": "Diese Version lief nicht",
     "tryingCopy": "Diese Version lief nicht. Versuche {{name}}",
+    "noCopyPlayed": "Diese Folge lief in keiner Version",
+    "fromStart": "Sie ließ sich nicht an der letzten Stelle öffnen. Start von vorn",
     "skipIntroDesktop": "Intro überspringen · Enter",
     "skipRecapDesktop": "Rückblick überspringen · Enter",
     "skipIntrosHelp": "Mit Taste zeigt während eines Intros oder Rückblicks eine Überspringen-Taste. Automatisch überspringt es ohne Nachfrage. Nur bei Folgen, deren Zeiten bekannt sind: Sie kommen von TheIntroDB, einer freien gemeinsamen Datenbank, und um eine Serie dort zu finden, braucht es TMDB."

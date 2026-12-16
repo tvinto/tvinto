@@ -378,6 +378,8 @@
     "skipOff": "Izklopljeno",
     "copyFailed": "Ta kopija se ni predvajala",
     "tryingCopy": "Ta kopija se ni predvajala. Poskušam {{name}}",
+    "noCopyPlayed": "Ta epizoda se ni predvajala v nobeni kopiji",
+    "fromStart": "Ni se odprla tam, kjer ste ostali. Začenjam od začetka",
     "skipIntroDesktop": "Preskoči uvod · Enter",
     "skipRecapDesktop": "Preskoči povzetek · Enter",
     "skipIntrosHelp": "Z gumbom prikaže gumb Preskoči med uvodom ali povzetkom. Samodejno ga preskoči brez vprašanja. Samo pri epizodah, katerih časi so znani: prihajajo iz TheIntroDB, brezplačne skupne zbirke, za iskanje serije tam pa je potreben TMDB."

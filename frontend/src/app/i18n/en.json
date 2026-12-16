@@ -370,6 +370,8 @@
     "skipOff": "Off",
     "copyFailed": "That copy didn't play",
     "tryingCopy": "That copy didn't play. Trying {{name}}",
+    "noCopyPlayed": "This episode didn't play in any copy",
+    "fromStart": "It didn't open where you left off. Starting from the beginning",
     "skipIntroDesktop": "Skip intro · Enter",
     "skipRecapDesktop": "Skip recap · Enter",
     "skipIntrosHelp": "Button shows a Skip button during an intro or recap. By themselves skips it without asking. Only on episodes whose times are known: they come from TheIntroDB, a free shared database, and finding a show there needs TMDB."

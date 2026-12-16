@@ -378,6 +378,8 @@
     "skipOff": "Wył.",
     "copyFailed": "Ta kopia się nie odtworzyła",
     "tryingCopy": "Ta kopia się nie odtworzyła. Próbuję {{name}}",
+    "noCopyPlayed": "Ten odcinek nie odtworzył się w żadnej kopii",
+    "fromStart": "Nie otworzył się tam, gdzie skończyłeś. Zaczynam od początku",
     "skipIntroDesktop": "Pomiń czołówkę · Enter",
     "skipRecapDesktop": "Pomiń streszczenie · Enter",
     "skipIntrosHelp": "Przyciskiem pokazuje przycisk Pomiń w czasie czołówki lub streszczenia. Automatycznie pomija je bez pytania. Tylko w odcinkach, których czasy są znane: pochodzą z TheIntroDB, darmowej wspólnej bazy, a do znalezienia tam serialu potrzebny jest TMDB."

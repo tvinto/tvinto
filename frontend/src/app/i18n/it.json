@@ -370,6 +370,8 @@
     "skipOff": "No",
     "copyFailed": "Quella versione non è partita",
     "tryingCopy": "Quella versione non è partita. Provo {{name}}",
+    "noCopyPlayed": "Questo episodio non è partito in nessuna versione",
+    "fromStart": "Non si è aperto dove l'avevi lasciato. Riparte dall'inizio",
     "skipIntroDesktop": "Salta la sigla · Invio",
     "skipRecapDesktop": "Salta il riassunto · Invio",
     "skipIntrosHelp": "Con un pulsante mostra un pulsante Salta durante una sigla o un riassunto. Da soli lo salta senza chiedere. Solo per gli episodi i cui tempi sono noti: vengono da TheIntroDB, un database libero e condiviso, e per trovarvi una serie serve TMDB."

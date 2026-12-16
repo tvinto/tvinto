@@ -1334,7 +1334,9 @@ export class XtreamService {
         const key = `${direct.providerUsername}:${seriesId}`;
         // An answer with no seasons is not kept, or one bad answer would stand in for good ones.
         const seasons = (info: SeriesInfo | null) => Object.keys(info?.episodes ?? {}).length > 0;
-        const fresh = from(direct.client.getSeriesInfo(String(seriesId))).pipe(
+        // Asked only when subscribed: a request made up front and then left
+        // unsubscribed (firstValueFrom taking the kept answer) failed unhandled (TVINTO-H).
+        const fresh = defer(() => direct.client.getSeriesInfo(String(seriesId))).pipe(
           tap(info => seasons(info) && void this.seriesCache.put(key, info))
         );
         return from(this.seriesCache.get(key)).pipe(

@@ -370,6 +370,8 @@
     "skipOff": "Desligado",
     "copyFailed": "Essa cópia não tocou",
     "tryingCopy": "Essa cópia não tocou. Tentando {{name}}",
+    "noCopyPlayed": "Este episódio não tocou em nenhuma cópia",
+    "fromStart": "Não abriu onde você parou. Começando do início",
     "skipIntroDesktop": "Pular abertura · Enter",
     "skipRecapDesktop": "Pular recapitulação · Enter",
     "skipIntrosHelp": "Com um botão mostra um botão Pular durante uma abertura ou recapitulação. Automaticamente pula sem perguntar. Só em episódios cujos tempos são conhecidos: eles vêm do TheIntroDB, um banco de dados livre e compartilhado, e encontrar uma série lá precisa do TMDB."

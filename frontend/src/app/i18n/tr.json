@@ -370,6 +370,8 @@
     "skipOff": "Kapalı",
     "copyFailed": "Bu kopya oynatılamadı",
     "tryingCopy": "Bu kopya oynatılamadı. {{name}} deneniyor",
+    "noCopyPlayed": "Bu bölüm hiçbir kopyada oynatılamadı",
+    "fromStart": "Kaldığınız yerden açılmadı. Baştan başlıyor",
     "skipIntroDesktop": "Girişi atla · Enter",
     "skipRecapDesktop": "Özeti atla · Enter",
     "skipIntrosHelp": "Düğmeyle, giriş ya da özet sırasında bir Atla düğmesi gösterir. Kendiliğinden, sormadan atlar. Yalnızca zamanları bilinen bölümlerde: bunlar ücretsiz, ortak bir veritabanı olan TheIntroDB'den gelir ve bir diziyi orada bulmak için TMDB gerekir."

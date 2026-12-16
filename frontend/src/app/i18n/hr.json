@@ -374,6 +374,8 @@
     "skipOff": "Isključeno",
     "copyFailed": "Ta se kopija nije pokrenula",
     "tryingCopy": "Ta se kopija nije pokrenula. Pokušavam {{name}}",
+    "noCopyPlayed": "Ova epizoda se nije pokrenula ni u jednoj kopiji",
+    "fromStart": "Nije se otvorila gdje ste stali. Krećem od početka",
     "skipIntroDesktop": "Preskoči uvod · Enter",
     "skipRecapDesktop": "Preskoči sažetak · Enter",
     "skipIntrosHelp": "Gumb prikazuje gumb Preskoči tijekom uvoda ili sažetka. Samo od sebe preskače ga bez pitanja. Samo za epizode čija su vremena poznata: dolaze iz TheIntroDB-a, besplatne zajedničke baze, a za pronalazak serije tamo treba TMDB."

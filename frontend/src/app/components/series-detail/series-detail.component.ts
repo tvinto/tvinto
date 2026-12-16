@@ -24,7 +24,7 @@ import { DeviceSyncService } from '../../services/device-sync.service';
 import { ToastService } from '../../services/toast.service';
 import { describePlaybackFailure, reconnectRanOut, withoutAddresses } from '../../utils/failure-messages.utils';
 import { searchWordsFor } from '../../utils/other-versions.utils';
-import { COPY_SWITCH_PAUSE_MS, CopyFallbackService } from '../../services/copy-fallback.service';
+import { COPY_SWITCH_PAUSE_MS, CopyFallbackService, CopyHandover, lengthsAgree } from '../../services/copy-fallback.service';
 import { PlatformService } from '../../services/platform.service';
 import { IntroSkipsService } from '../../services/intro-skips.service';
 import { Skip } from '@shared/tmdb/introdb';
@@ -110,6 +110,12 @@ function episodeAt(info: SeriesInfo, season: number, number: number): Episode | 
   return null;
 }
 
+/** How long the provider says an episode is, 0 when it doesn't: `duration_secs`, or "00:45:10". */
+function secondsOf(episode: Episode): number {
+  const info = episode.info as { duration_secs?: unknown; duration?: unknown } | undefined;
+  return Number(info?.duration_secs) || String(info?.duration ?? '').split(':').reduce((sum, part) => sum * 60 + Number(part), 0) || 0;
+}
+
 @Component({
   selector: 'app-series-detail',
   imports: [
@@ -161,7 +167,10 @@ export class SeriesDetailComponent implements OnInit {
   private readonly platform = inject(PlatformService);
 
   /** An episode to play as soon as the list arrives: another copy's, after the one asked for failed. */
-  private readonly copyEpisode = signal<{ season: number; episode: number; at: number; line: string | null } | null>(null);
+  private readonly copyEpisode = signal<CopyHandover | null>(null);
+
+  /** Gone from the screen: a switch waiting on its pause opens nothing. */
+  private destroyed = false;
 
   /** What the next player's opening panel says about why it opened. */
   private copyOpeningLine: string | null = null;
@@ -772,8 +781,7 @@ export class SeriesDetailComponent implements OnInit {
         return;
       }
       untracked(() => {
-        this.autoResume.set(false);
-        this.continueWatching();
+        this.autoResume.set(false);        this.continueWatching();
       });
     });
 
@@ -871,17 +879,15 @@ export class SeriesDetailComponent implements OnInit {
     this.route.queryParams.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(queryParams => {
       this.seriesName.set(queryParams['name'] || '');
       this.autoResume.set(queryParams['resume'] === '1' || queryParams['resume'] === 1);
-      // Sent here by another copy of the show whose episode did not play.
-      const [season, episode] = String(queryParams['episode'] ?? '').split(':').map(Number);
-      if (season >= 0 && episode > 0) {
-        const line = (history.state as { openingLine?: unknown } | null)?.openingLine;
-        this.copyEpisode.set({ season, episode, at: Number(queryParams['at']) || 0, line: typeof line === 'string' ? line : null });
-      }
     });
+    this.destroyRef.onDestroy(() => (this.destroyed = true));
 
     this.route.params.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const id = String(params['id'] ?? '');
       this.seriesId.set(id);
+      // Sent here by another copy whose episode did not play. Taken, not read
+      // from the address: Back to this page must not play it again (card 65).
+      this.copyEpisode.set(this.copies.takeHandover(id));
       this.copyAnswers.set(new Map());
       this.keptCopiesRead.set(false);
       this.freshlyAsked.clear();
@@ -1048,9 +1054,12 @@ export class SeriesDetailComponent implements OnInit {
       return;
     }
 
+    // The episode that failed may be a later one the player went on to, started from its beginning.
+    const failed = this.allEpisodes().find(one => String(one.id) === result.itemId) ?? episode;
+    const failedFrom = failed === episode ? startAt : 0;
     if (!result.errorCode) {
       this.copies.played(this.copyOf(episode) ?? { stream_id: this.seriesId(), name: this.knownName() });
-    } else if (await this.triedAnotherCopy(episode, result, startAt)) {
+    } else if (await this.triedAnotherCopy(failed, result, failedFrom)) {
       this.playingEpisode.set(null);
       return;
     }
@@ -1058,7 +1067,7 @@ export class SeriesDetailComponent implements OnInit {
     if (result.errorCode) {
       const said = describePlaybackFailure(result.errorCode, t('show.thisEpisode'));
       const from = Math.max(startAt, result.positionSeconds || 0);
-      this.toasts.error(said.title, said.message, {
+      this.toasts.error(this.copies.noCopyPlayed() ? t('player.noCopyPlayed') : said.title, said.message, {
         detail: said.detail,
         action: reconnectRanOut(result.errorCode) ? { label: t('common.tryAgain'), run: () => this.playEpisode(episode, from) } : undefined
       });
@@ -1101,6 +1110,25 @@ export class SeriesDetailComponent implements OnInit {
     if (!(season >= 0) || !(number > 0)) {
       return false;
     }
+    const here = this.router.url;
+    // A moment between one request to the provider and the next. Back, or
+    // leaving the page, meanwhile ends the run: nothing opens by itself.
+    const stillHere = async (): Promise<boolean> => {
+      await new Promise(resolve => setTimeout(resolve, COPY_SWITCH_PAUSE_MS));
+      if (this.destroyed || this.router.url !== here) {
+        this.copies.cancel();
+        return false;
+      }
+      return true;
+    };
+    if (this.copies.fromStart(show, result, startAt)) {
+      console.info(`An episode refused its resume point (${withoutAddresses(result.errorCode ?? '')}); opening it from the start`);
+      if (await stillHere()) {
+        this.copyOpeningLine = t('player.fromStart');
+        this.startEpisode(episode, 0);
+      }
+      return true;
+    }
     const candidates = await this.showCopies(show);
     for (let looked = 0; looked < MOST_SHOWS_LOOKED_AT; looked++) {
       const next = this.copies.next(show, candidates, result, startAt);
@@ -1108,7 +1136,8 @@ export class SeriesDetailComponent implements OnInit {
         return false;
       }
       const info = await firstValueFrom(this.xtreamService.getSeriesInfo(next.stream_id)).catch(() => null);
-      if (!info || !episodeAt(info, season, number)) {
+      const theirs = info && episodeAt(info, season, number);
+      if (!theirs) {
         this.copies.passOver(next);
         continue;
       }
@@ -1117,12 +1146,15 @@ export class SeriesDetailComponent implements OnInit {
       if (this.platform.platform === 'electron') {
         this.toasts.info(t('player.copyFailed'), said);
       }
-      // A moment between one request to the provider and the next.
-      await new Promise(resolve => setTimeout(resolve, COPY_SWITCH_PAUSE_MS));
-      void this.router.navigate(['/series', next.stream_id], {
-        queryParams: { name: next.name, episode: `${season}:${number}`, at: Math.floor(Math.max(startAt, result.positionSeconds || 0)) },
-        state: { openingLine: said }
-      });
+      if (!(await stillHere())) {
+        return true;
+      }
+      // A position means the same place only in a copy as long as this one.
+      const at = lengthsAgree(result.durationSeconds || secondsOf(episode), secondsOf(theirs))
+        ? Math.floor(Math.max(startAt, result.positionSeconds || 0))
+        : 0;
+      this.copies.handOver({ showId: String(next.stream_id), season, episode: number, at, line: said });
+      void this.router.navigate(['/series', next.stream_id], { queryParams: { name: next.name } });
       return true;
     }
     return false;

@@ -370,6 +370,8 @@
     "skipOff": "Désactivé",
     "copyFailed": "Cette version n'a pas fonctionné",
     "tryingCopy": "Cette version n'a pas fonctionné. Essai de {{name}}",
+    "noCopyPlayed": "Cet épisode n'a fonctionné dans aucune version",
+    "fromStart": "Il ne s'est pas ouvert là où vous l'aviez laissé. Reprise depuis le début",
     "skipIntroDesktop": "Passer le générique · Entrée",
     "skipRecapDesktop": "Passer le récapitulatif · Entrée",
     "skipIntrosHelp": "Avec un bouton affiche un bouton Passer pendant un générique ou un récapitulatif. Automatiquement le passe sans demander. Seulement pour les épisodes dont les temps sont connus : ils viennent de TheIntroDB, une base de données libre et partagée, et y trouver une série nécessite TMDB."

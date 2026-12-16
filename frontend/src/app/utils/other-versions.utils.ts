@@ -114,7 +114,7 @@ export const copiesWorthTrying = (errorCode: string): number => {
     return 0;
   }
   const plainlyTheCopy =
-    failure === 'decode' || /\bHTTP \d{3}\b/.test(errorCode) || /FILE_NOT_FOUND|PARSING|MALFORMED|CONTAINER/i.test(errorCode);
+    failure === 'decode' || /\bHTTP \d{3}\b/.test(errorCode) || /FILE_NOT_FOUND|PARSING|MALFORMED|CONTAINER|READ_POSITION/i.test(errorCode);
   return plainlyTheCopy ? MOST_COPIES_TRIED : 1;
 };
 
