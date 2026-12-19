@@ -7,7 +7,7 @@
        this one's. -->
   @if (accounts.profileScope() === 'setup') {
     <div class="flex shrink-0 items-center gap-3 bg-[var(--glass)] px-4 py-2 text-sm font-semibold sm:px-6" role="status">
-      <span class="min-w-0 flex-1 truncate">{{ 'family.settingUp' | t: { name: accounts.account()?.username ?? '' } }}</span>
+      <span class="min-w-0 flex-1 truncate">{{ 'family.settingUp' | t: { name: accountName() } }}</span>
       <button hlmBtn size="sm" type="button" (click)="profiles.discardSetUp()" data-setup-discard>
         {{ 'family.discard' | t }}
       </button>
@@ -127,7 +127,7 @@
           type="button"
           class="gap-2"
           data-profile-chip
-          [title]="'shell.signedInAs' | t: { name: accounts.account()?.username ?? '' }"
+          [title]="'shell.signedInAs' | t: { name: accountName() }"
           (click)="openProfiles()"
         >
           <ng-container *ngTemplateOutlet="chipFace" />
@@ -139,14 +139,14 @@
           routerLink="/account"
           routerLinkActive="bg-secondary text-foreground"
           class="gap-2"
-          [title]="accounts.account() ? ('shell.signedInAs' | t: { name: accounts.account()?.username ?? '' }) : ('local.chip' | t)"
+          [title]="accounts.account() ? ('shell.signedInAs' | t: { name: accountName() }) : ('local.chip' | t)"
         >
           <ng-container *ngTemplateOutlet="chipFace" />
         </a>
       }
       <ng-template #chipFace>
         @if (accounts.account(); as user) {
-          @let face = faceOf(user.username, user.picture);
+          @let face = faceOf(nameOf(user), user.picture);
           <span class="flex h-5 w-5 items-center justify-center overflow-hidden rounded-full" [style.background]="face.background" aria-hidden="true">
             <img [src]="face.picture" alt="" [class]="face.own ? 'size-full object-cover' : 'size-[80%] object-contain'" draggable="false" />
           </span>
@@ -161,7 +161,7 @@
         <!-- A username is held to 10ch; "This device" is the app's own words and
              is shown whole ("Questo dispositivo" was cut, 12 November). -->
         <span class="hidden truncate sm:inline" [style.max-width]="accounts.account() ? '10ch' : null">
-          {{ accounts.account()?.username ?? ('local.chip' | t) }}
+          {{ accountName() || ('local.chip' | t) }}
         </span>
       </ng-template>
     </div>
@@ -234,11 +234,11 @@
         }
         <ng-template #menuFace>
           @if (accounts.account(); as user) {
-            @let face = faceOf(user.username, user.picture);
+            @let face = faceOf(nameOf(user), user.picture);
             <span data-tv-nav-face [style.background]="face.background" aria-hidden="true">
               <img [src]="face.picture" alt="" [class]="face.own ? 'size-full object-cover' : 'size-[80%] object-contain'" draggable="false" />
             </span>
-            <span class="min-w-0 truncate">{{ user.username }}</span>
+            <span class="min-w-0 truncate">{{ nameOf(user) }}</span>
           } @else {
             <span data-tv-nav-face class="bg-foreground font-bold text-background uppercase" aria-hidden="true">
               {{ ('local.chip' | t).charAt(0) }}

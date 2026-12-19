@@ -39,7 +39,13 @@ CREATE TABLE IF NOT EXISTS users (
   household INTEGER NOT NULL DEFAULT 0,
   -- Its profile picture (shared/profilePicture.ts): `animal:fox` or a small
   -- image as a data address; null for the animal worked out from the name.
-  picture TEXT
+  picture TEXT,
+  -- The name it is shown by, when that is not its username ("Tata Željko").
+  -- Not unique: every family may have a "Mama".
+  display_name TEXT,
+  -- 0 for somebody added to a household by name only: nobody knows a password
+  -- for it, so it is opened from a manager's device until it is given one.
+  has_sign_in INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_manager ON users(manager_id);

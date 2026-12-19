@@ -527,3 +527,164 @@ describe("a profile's own settings", () => {
     expect(setting(await data(await call('GET', '/api/devices/changes', { token: fatherToken })))).toBe('on');
   });
 });
+
+describe('somebody in the household without a sign-in', () => {
+  const SECOND_ENC = 'pk1$bbbb$sb1$cccc$dddd';
+
+  const addPerson = async (token: string, managerId: number, displayName: unknown, over: Record<string, unknown> = {}) => {
+    const pair = await makeKeyPair();
+    const response = await call('POST', '/api/family/members', {
+      token,
+      body: {
+        username: `home-${Math.random().toString(16).slice(2, 14)}`,
+        displayName,
+        hasSignIn: false,
+        household: true,
+        role: 'member',
+        keys: await keysFor('made-up-and-told-nobody'),
+        publicKey: pair.publicKey,
+        sealedPrivateKey: SEALED_PRIVATE,
+        managedKeys: [{ managerId, sealedEnc: SEALED_ENC }],
+        ...over
+      }
+    });
+    return { status: response.status, id: (await data(response))?.id as number };
+  };
+
+  const giveSignIn = async (token: string, id: number, username?: string) => {
+    const pair = await makeKeyPair();
+    return call('POST', `/api/family/members/${id}/password`, {
+      token,
+      body: {
+        ...(username ? { username } : {}),
+        keys: await keysFor('their-own-password'),
+        publicKey: pair.publicKey,
+        sealedPrivateKey: SEALED_PRIVATE,
+        managedKeys: []
+      }
+    });
+  };
+
+  const admin = async (username: string) => {
+    const account = await register(username);
+    await withKey(account.token);
+    return account;
+  };
+
+  it('is shown by a name two families can both use, and opened as a profile', async () => {
+    const petar = await admin('petar');
+    const iva = await admin('iva');
+    const mama = await addPerson(petar.token, petar.id, '  Mama ');
+    expect(mama.status).toBe(201);
+    expect((await addPerson(iva.token, iva.id, 'Mama')).status).toBe(201);
+
+    expect((await family(petar.token)).members).toEqual([
+      expect.objectContaining({ id: mama.id, displayName: 'Mama', hasSignIn: false, household: true })
+    ]);
+    const profile = await setupSession(petar.token, mama.id, 'full');
+    const me = await data(await call('GET', '/api/accounts/me', { token: profile.token }));
+    expect(me.user).toMatchObject({ displayName: 'Mama', hasSignIn: false });
+    expect((await family(profile.token!)).managers[0]).toMatchObject({ username: 'petar', displayName: null });
+  });
+
+  it('may be called anything with a letter in it, up to 32 characters', async () => {
+    const petar = await admin('petar');
+    for (const name of ['Tata Željko', 'Đurđa Čačić', 'Мама', 'x'.repeat(32)]) {
+      expect((await addPerson(petar.token, petar.id, name)).status).toBe(201);
+    }
+    for (const name of ['', '   ', '--', 'x'.repeat(33), 'a\u0000b', 'a\u202eb', 7, null]) {
+      expect((await addPerson(petar.token, petar.id, name)).status).toBe(400);
+    }
+  });
+
+  it('is refused outside the household, or without a key for whoever adds them', async () => {
+    const petar = await admin('petar');
+    expect((await addPerson(petar.token, petar.id, 'Mama', { household: false })).status).toBe(400);
+    expect((await addPerson(petar.token, petar.id, 'Mama', { managedKeys: [] })).status).toBe(400);
+    expect((await family(petar.token)).members).toEqual([]);
+  });
+
+  it('cannot be left where nobody could open them', async () => {
+    const petar = await admin('petar');
+    const mama = await addPerson(petar.token, petar.id, 'Mama');
+    const profile = (await setupSession(petar.token, mama.id, 'full')).token!;
+
+    expect((await call('POST', `/api/family/members/${mama.id}`, { token: petar.token, body: { household: false } })).status).toBe(409);
+    expect((await call('POST', `/api/family/members/${mama.id}`, { token: petar.token, body: { displayName: null } })).status).toBe(409);
+    expect((await call('POST', `/api/family/members/${mama.id}/release`, { token: petar.token })).status).toBe(409);
+    expect((await call('POST', '/api/family/leave', { token: profile })).status).toBe(403);
+    expect((await call('POST', '/api/accounts/keys', { token: profile, body: await keysFor('another-password') })).status).toBe(403);
+    expect((await family(petar.token)).members[0]).toMatchObject({ household: true, displayName: 'Mama' });
+  });
+
+  it('keeps an admin who alone can open them from being deleted or made a member', async () => {
+    const petar = await admin('petar');
+    const ana = await addMember(petar.token, 'ana', { role: 'admin' });
+    const anaToken = (await signIn('ana')).token!;
+    const mama = await addPerson(anaToken, ana.id, 'Mama');
+
+    expect((await call('DELETE', `/api/family/members/${ana.id}`, { token: petar.token })).status).toBe(409);
+    expect((await call('POST', `/api/family/members/${ana.id}`, { token: petar.token, body: { role: 'member' } })).status).toBe(409);
+
+    // Once petar holds her key too, she is in reach without ana.
+    await call('POST', '/api/family/managed-keys', {
+      token: anaToken,
+      body: { keys: [{ memberId: mama.id, managerId: petar.id, sealedEnc: SECOND_ENC }] }
+    });
+    expect((await call('DELETE', `/api/family/members/${ana.id}`, { token: petar.token })).status).toBe(200);
+    expect((await family(petar.token)).members).toEqual([
+      expect.objectContaining({ id: mama.id, managerId: petar.id, sealedEnc: SECOND_ENC })
+    ]);
+  });
+
+  it('is given a sign-in by a manager, and then is an account like any other', async () => {
+    const petar = await admin('petar');
+    const iva = await admin('iva');
+    const mama = await addPerson(petar.token, petar.id, 'Mama');
+    const profile = (await setupSession(petar.token, mama.id, 'full')).token!;
+    await call('POST', '/api/devices/changes', {
+      token: profile,
+      body: { favourites: [{ type: 'live', streamId: '7', name: 'HRT 1', updatedAt: NOW }] }
+    });
+
+    expect((await giveSignIn(iva.token, mama.id, 'mama.k')).status).toBe(404);
+    expect((await giveSignIn(profile, mama.id, 'mama.k')).status).toBe(403);
+    expect((await giveSignIn(petar.token, mama.id, 'm')).status).toBe(400);
+    expect((await giveSignIn(petar.token, mama.id, 'IVA')).status).toBe(409);
+    expect((await family(petar.token)).members[0].hasSignIn).toBe(false);
+
+    expect((await giveSignIn(petar.token, mama.id, 'mama.k')).status).toBe(200);
+    expect((await family(petar.token)).members[0]).toMatchObject({ username: 'mama.k', displayName: 'Mama', hasSignIn: true });
+
+    const hers = await signIn('mama.k', 'their-own-password');
+    expect(hers.status).toBe(200);
+    const pulled = await data(await call('GET', '/api/devices/changes', { token: hers.token }));
+    expect(pulled.favourites).toEqual([expect.objectContaining({ streamId: '7' })]);
+    // A username is chosen once: devices keep what they hold under it.
+    expect((await giveSignIn(petar.token, mama.id, 'other')).status).toBe(409);
+    expect((await call('POST', '/api/family/leave', { token: hers.token })).status).toBe(200);
+  });
+
+  it('has its name changed from above and by nobody else', async () => {
+    const petar = await admin('petar');
+    const iva = await admin('iva');
+    const ana = await addMember(petar.token, 'ana');
+    const anaToken = (await signIn('ana')).token!;
+    const rename = (token: string, displayName: unknown) =>
+      call('POST', `/api/family/members/${ana.id}`, { token, body: { displayName } });
+
+    expect((await rename(petar.token, 'Teta Ana')).status).toBe(200);
+    expect((await family(petar.token)).members[0]).toMatchObject({ username: 'ana', displayName: 'Teta Ana' });
+    expect((await rename(petar.token, ' ')).status).toBe(400);
+    expect((await rename(iva.token, 'X')).status).toBe(404);
+    expect((await rename(anaToken, 'X')).status).toBe(403);
+    expect((await rename(petar.token, null)).status).toBe(200);
+    expect((await family(petar.token)).members[0].displayName).toBeNull();
+  });
+
+  it('leaves an app from before names making accounts with a username as it did', async () => {
+    const petar = await admin('petar');
+    await addMember(petar.token, 'ana', { household: true });
+    expect((await family(petar.token)).members[0]).toMatchObject({ username: 'ana', displayName: null, hasSignIn: true });
+  });
+});

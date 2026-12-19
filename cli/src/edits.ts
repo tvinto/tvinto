@@ -6,7 +6,7 @@ import { PullResult } from '../../shared/sync';
 import { Session, untrusted } from './account';
 import { Change, Line, Op, currentOf } from './changes';
 import { CategoryView } from './provider';
-import { FamilyView, isFamilyRole } from '../../shared/family';
+import { FamilyView, isFamilyRole, keepsPersonNames, memberCalled, nameOf, readPersonName } from '../../shared/family';
 import { PlayerPreferences, SUBTITLE_SCALES, readPlayerPreferences, writePlayerPreferences } from '../../shared/player';
 import { DESCRIPTION_LANGUAGES } from '../../shared/tmdb/describe';
 import { openLastChannelValue } from '../../shared/startup';
@@ -447,10 +447,7 @@ export function memberChange(
   name: string,
   change: { role?: string; household?: boolean }
 ): Change {
-  const member = family.members.find(candidate => candidate.username.toLowerCase() === name.trim().toLowerCase());
-  if (!member) {
-    throw new Error(`Nobody called ${JSON.stringify(name)} in the family below this account.`);
-  }
+  const member = memberCalled(family.members, name);
   if (change.role !== undefined && !isFamilyRole(change.role)) {
     throw new Error('A role is admin, member or kid.');
   }
@@ -459,7 +456,7 @@ export function memberChange(
   if (role === member.role && household === member.household) {
     throw new Error('Nothing would change.');
   }
-  const who = untrusted(member.username);
+  const who = untrusted(nameOf(member));
   const line: Line =
     change.role !== undefined
       ? ['Makes ', who, role === 'admin' ? ' an admin.' : ` a ${role}.`]
@@ -473,6 +470,30 @@ export function memberChange(
   };
 }
 
+/** The name a family member is shown by, or `none` for their username. */
+export function memberNameChange(pulled: PullResult, family: FamilyView, name: string, to: string): Change {
+  if (!keepsPersonNames(family)) {
+    throw new Error('The sync server needs an update before it can keep names.');
+  }
+  const member = memberCalled(family.members, name);
+  const displayName = to === 'none' ? null : readPersonName(to);
+  if (to !== 'none' && !displayName) {
+    throw new Error('A name is 1 to 32 characters, with at least one letter or number.');
+  }
+  if (displayName === null && member.hasSignIn === false) {
+    throw new Error(`${nameOf(member)} has no username of their own to show instead.`);
+  }
+  if (displayName === (member.displayName ?? null)) {
+    throw new Error('Nothing would change.');
+  }
+  const op: Op = { kind: 'memberName', memberId: member.id, displayName };
+  return {
+    lines: [['Shows ', untrusted(nameOf(member)), ' as ', untrusted(displayName ?? member.username), '.']],
+    ops: [op],
+    before: [currentOf(pulled, op, family)]
+  };
+}
+
 /**
  * A profile picture: `auto` (the animal from the name), one of the animals,
  * or an image already made small -- JPEG, PNG or WebP, under about 45 KB,
@@ -480,13 +501,7 @@ export function memberChange(
  * does, from a photo of any size. For this account, or for a member named.
  */
 export function pictureChange(pulled: PullResult, family: FamilyView, choice: string, memberName?: string): Change {
-  const member =
-    memberName === undefined
-      ? null
-      : family.members.find(candidate => candidate.username.toLowerCase() === memberName.trim().toLowerCase());
-  if (memberName !== undefined && !member) {
-    throw new Error(`Nobody called ${JSON.stringify(memberName)} in the family below this account.`);
-  }
+  const member = memberName === undefined ? null : memberCalled(family.members, memberName);
   const picture = choice === 'auto' ? null : choice.startsWith('data:') ? choice : `animal:${choice}`;
   if (!isProfilePicture(picture)) {
     throw new Error(`A picture is auto, one of ${PROFILE_ANIMALS.join(', ')}, or a small JPEG, PNG or WebP file.`);
@@ -496,7 +511,7 @@ export function pictureChange(pulled: PullResult, family: FamilyView, choice: st
   if (now === picture) {
     throw new Error('Nothing would change.');
   }
-  const whose: Line = member ? ["Sets ", untrusted(member.username), "'s picture to "] : ['Sets your picture to '];
+  const whose: Line = member ? ["Sets ", untrusted(nameOf(member)), "'s picture to "] : ['Sets your picture to '];
   const what =
     picture === null ? 'the animal from the name.' : picture.startsWith('animal:') ? `the ${picture.slice('animal:'.length)}.` : 'the image given.';
   return {

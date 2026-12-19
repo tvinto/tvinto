@@ -1,5 +1,6 @@
 {
   "account": {
+    "signOutNoSignIn": "To open {{name}} here again, whoever set up this household has to sign in.",
     "guides": {
       "none": "No guides yet",
       "count": {
@@ -1148,6 +1149,19 @@
     "replaced": "Replaced. The new details number things the same way, so everything stays as it was."
   },
   "family": {
+    "signIn": {
+      "title": "Give them their own sign-in",
+      "note": "With a username and password they can use Tvinto on their own devices too. They keep everything they have here.",
+      "button": "Give sign-in",
+      "done": "{{name}} can now sign in as {{username}}."
+    },
+    "signInFirst": "Give {{name}} their own sign-in first. Without one, nobody could open their account.",
+    "signsInAs": "signs in as {{username}}",
+    "notUsedYet": "not used yet",
+    "askForSignIn": "To use Tvinto on your own devices, ask {{name}} to give you your own sign-in.",
+    "notReadyHere": "{{name}} can only be opened by whoever added them, until they have their own sign-in.",
+    "saveName": "Save name",
+    "nameSaved": "They are now called {{name}}.",
     "settingUp": "Setting up {{name}}. Nothing reaches their account until you press Save & Close.",
     "setUpBy": "Set up by {{name}} · {{role}}",
     "failed": "That didn't work",
@@ -1157,6 +1171,15 @@
     "title": "Family",
     "body": "The people you set up. Each has their own account, favourites and history; you set up their subscription, guides and settings.",
     "add": {
+      "who": "Who are you adding?",
+      "household": "Someone in my household",
+      "householdSub": "Picked by name when the app opens on your devices. No password needed.",
+      "own": "Someone with their own devices",
+      "ownSub": "Signs in on their own devices with a username and password.",
+      "name": "Name",
+      "badPersonName": "Type a name of up to {{max}} characters, with at least one letter or number.",
+      "doneHousehold": "{{name}} is ready to pick when the app opens.",
+      "oldServer": "Your sync server needs an update before you can add someone by name. You can still add someone with a username and password.",
       "title": "Add someone",
       "username": "Username",
       "password": "First password",

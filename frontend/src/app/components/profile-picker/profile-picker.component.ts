@@ -6,6 +6,7 @@ import { TPipe } from '../../pipes/t.pipe';
 import { FamilyProfilesService, ProfileChoice } from '../../services/family-profiles.service';
 import { AccountService } from '../../services/account.service';
 import { TvNavigationService } from '../../services/tv-navigation.service';
+import { nameOf } from '@shared/family';
 import { t } from '../../utils/i18n';
 import { profileFace } from '../../utils/profile-face.utils';
 
@@ -16,8 +17,7 @@ import { profileFace } from '../../utils/profile-face.utils';
  * half an hour away (`shouldAskOnReturn`); reached from Account, and from the
  * TV's menu, at any time.
  *
- * No "add person" here: adding somebody means choosing a password, which is
- * done on Account → Family, not with a remote.
+ * No "add person" here: that is on Account → Family, with what they are to have.
  *
  * Large (NX-TV-10): each person a big round picture -- an animal on a colour
  * of its own, worked out from the name (profileFace), so it is the same on
@@ -47,17 +47,17 @@ import { profileFace } from '../../utils/profile-face.utils';
           >
             <span
               class="flex size-20 items-center justify-center overflow-hidden rounded-full text-white md:size-32"
-              [style.background]="faceOf(choice.username, choice.picture).background"
+              [style.background]="faceOf(nameOf(choice), choice.picture).background"
               data-profile-face
             >
               @if (profiles.switching() === choice.username) {
                 <ng-icon name="lucideLoaderCircle" size="32" class="animate-spin" />
               } @else {
-                @let face = faceOf(choice.username, choice.picture);
+                @let face = faceOf(nameOf(choice), choice.picture);
                 <img [src]="face.picture" alt="" [class]="face.own ? 'size-full object-cover' : 'size-[78%] object-contain'" draggable="false" />
               }
             </span>
-            <span class="max-w-full truncate text-base font-semibold md:text-lg">{{ choice.username }}</span>
+            <span class="max-w-full truncate text-base font-semibold md:text-lg">{{ nameOf(choice) }}</span>
             @if (choice.active) {
               <span class="-mt-2 text-xs text-muted-foreground">{{ 'profiles.lastHere' | t }}</span>
             } @else if (profiles.needsPin(choice)) {
@@ -89,6 +89,7 @@ export class ProfilePickerComponent {
   readonly error = signal('');
 
   readonly faceOf = profileFace;
+  readonly nameOf = nameOf;
 
   constructor() {
     // Nobody to choose between: nothing to ask.
@@ -122,7 +123,7 @@ export class ProfilePickerComponent {
     } catch (error) {
       this.error.set(
         error instanceof Error && error.message === 'not-ready'
-          ? t('profiles.notReady', { name: choice.username })
+          ? t(choice.hasSignIn === false ? 'family.notReadyHere' : 'profiles.notReady', { name: nameOf(choice) })
           : this.accounts.describeError(error)
       );
     }

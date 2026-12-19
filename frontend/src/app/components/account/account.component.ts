@@ -34,6 +34,7 @@ import { ProvidersComponent } from '../providers/providers.component';
 import { FamilyComponent } from '../family/family.component';
 import { DescriptionSettingsComponent } from '../description-settings/description-settings.component';
 import { ToolsComponent } from '../tools/tools.component';
+import { nameOf } from '@shared/family';
 import { FamilyProfilesService } from '../../services/family-profiles.service';
 import { DeviceSyncService } from '../../services/device-sync.service';
 import { ToastService } from '../../services/toast.service';
@@ -123,6 +124,7 @@ export class AccountComponent {
   private signOutAnywayUntil = 0;
 
   readonly account = this.accounts.account;
+  readonly nameOf = nameOf;
   readonly subscriptions = this.accounts.subscriptions;
 
   readonly sections = computed(() => {
@@ -287,6 +289,7 @@ export class AccountComponent {
       return '';
     }
     return [
+      ...(user.displayName && user.hasSignIn !== false ? [t('family.signsInAs', { username: user.username })] : []),
       t('account.subscriptions', { count: this.subscriptions().length }),
       t('account.since', { date: new Date(user.createdAt).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' }) }),
       t('server.accountOn', { name: this.serverShown })
@@ -347,10 +350,14 @@ export class AccountComponent {
    * and forgets the other profiles, as any sign-out does.
    */
   async signOut(): Promise<void> {
+    const user = this.account();
     const choice = this.accounts.localProfile.supported
       ? await this.confirm.choose({
-          title: t('local.signOutTitle', { name: this.account()?.username ?? '' }),
-          message: t('local.signOutBody'),
+          title: t('local.signOutTitle', { name: user ? nameOf(user) : '' }),
+          message:
+            user?.hasSignIn === false
+              ? `${t('local.signOutBody')} ${t('account.signOutNoSignIn', { name: nameOf(user) })}`
+              : t('local.signOutBody'),
           confirmLabel: t('local.keep'),
           otherLabel: t('local.remove')
         })

@@ -1,5 +1,6 @@
 {
   "account": {
+    "signOutNoSignIn": "Da tukaj znova odprete profil {{name}}, se mora prijaviti oseba, ki je nastavila to gospodinjstvo.",
     "guides": {
       "none": "Še ni vodičev",
       "count": {
@@ -1234,6 +1235,19 @@
     "replaced": "Zamenjano. Novi podatki vse oštevilčijo enako, zato vse ostane, kot je bilo."
   },
   "family": {
+    "signIn": {
+      "title": "Dajte jim lastno prijavo",
+      "note": "Z uporabniškim imenom in geslom lahko uporabljajo Tvinto tudi na svojih napravah. Obdržijo vse, kar imajo tukaj.",
+      "button": "Daj prijavo",
+      "done": "{{name}} se zdaj lahko prijavi kot {{username}}."
+    },
+    "signInFirst": "{{name}} najprej potrebuje lastno prijavo. Brez nje tega računa ne bi mogel odpreti nihče.",
+    "signsInAs": "prijavi se kot {{username}}",
+    "notUsedYet": "še ni uporabljeno",
+    "askForSignIn": "Za Tvinto na lastnih napravah prosite za lastno prijavo. Da vam jo lahko {{name}}.",
+    "notReadyHere": "Profil {{name}} lahko odpre samo tisti, ki ga je dodal, dokler ne dobi lastne prijave.",
+    "saveName": "Shrani ime",
+    "nameSaved": "Novo ime je {{name}}.",
     "settingUp": "Nastavljam {{name}}. Nič ne pride v ta račun, dokler ne pritisnete Shrani in zapri.",
     "setUpBy": "Nastavil {{name}} · {{role}}",
     "failed": "To ni uspelo",
@@ -1243,6 +1257,15 @@
     "title": "Družina",
     "body": "Osebe, ki jih nastavljate. Vsaka ima svoj račun, priljubljene in zgodovino; vi nastavite njihovo naročnino, vodiče in nastavitve.",
     "add": {
+      "who": "Koga dodajate?",
+      "household": "Nekoga iz mojega gospodinjstva",
+      "householdSub": "Izbere se po imenu, ko se aplikacija odpre na vaših napravah. Geslo ni potrebno.",
+      "own": "Nekoga z lastnimi napravami",
+      "ownSub": "Prijavi se na svojih napravah z uporabniškim imenom in geslom.",
+      "name": "Ime",
+      "badPersonName": "Vnesite ime z največ {{max}} znaki in vsaj eno črko ali številko.",
+      "doneHousehold": "{{name}} je na izbiro, ko se aplikacija odpre.",
+      "oldServer": "Vaš strežnik za sinhronizacijo je treba posodobiti, preden lahko dodate osebo po imenu. Še vedno lahko dodate osebo z uporabniškim imenom in geslom.",
       "title": "Dodaj nekoga",
       "username": "Uporabniško ime",
       "password": "Prvo geslo",

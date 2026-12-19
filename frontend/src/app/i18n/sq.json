@@ -1,5 +1,6 @@
 {
   "account": {
+    "signOutNoSignIn": "Për ta hapur përsëri {{name}} këtu, duhet të hyjë personi që e ka konfiguruar këtë shtëpi.",
     "guides": {
       "none": "Ende nuk ka udhëzues",
       "count": {
@@ -1166,6 +1167,19 @@
     "replaced": "U zëvendësua. Të dhënat e reja numërojnë gjithçka njësoj, ndaj gjithçka mbeti si ishte."
   },
   "family": {
+    "signIn": {
+      "title": "Jepuni hyrjen e vet",
+      "note": "Me emër përdoruesi dhe fjalëkalim mund ta përdorin Tvinto edhe në pajisjet e veta. Ruajnë gjithçka që kanë këtu.",
+      "button": "Jep hyrjen",
+      "done": "{{name}} tani mund të hyjë si {{username}}."
+    },
+    "signInFirst": "Jepini më parë {{name}} hyrjen e vet. Pa të, askush nuk do të mund ta hapte llogarinë.",
+    "signsInAs": "hyn si {{username}}",
+    "notUsedYet": "ende e papërdorur",
+    "askForSignIn": "Për ta përdorur Tvinto në pajisjet tuaja, kërkojini {{name}} t'ju japë hyrjen tuaj.",
+    "notReadyHere": "{{name}} mund të hapet vetëm nga personi që e shtoi, derisa të ketë hyrjen e vet.",
+    "saveName": "Ruaj emrin",
+    "nameSaved": "Emri i ri është {{name}}.",
     "settingUp": "Po konfigurohet {{name}}. Asgjë nuk shkon në atë llogari derisa të shtypni Ruaj dhe mbyll.",
     "setUpBy": "Konfiguruar nga {{name}} · {{role}}",
     "failed": "Kjo nuk funksionoi",
@@ -1175,6 +1189,15 @@
     "title": "Familja",
     "body": "Njerëzit që konfiguroni. Secili ka llogarinë, të preferuarat dhe historikun e vet; ju konfiguroni abonimin, udhëzuesit dhe cilësimet e tyre.",
     "add": {
+      "who": "Kë po shtoni?",
+      "household": "Dikë në shtëpinë time",
+      "householdSub": "Zgjidhet me emër kur hapet aplikacioni në pajisjet tuaja. Nuk duhet fjalëkalim.",
+      "own": "Dikë me pajisjet e veta",
+      "ownSub": "Hyn në pajisjet e veta me emër përdoruesi dhe fjalëkalim.",
+      "name": "Emri",
+      "badPersonName": "Shkruani një emër deri në {{max}} shenja, me të paktën një shkronjë ose numër.",
+      "doneHousehold": "{{name}} mund të zgjidhet kur hapet aplikacioni.",
+      "oldServer": "Serveri juaj i sinkronizimit duhet përditësuar para se të mund të shtoni dikë me emër. Mund të shtoni ende dikë me emër përdoruesi dhe fjalëkalim.",
       "title": "Shto dikë",
       "username": "Emri i përdoruesit",
       "password": "Fjalëkalimi i parë",

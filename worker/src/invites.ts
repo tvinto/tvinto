@@ -77,7 +77,7 @@ export const createInvite = async (env: Env, userId: number): Promise<Response> 
 
 export const listInvites = async (env: Env, userId: number): Promise<Response> => {
   const { results } = await env.DB.prepare(
-    `SELECT invites.id, invites.created_at, invites.expires_at, invites.used_at, users.username AS used_by
+    `SELECT invites.id, invites.created_at, invites.expires_at, invites.used_at, COALESCE(users.display_name, users.username) AS used_by
      FROM invites LEFT JOIN users ON users.id = invites.used_by
      WHERE invites.created_by = ?
      ORDER BY invites.created_at DESC

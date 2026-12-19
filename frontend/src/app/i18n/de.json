@@ -1,5 +1,6 @@
 {
   "account": {
+    "signOutNoSignIn": "Um {{name}} hier wieder zu öffnen, muss sich die Person anmelden, die diesen Haushalt eingerichtet hat.",
     "guides": {
       "none": "Noch keine Programmführer",
       "count": {
@@ -1166,6 +1167,19 @@
     "replaced": "Ersetzt. Die neuen Daten nummerieren alles gleich, also bleibt alles, wie es war."
   },
   "family": {
+    "signIn": {
+      "title": "Eigene Anmeldung geben",
+      "note": "Mit Benutzername und Passwort geht Tvinto auch auf eigenen Geräten. Alles, was hier ist, bleibt erhalten.",
+      "button": "Anmeldung geben",
+      "done": "{{name}} kann sich jetzt als {{username}} anmelden."
+    },
+    "signInFirst": "Gib {{name}} zuerst eine eigene Anmeldung. Ohne sie könnte niemand das Konto öffnen.",
+    "signsInAs": "meldet sich als {{username}} an",
+    "notUsedYet": "noch nicht benutzt",
+    "askForSignIn": "Um Tvinto auf eigenen Geräten zu nutzen, bitte {{name}} um eine eigene Anmeldung.",
+    "notReadyHere": "{{name}} kann nur von der Person geöffnet werden, die das Profil hinzugefügt hat, bis es eine eigene Anmeldung gibt.",
+    "saveName": "Name speichern",
+    "nameSaved": "Der neue Name ist {{name}}.",
     "settingUp": "{{name}} wird eingerichtet. Nichts erreicht das Konto, bis du Speichern und schließen drückst.",
     "setUpBy": "Eingerichtet von {{name}} · {{role}}",
     "failed": "Das hat nicht geklappt",
@@ -1175,6 +1189,15 @@
     "title": "Familie",
     "body": "Die Personen, die du einrichtest. Jede hat ihr eigenes Konto, eigene Favoriten und einen eigenen Verlauf; du richtest Abonnement, Programmführer und Einstellungen ein.",
     "add": {
+      "who": "Wen fügst du hinzu?",
+      "household": "Jemanden aus meinem Haushalt",
+      "householdSub": "Wird mit dem Namen ausgewählt, wenn die App auf deinen Geräten startet. Kein Passwort nötig.",
+      "own": "Jemanden mit eigenen Geräten",
+      "ownSub": "Meldet sich auf den eigenen Geräten mit Benutzername und Passwort an.",
+      "name": "Name",
+      "badPersonName": "Gib einen Namen mit höchstens {{max}} Zeichen ein, mit mindestens einem Buchstaben oder einer Ziffer.",
+      "doneHousehold": "{{name}} steht zur Wahl, wenn die App startet.",
+      "oldServer": "Dein Sync-Server braucht ein Update, bevor du jemanden nur mit Namen hinzufügen kannst. Mit Benutzername und Passwort geht es weiterhin.",
       "title": "Jemanden hinzufügen",
       "username": "Benutzername",
       "password": "Erstes Passwort",

@@ -13,7 +13,8 @@ import {
   ManagedKey,
   SessionScope,
   isFamilyRole,
-  isToolScope
+  isToolScope,
+  readPersonName
 } from '../../shared/family';
 import { D1Database, D1PreparedStatement, Env, maybeText, number, text } from './d1';
 import { HttpError, ok, readJson } from './http';
@@ -117,6 +118,54 @@ const requireSignedInItself = (caller: Caller): void => {
   }
 };
 
+/**
+ * Refuses what would leave an account nobody can open: one added by name only
+ * has no password anybody knows, so it must stay in its managers' household.
+ */
+const requireSignIn = async (db: D1Database, userId: number): Promise<void> => {
+  const row = await db.prepare('SELECT has_sign_in FROM users WHERE id = ?').bind(userId).first<{ has_sign_in: number }>();
+  if (row && number(row.has_sign_in) !== 1) {
+    throw new HttpError('Give them their own sign-in first, or nobody could open their account', 409);
+  }
+};
+
+/**
+ * The same for the accounts below one that is about to stop managing them:
+ * everybody there without a sign-in has to be in reach of another admin who
+ * holds their key.
+ */
+const requireOthersCanOpen = async (db: D1Database, managerId: number): Promise<void> => {
+  const below = await descendantsOf(db, managerId);
+  if (!below.length) {
+    return;
+  }
+  const stranded = await db
+    .prepare(
+      `SELECT display_name FROM users
+        WHERE id IN (${below.map(() => '?').join(',')}) AND has_sign_in = 0
+          AND NOT EXISTS (
+            SELECT 1 FROM managed_keys JOIN users AS manager ON manager.id = managed_keys.manager_id
+             WHERE managed_keys.member_id = users.id AND manager.id != ? AND manager.role = 'admin')
+        LIMIT 1`
+    )
+    .bind(...below, managerId)
+    .first<{ display_name: string | null }>();
+  if (stranded) {
+    throw new HttpError(
+      `${stranded.display_name ?? 'Somebody below them'} can only be opened from their account. Give ${stranded.display_name ?? 'that person'} a sign-in there first.`,
+      409
+    );
+  }
+};
+
+const personName = (value: unknown): string => {
+  const name = readPersonName(value);
+  if (!name) {
+    throw new HttpError('A name is 1 to 32 characters, with at least one letter or number', 400);
+  }
+  return name;
+};
+
 /** An admin at its own device: the only caller who may manage accounts. */
 const requireAdmin = (caller: Caller): void => {
   requireOwnSession(caller);
@@ -136,8 +185,8 @@ export const getFamily = async (env: Env, caller: Caller): Promise<Response> => 
 
   const me = await db
     .prepare(
-      `SELECT users.id, users.username, users.role, users.manager_id, users.household, users.picture,
-              account_keys.public_key, account_keys.sealed_private_key
+      `SELECT users.id, users.username, users.display_name, users.has_sign_in, users.role, users.manager_id,
+              users.household, users.picture, account_keys.public_key, account_keys.sealed_private_key
          FROM users LEFT JOIN account_keys ON account_keys.user_id = users.id
         WHERE users.id = ?`
     )
@@ -153,7 +202,7 @@ export const getFamily = async (env: Env, caller: Caller): Promise<Response> => 
   if (managerIds.length) {
     const { results } = await db
       .prepare(
-        `SELECT users.id, users.username, account_keys.public_key,
+        `SELECT users.id, users.username, users.display_name, account_keys.public_key,
                 EXISTS (SELECT 1 FROM managed_keys
                          WHERE managed_keys.member_id = ? AND managed_keys.manager_id = users.id) AS holds
            FROM users LEFT JOIN account_keys ON account_keys.user_id = users.id
@@ -168,6 +217,7 @@ export const getFamily = async (env: Env, caller: Caller): Promise<Response> => 
         managers.push({
           id,
           username: text(row['username']),
+          displayName: maybeText(row['display_name']),
           publicKey: maybeText(row['public_key']),
           holdsMyKey: number(row['holds']) === 1
         });
@@ -186,8 +236,9 @@ export const getFamily = async (env: Env, caller: Caller): Promise<Response> => 
            SELECT users.id, down.depth + 1 FROM users JOIN down ON users.manager_id = down.id
             WHERE down.depth < 32
          )
-         SELECT users.id, users.username, users.role, users.manager_id, users.household, users.picture, users.created_at,
-                account_keys.public_key,
+         SELECT users.id, users.username, users.display_name, users.has_sign_in, users.role, users.manager_id,
+                users.household, users.picture, users.created_at,
+                account_keys.public_key, account_keys.sealed_private_key,
                 (SELECT sealed_enc FROM managed_keys
                   WHERE managed_keys.member_id = users.id AND managed_keys.manager_id = ?) AS sealed_enc,
                 (SELECT MAX(last_used_at) FROM sessions
@@ -205,6 +256,8 @@ export const getFamily = async (env: Env, caller: Caller): Promise<Response> => 
       members.push({
         id: number(row['id']),
         username: text(row['username']),
+        displayName: maybeText(row['display_name']),
+        hasSignIn: number(row['has_sign_in']) === 1,
         role: isFamilyRole(row['role']) ? row['role'] : 'kid',
         managerId: number(row['manager_id']),
         household: number(row['household']) === 1,
@@ -213,7 +266,8 @@ export const getFamily = async (env: Env, caller: Caller): Promise<Response> => 
         lastUsedAt: maybeText(row['last_used_at']),
         devices: number(row['devices']),
         publicKey: maybeText(row['public_key']),
-        sealedEnc: maybeText(row['sealed_enc'])
+        sealedEnc: maybeText(row['sealed_enc']),
+        sealedPrivateKey: maybeText(row['sealed_private_key'])
       });
     }
   }
@@ -222,6 +276,8 @@ export const getFamily = async (env: Env, caller: Caller): Promise<Response> => 
     me: {
       id: caller.userId,
       username: text(me['username']),
+      displayName: maybeText(me['display_name']),
+      hasSignIn: number(me['has_sign_in']) === 1,
       role: isFamilyRole(me['role']) ? me['role'] : 'kid',
       managerId: me['manager_id'] === null ? null : number(me['manager_id']),
       household: number(me['household']) === 1,
@@ -354,6 +410,9 @@ export const saveManagedKeys = async (request: Request, env: Env, caller: Caller
 
 interface NewAccountBody {
   username?: string;
+  displayName?: unknown;
+  /** False for somebody in the household added by name only (schema.sql, has_sign_in). */
+  hasSignIn?: unknown;
   keys?: SubmittedKeys;
   role?: unknown;
   household?: unknown;
@@ -388,6 +447,9 @@ const verifierOf = async (keys: SubmittedKeys | undefined): Promise<string> => {
  * plus the key pair and the new `enc` sealed for every manager above it,
  * the caller included. So the account can be set up at once, before its owner
  * has ever signed in.
+ *
+ * Somebody added to the household by name only comes the same way, with a
+ * username and password the caller's device made up and told nobody.
  */
 export const addMember = async (request: Request, env: Env, caller: Caller): Promise<Response> => {
   requireAdmin(caller);
@@ -404,16 +466,40 @@ export const addMember = async (request: Request, env: Env, caller: Caller): Pro
   if (!isPublicKey(body.publicKey) || !isSealedText(body.sealedPrivateKey, 'sb1$')) {
     throw new HttpError('A public key and a sealed private key are required', 400);
   }
+  const displayName = body.displayName === undefined || body.displayName === null ? null : personName(body.displayName);
+  const hasSignIn = body.hasSignIn !== false;
+  if (!hasSignIn) {
+    if (!displayName || body.household !== true) {
+      throw new HttpError('Somebody without a sign-in needs a name and a place in the household', 400);
+    }
+    // Checked before anything is written: without it nobody could ever open the account.
+    const handed = Array.isArray(body.managedKeys) ? (body.managedKeys as Partial<ManagedKey>[]) : [];
+    if (!handed.some(entry => Number(entry?.managerId) === caller.userId && isSealedText(entry?.sealedEnc, 'pk1$'))) {
+      throw new HttpError('Somebody without a sign-in needs their key handed to you', 400);
+    }
+  }
   const verifier = await verifierOf(body.keys);
 
   const at = now();
   const created = await env.DB.prepare(
-    `INSERT INTO users (username, username_folded, auth_verifier, created_at, updated_at, role, manager_id, household)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO users (username, username_folded, auth_verifier, created_at, updated_at, role, manager_id, household,
+                        display_name, has_sign_in)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(username_folded) DO NOTHING
      RETURNING id`
   )
-    .bind(username, fold(username), verifier, at, at, role, caller.userId, body.household === true ? 1 : 0)
+    .bind(
+      username,
+      fold(username),
+      verifier,
+      at,
+      at,
+      role,
+      caller.userId,
+      body.household === true ? 1 : 0,
+      displayName,
+      hasSignIn ? 1 : 0
+    )
     .first<{ id: number }>();
 
   if (!created) {
@@ -435,7 +521,7 @@ export const addMember = async (request: Request, env: Env, caller: Caller): Pro
   return ok({ id: memberId, username, role, createdAt: at }, 201);
 };
 
-/** Changes an account's role, or whether it is a profile on its managers' devices. */
+/** Changes an account's role, the name it is shown by, or whether it is a profile on its managers' devices. */
 export const changeMember = async (
   request: Request,
   env: Env,
@@ -444,7 +530,7 @@ export const changeMember = async (
 ): Promise<Response> => {
   requireAdmin(caller);
   await requireManagerOf(env.DB, caller, memberId);
-  const body = await readJson<{ role?: unknown; household?: unknown; picture?: unknown }>(request);
+  const body = await readJson<{ role?: unknown; household?: unknown; picture?: unknown; displayName?: unknown }>(request);
 
   const sets: string[] = [];
   const values: unknown[] = [];
@@ -452,12 +538,18 @@ export const changeMember = async (
     if (!isFamilyRole(body.role)) {
       throw new HttpError('A role is admin, member or kid', 400);
     }
+    if (body.role !== 'admin') {
+      await requireOthersCanOpen(env.DB, memberId);
+    }
     sets.push('role = ?');
     values.push(body.role);
   }
   if (body.household !== undefined) {
     if (typeof body.household !== 'boolean') {
       throw new HttpError('household is true or false', 400);
+    }
+    if (!body.household) {
+      await requireSignIn(env.DB, memberId);
     }
     sets.push('household = ?');
     values.push(body.household ? 1 : 0);
@@ -468,6 +560,14 @@ export const changeMember = async (
     }
     sets.push('picture = ?');
     values.push(body.picture);
+  }
+  if (body.displayName !== undefined) {
+    if (body.displayName === null) {
+      // Their username was made up by a device and means nothing to anybody.
+      await requireSignIn(env.DB, memberId);
+    }
+    sets.push('display_name = ?');
+    values.push(body.displayName === null ? null : personName(body.displayName));
   }
   if (!sets.length) {
     throw new HttpError('Nothing to change', 400);
@@ -538,9 +638,12 @@ export const memberSession = async (
  *
  * The caller's device has already sealed the account's subscription and
  * guides again under the new `enc`, through a setup session. What arrives
- * here is the new verifier, a new key pair (the old private key was sealed
- * under the forgotten password), and the new `enc` for the managers. Every
+ * here is the new verifier, the key pair (the private half sealed again; the
+ * same pair, so what the accounts below handed up still opens), and the new `enc` for the managers. Every
  * session the account had ends, as a password change ends them.
+ *
+ * For somebody added by name only this is their first sign-in, and comes with
+ * the username they will use: nobody was ever told the one they have.
  */
 export const resetMemberPassword = async (
   request: Request,
@@ -561,8 +664,37 @@ export const resetMemberPassword = async (
     : [];
   const keyStatements = await managedKeyStatements(env.DB, caller, keys);
 
+  const username = body.username === undefined ? null : String(body.username).trim();
+  if (username !== null) {
+    if (!USERNAME_PATTERN.test(username)) {
+      throw new HttpError(
+        'Username must be 3 to 32 characters, using letters, numbers, dot, dash or underscore',
+        400
+      );
+    }
+    // Only a first sign-in chooses one: devices keep what they hold of an account under its username.
+    const renamed = await env.DB.prepare(
+      `UPDATE users SET username = ?, username_folded = ?
+        WHERE id = ? AND has_sign_in = 0 AND NOT EXISTS (SELECT 1 FROM users WHERE username_folded = ? AND id != ?)`
+    )
+      .bind(username, fold(username), memberId, fold(username), memberId)
+      .run();
+    if ((renamed.meta?.changes ?? 0) === 0) {
+      const member = await env.DB.prepare('SELECT has_sign_in FROM users WHERE id = ?')
+        .bind(memberId)
+        .first<{ has_sign_in: number }>();
+      throw number(member?.has_sign_in) === 1
+        ? new HttpError('They already have a username', 409)
+        : new HttpError('That username is taken', 409);
+    }
+  }
+
   await env.DB.batch([
-    env.DB.prepare('UPDATE users SET auth_verifier = ?, updated_at = ? WHERE id = ?').bind(verifier, now(), memberId),
+    env.DB.prepare('UPDATE users SET auth_verifier = ?, has_sign_in = 1, updated_at = ? WHERE id = ?').bind(
+      verifier,
+      now(),
+      memberId
+    ),
     // The old enc, sealed for every manager, opens nothing any more.
     env.DB.prepare('DELETE FROM managed_keys WHERE member_id = ?').bind(memberId),
     ...keyStatements
@@ -610,6 +742,7 @@ const release = async (db: D1Database, memberId: number): Promise<void> => {
 export const releaseMember = async (env: Env, caller: Caller, memberId: number): Promise<Response> => {
   requireAdmin(caller);
   await requireManagerOf(env.DB, caller, memberId);
+  await requireSignIn(env.DB, memberId);
   await release(env.DB, memberId);
   return ok({ released: true });
 };
@@ -620,6 +753,7 @@ export const leaveFamily = async (env: Env, caller: Caller): Promise<Response> =
   if (caller.role === 'kid') {
     throw new HttpError('Ask whoever set up this account', 403);
   }
+  await requireSignIn(env.DB, caller.userId);
   await release(env.DB, caller.userId);
   return ok({ released: true });
 };
@@ -632,6 +766,7 @@ export const leaveFamily = async (env: Env, caller: Caller): Promise<Response> =
 export const deleteMember = async (env: Env, caller: Caller, memberId: number): Promise<Response> => {
   requireAdmin(caller);
   await requireManagerOf(env.DB, caller, memberId);
+  await requireOthersCanOpen(env.DB, memberId);
 
   const row = await env.DB.prepare('SELECT manager_id FROM users WHERE id = ?')
     .bind(memberId)
@@ -663,6 +798,7 @@ export const joinFamily = async (request: Request, env: Env, caller: Caller): Pr
   if (!typed) {
     throw new HttpError('An invite code is required', 400);
   }
+  await requireSignIn(env.DB, caller.userId);
 
   const claimed = await claimInvite(env.DB, typed);
   if (!claimed) {

@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { fromBase64, toBase64 } from '@shared/auth/accountKeys';
 import { ACCOUNT_TMDB_KEY_PATH } from '@shared/tmdb/accountKey';
 import { makeKeyPair, openPrivateKey, openWith, sealFor, sealPrivateKey } from '@shared/auth/keyPair';
-import { FamilyMember, FamilyRole, FamilyView, ManagedKey } from '@shared/family';
+import { FamilyMember, FamilyRole, FamilyView, ManagedKey, keepsPersonNames, nameOf } from '@shared/family';
 import { ProviderRecord, newTag, readProviderRecord, recordId, tagged } from '@shared/providers/providerRecord';
 import {
   FamilyLink,
@@ -25,7 +25,10 @@ import { AccountKeysService } from './account-keys.service';
 import { ProviderAccessService } from './provider-access.service';
 import { GuideSourcesService } from './guide-sources.service';
 import { SettingsService } from './settings.service';
-import { fold, readVault, writeVault } from '../utils/profile-vault.utils';
+import { t } from '../utils/i18n';
+import { fold, forgetProfile, readVault, writeVault } from '../utils/profile-vault.utils';
+import { moveDrawers } from '../utils/local-drawers.utils';
+import { madeUpPassword, madeUpUsername } from '../utils/made-up-sign-in.utils';
 
 /** What the Family page asks for when adding somebody. */
 export interface NewMember {
@@ -33,6 +36,19 @@ export interface NewMember {
   password: string;
   role: FamilyRole;
   household: boolean;
+}
+
+/** Somebody in the household, who is picked by name and has no sign-in of their own. */
+export interface NewHouseholdMember {
+  displayName: string;
+  role: FamilyRole;
+}
+
+/** What was asked needs somebody to have a sign-in of their own first. */
+export class NoSignInError extends Error {
+  constructor(readonly who: string) {
+    super('no-sign-in');
+  }
 }
 
 /** A setup session for one member, kept for the launch. */
@@ -135,7 +151,7 @@ export class FamilyService {
   async load(): Promise<FamilyView> {
     const view = await this.get<FamilyView>('/family');
     this.view.set(view);
-    this.accounts.adoptFamilyPlace(view.me.role, view.me.managerId, view.me.household);
+    this.accounts.adoptFamilyPlace(view.me);
     // Whoever is in the household now is who "Who's watching?" offers.
     this.rememberHousehold(view);
     return view;
@@ -203,7 +219,14 @@ export class FamilyService {
         ...vault,
         household: view.members
           .filter(member => member.household)
-          .map(member => ({ id: member.id, username: member.username, role: member.role, picture: member.picture ?? null }))
+          .map(member => ({
+            id: member.id,
+            username: member.username,
+            displayName: member.displayName ?? null,
+            hasSignIn: member.hasSignIn !== false,
+            role: member.role,
+            picture: member.picture ?? null
+          }))
       });
     } catch {
       // The picker then offers what it offered last time.
@@ -212,6 +235,19 @@ export class FamilyService {
 
   // --- Accounts ------------------------------------------------------------
 
+  /** Why something about the family failed, in the app's own words where it has them. */
+  describeFailure(error: unknown): string {
+    if (error instanceof NoSignInError) {
+      return t('family.signInFirst', { name: error.who });
+    }
+    const reason = error instanceof Error ? error.message : '';
+    return reason === 'not-ready'
+      ? t('family.notReady')
+      : reason === 'server-too-old'
+        ? t('family.add.oldServer')
+        : this.accounts.describeError(error);
+  }
+
   /**
    * Makes an account below this one, with a first password chosen here.
    *
@@ -219,14 +255,42 @@ export class FamilyService {
    * `enc` sealed for every account that will be above it -- so it can be set
    * up at once, before its owner has signed in anywhere.
    */
-  async addMember(input: NewMember): Promise<number> {
+  addMember(input: NewMember): Promise<number> {
+    const { username, role, household } = input;
+    return this.createMember(input.password, { username: username.trim(), role, household });
+  }
+
+  /**
+   * Makes somebody in the household, by name. Theirs is a full account all
+   * the same, so this device makes up a username and a password for it. The
+   * password goes into the keys and nowhere else: who opens the account is
+   * its managers, with the `enc` sealed for them.
+   */
+  async addHouseholdMember(input: NewHouseholdMember): Promise<number> {
+    // Asked again rather than taken from the view: the server may have been updated since.
+    if (!keepsPersonNames(await this.load())) {
+      throw new Error('server-too-old');
+    }
+    return this.createMember(madeUpPassword(), {
+      username: madeUpUsername(),
+      displayName: input.displayName,
+      hasSignIn: false,
+      role: input.role,
+      household: true
+    });
+  }
+
+  private async createMember(
+    password: string,
+    account: { username: string; role: FamilyRole; household: boolean; displayName?: string; hasSignIn?: boolean }
+  ): Promise<number> {
     const view = this.view() ?? (await this.load());
     if (!this.privateKey) {
       await this.ensureKeyPair(view);
     }
     const mine = this.view() ?? view;
 
-    const { keys, enc } = await this.keys.deriveDetached(input.password, this.keys.freshSalt());
+    const { keys, enc } = await this.keys.deriveDetached(password, this.keys.freshSalt());
     const pair = await makeKeyPair();
     const managedKeys = await this.sealForManagers(enc, [
       { id: mine.me.id, publicKey: mine.me.publicKey },
@@ -234,10 +298,8 @@ export class FamilyService {
     ]);
 
     const created = await this.post<{ id: number }>('/family/members', {
-      username: input.username.trim(),
+      ...account,
       keys,
-      role: input.role,
-      household: input.household,
       publicKey: pair.publicKey,
       sealedPrivateKey: await sealPrivateKey(pair, enc),
       managedKeys
@@ -246,13 +308,24 @@ export class FamilyService {
     return created.id;
   }
 
-  async changeMember(member: FamilyMember, change: { role?: FamilyRole; household?: boolean; picture?: string | null }): Promise<void> {
+  async changeMember(member: FamilyMember, change: { role?: FamilyRole; household?: boolean; picture?: string | null; displayName?: string | null }): Promise<void> {
+    if (change.household === false) {
+      this.requireSignIn(member);
+    }
     await this.post(`/family/members/${member.id}`, change);
     await this.load();
   }
 
+  /** Out of the household, or the family, nobody could open an account that has no sign-in. */
+  private requireSignIn(member: FamilyMember): void {
+    if (member.hasSignIn === false) {
+      throw new NoSignInError(nameOf(member));
+    }
+  }
+
   /** Out of the family: it keeps its account, and what was shared with it stays shared until withdrawn. */
   async release(member: FamilyMember): Promise<void> {
+    this.requireSignIn(member);
     await this.post(`/family/members/${member.id}/release`, {});
     this.dropLink(member.id);
     this.sessions.delete(member.id);
@@ -284,16 +357,22 @@ export class FamilyService {
    * old `enc`, which this device holds; they are sealed again under the new one
    * first, through a setup session, and only then is the password replaced --
    * which ends that session along with every other the member had.
+   *
+   * With a username it is the first sign-in of somebody added by name only,
+   * who goes by it from then on.
    */
-  async resetPassword(member: FamilyMember, password: string): Promise<void> {
+  async resetPassword(member: FamilyMember, password: string, username?: string): Promise<void> {
     const view = this.view() ?? (await this.load());
     const old = await this.setupSession(member);
     const { keys, enc } = await this.keys.deriveDetached(password, this.keys.freshSalt());
 
     const undo = await this.reseal(old.enc, enc, old.token);
-    const pair = await makeKeyPair();
+    // The same pair where it can be opened: what the accounts below handed up is sealed for it.
+    const kept = member.sealedPrivateKey ? await openPrivateKey(member.sealedPrivateKey, old.enc) : null;
+    const pair = kept && member.publicKey ? { publicKey: member.publicKey, privateKey: kept } : await makeKeyPair();
     try {
       await this.post(`/family/members/${member.id}/password`, {
+        ...(username ? { username } : {}),
         keys,
         publicKey: pair.publicKey,
         sealedPrivateKey: await sealPrivateKey(pair, enc),
@@ -304,7 +383,31 @@ export class FamilyService {
       throw error;
     }
     this.sessions.delete(member.id);
+    this.forgetEndedProfile(member.username, username ?? member.username);
     await this.load();
+  }
+
+  /**
+   * A profile this device keeps of a member whose sessions just ended: its
+   * stashed session and key open nothing now, so the next pick starts it
+   * afresh. What it holds under their old username moves to the new one.
+   */
+  private forgetEndedProfile(before: string, after: string): void {
+    try {
+      const vault = readVault(localStorage);
+      if (!vault || vault.active === fold(before)) {
+        return;
+      }
+      if (fold(before) !== fold(after)) {
+        moveDrawers(localStorage, fold(before), fold(after));
+        writeVault(localStorage, forgetProfile(localStorage, vault, fold(before)));
+        return;
+      }
+      const { [fold(before)]: _ended, ...stash } = vault.stash;
+      writeVault(localStorage, { ...vault, stash });
+    } catch {
+      // Then switching to them finds the session ended, and makes a new one (FamilyProfilesService).
+    }
   }
 
   /**
@@ -525,7 +628,8 @@ export class FamilyService {
   }
 
   private async handProvider(session: SetupSession, record: ProviderRecord, tag: string): Promise<void> {
-    const me = this.view()?.me.username ?? this.accounts.account()?.username ?? '';
+    const self = this.view()?.me ?? this.accounts.account();
+    const me = self ? nameOf(self) : '';
     const given: ProviderRecord = { ...record, tag, enabled: true, sharedBy: me };
     await firstValueFrom(
       this.http.post(
@@ -700,7 +804,7 @@ export class FamilyService {
           }
         }
       } catch (error) {
-        console.warn(`Could not bring ${member.username} up to date`, error instanceof Error ? error.message : '');
+        console.warn(`Could not bring ${nameOf(member)} up to date`, error instanceof Error ? error.message : '');
       }
       if (changed) {
         this.saveLink(member.id, link);

@@ -1,5 +1,6 @@
 {
   "account": {
+    "signOutNoSignIn": "Para abrir {{name}} aqui de novo, quem configurou esta casa precisa entrar.",
     "guides": {
       "none": "Nenhum guia ainda",
       "count": {
@@ -1166,6 +1167,19 @@
     "replaced": "Substituído. Os novos dados numeram tudo do mesmo jeito, então tudo ficou como estava."
   },
   "family": {
+    "signIn": {
+      "title": "Dar acesso próprio",
+      "note": "Com nome de usuário e senha, a pessoa também pode usar o Tvinto nos próprios dispositivos. Ela mantém tudo o que tem aqui.",
+      "button": "Dar acesso",
+      "done": "{{name}} agora pode entrar como {{username}}."
+    },
+    "signInFirst": "Primeiro dê a {{name}} um acesso próprio. Sem ele, ninguém conseguiria abrir a conta.",
+    "signsInAs": "entra como {{username}}",
+    "notUsedYet": "ainda não usado",
+    "askForSignIn": "Para usar o Tvinto nos seus próprios dispositivos, peça a {{name}} um acesso próprio.",
+    "notReadyHere": "Só quem adicionou {{name}} pode abrir o perfil, até ter um acesso próprio.",
+    "saveName": "Salvar nome",
+    "nameSaved": "O novo nome é {{name}}.",
     "settingUp": "Configurando {{name}}. Nada vai para essa conta até você tocar em Salvar e fechar.",
     "setUpBy": "Configurado por {{name}} · {{role}}",
     "failed": "Não deu certo",
@@ -1175,6 +1189,15 @@
     "title": "Família",
     "body": "Pessoas que você configura. Cada uma tem a própria conta, favoritos e histórico; você configura a assinatura, os guias e as configurações delas.",
     "add": {
+      "who": "Quem você está adicionando?",
+      "household": "Alguém da minha casa",
+      "householdSub": "É escolhido pelo nome quando o app abre nos seus dispositivos. Não precisa de senha.",
+      "own": "Alguém com dispositivos próprios",
+      "ownSub": "Entra nos próprios dispositivos com nome de usuário e senha.",
+      "name": "Nome",
+      "badPersonName": "Digite um nome de até {{max}} caracteres, com pelo menos uma letra ou número.",
+      "doneHousehold": "{{name}} já pode ser escolhido quando o app abrir.",
+      "oldServer": "Seu servidor de sincronização precisa de uma atualização antes de você adicionar alguém pelo nome. Você ainda pode adicionar alguém com nome de usuário e senha.",
       "title": "Adicionar alguém",
       "username": "Nome de usuário",
       "password": "Primeira senha",

@@ -8,6 +8,7 @@ import { AccountService } from './account.service';
 import { LocalProfileService } from './local-profile.service';
 import { ProviderAccessService } from './provider-access.service';
 import { ServiceKindService } from './service-kind.service';
+import { VAULT_KEY, readVault } from '../utils/profile-vault.utils';
 
 /**
  * The check of a kept session at launch (30 November): a television woken
@@ -55,5 +56,44 @@ describe('AccountService keeping a session at launch', () => {
 
     expect(await firstValueFrom(accounts.refresh())).toBe(false);
     expect(accounts.getToken()).toBeNull();
+  });
+
+  // Somebody added to the household by name only has nothing to type into a sign-in form.
+  describe('a household profile whose session is refused', () => {
+    const refusedAs = (role: string, pin: boolean) => {
+      const lock = pin ? { parentalLock: JSON.stringify({ hash: 'h', salt: 's' }) } : {};
+      localStorage.setItem(
+        VAULT_KEY,
+        JSON.stringify({
+          home: 'petar',
+          active: 'ana',
+          scope: 'full',
+          lastSeenAt: null,
+          household: [{ id: 2, username: 'ana', role }],
+          stash: { petar: { xtream_session_token: 'homes', xtream_settings: JSON.stringify(lock) } }
+        })
+      );
+      const accounts = accountsAnswering(() => throwError(() => new HttpErrorResponse({ status: 401 })));
+      accounts.account.set({ id: 2, username: 'ana', createdAt: '', role: role as 'kid' });
+      // Two requests under way are refused alike; the second must not cost the home account its session.
+      accounts.sessionRefused();
+      accounts.sessionRefused();
+      return readVault(localStorage)!;
+    };
+
+    beforeEach(() => jest.spyOn(console, 'error').mockImplementation(() => undefined)); // jsdom cannot navigate
+    afterEach(() => jest.restoreAllMocks());
+
+    it('hands the device back to the account that signed in on it', () => {
+      expect(refusedAs('member', true).active).toBe('petar');
+      expect(localStorage.getItem('xtream_session_token')).toBe('homes');
+    });
+
+    it("but not out of a kid's profile into an account with a PIN", () => {
+      expect(refusedAs('kid', true).active).toBe('ana');
+      localStorage.clear();
+      TestBed.resetTestingModule();
+      expect(refusedAs('kid', false).active).toBe('petar');
+    });
   });
 });

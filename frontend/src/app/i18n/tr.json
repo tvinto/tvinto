@@ -1,5 +1,6 @@
 {
   "account": {
+    "signOutNoSignIn": "{{name}} profilini burada yeniden açmak için bu haneyi kuran kişinin giriş yapması gerekir.",
     "guides": {
       "none": "Henüz rehber yok",
       "count": {
@@ -1166,6 +1167,19 @@
     "replaced": "Değiştirildi. Yeni bilgiler her şeyi aynı şekilde numaralandırıyor, böylece her şey olduğu gibi kalır."
   },
   "family": {
+    "signIn": {
+      "title": "Kendi girişini verin",
+      "note": "Kullanıcı adı ve parolayla Tvinto'yu kendi cihazlarında da kullanabilir. Burada olan her şey korunur.",
+      "button": "Giriş ver",
+      "done": "{{name}} artık {{username}} olarak giriş yapabilir."
+    },
+    "signInFirst": "Önce {{name}} için ayrı bir giriş verin. Giriş olmadan hesabı kimse açamaz.",
+    "signsInAs": "{{username}} olarak giriş yapar",
+    "notUsedYet": "henüz kullanılmadı",
+    "askForSignIn": "Tvinto'yu kendi cihazlarınızda kullanmak için {{name}} adlı kişiden size ayrı bir giriş vermesini isteyin.",
+    "notReadyHere": "Kendi girişi olana kadar {{name}} profilini yalnızca onu ekleyen kişi açabilir.",
+    "saveName": "Adı kaydet",
+    "nameSaved": "Yeni ad: {{name}}.",
     "settingUp": "{{name}} kuruluyor. Kaydet ve kapat'a basana kadar hesabına hiçbir şey ulaşmaz.",
     "setUpBy": "Kuran: {{name}} · {{role}}",
     "failed": "Bu işe yaramadı",
@@ -1175,6 +1189,15 @@
     "title": "Aile",
     "body": "Kurduğunuz kişiler. Her birinin kendi hesabı, favorileri ve geçmişi vardır; aboneliklerini, rehberlerini ve ayarlarını siz kurarsınız.",
     "add": {
+      "who": "Kimi ekliyorsunuz?",
+      "household": "Hanemden biri",
+      "householdSub": "Uygulama cihazlarınızda açılınca adıyla seçilir. Parola gerekmez.",
+      "own": "Kendi cihazları olan biri",
+      "ownSub": "Kendi cihazlarında kullanıcı adı ve parolayla giriş yapar.",
+      "name": "Ad",
+      "badPersonName": "En fazla {{max}} karakterlik, en az bir harf veya rakam içeren bir ad yazın.",
+      "doneHousehold": "{{name}} artık uygulama açılınca seçilebilir.",
+      "oldServer": "Birini adıyla ekleyebilmeniz için eşitleme sunucunuzun güncellenmesi gerekiyor. Kullanıcı adı ve parolayla hâlâ birini ekleyebilirsiniz.",
       "title": "Birini ekle",
       "username": "Kullanıcı adı",
       "password": "İlk parola",

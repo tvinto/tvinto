@@ -12,7 +12,7 @@ import {
   tap,
   timeout
 } from 'rxjs';
-import { Account, ProviderSubscription, ProviderSubscriptionInput } from '@shared/types';
+import { Account, ProviderSubscription, ProviderSubscriptionInput, SETTING_KEYS } from '@shared/types';
 import { Capacitor } from '@capacitor/core';
 import { API_URL } from './api-url';
 import { ProviderAccessService } from './provider-access.service';
@@ -25,13 +25,17 @@ import { t } from '../utils/i18n';
 import {
   ProfileScope,
   VAULT_KEY,
+  activate,
   forgetProfile,
   fold,
   homeVault,
   readVault,
+  stashActive,
+  stashedValue,
   storageNameOf,
   writeVault
 } from '../utils/profile-vault.utils';
+import { readLockSettings } from '../utils/category-lock.utils';
 
 /**
  * How long to wait for the server to vouch for a session before going on
@@ -49,6 +53,7 @@ const SESSION_CHECK_TIMEOUT_MS = 4000;
 const TOKEN_KEY = 'xtream_session_token';
 const ACCOUNT_KEY = 'xtream_account';
 const SUBSCRIPTIONS_KEY = 'xtream_subscriptions';
+const SETTINGS_KEY = 'xtream_settings';
 
 /**
  * Where the session token lives, which is not the same question on each.
@@ -357,6 +362,9 @@ export class AccountService {
    * overnight woke up having thrown away its own copy of the account.
    */
   sessionRefused(): void {
+    if (this.returnToHomeAccount()) {
+      return;
+    }
     this.token.set(null);
     this.account.set(null);
     this.subscriptions.set([]);
@@ -366,6 +374,44 @@ export class AccountService {
       tokenStore().removeItem(TOKEN_KEY);
     } catch {
       // The in-memory token is already gone, which is what stops it being sent.
+    }
+  }
+
+  private returningHome = false;
+
+  /**
+   * A household profile whose session ended -- a new password, or the
+   * manager's own session gone -- hands the device back to the account that
+   * signed in on it, which asks who is watching. A sign-in form would be a
+   * dead end: it is not the profile's to fill in, and somebody added by name
+   * only has nothing to type there. Not out of a kid's profile into an
+   * account with a PIN, which nothing here has asked for.
+   */
+  private returnToHomeAccount(): boolean {
+    if (this.returningHome) {
+      // Every request under way is refused alike, and the device is the home account's already.
+      return true;
+    }
+    if (!this.token()) {
+      // Refused already, and kept at the sign-in form: whose profile it was is no longer known here.
+      return false;
+    }
+    try {
+      const vault = readVault(localStorage);
+      if (!vault || vault.scope !== 'full' || vault.active === vault.home || !stashedValue(vault, vault.home, TOKEN_KEY)) {
+        return false;
+      }
+      const settings = JSON.parse(stashedValue(vault, vault.home, SETTINGS_KEY) ?? '{}') as Record<string, string>;
+      if (this.role() === 'kid' && readLockSettings(settings[SETTING_KEYS.parentalLock] ?? null)) {
+        return false;
+      }
+      writeVault(localStorage, activate(localStorage, stashActive(localStorage, vault), vault.home, 'full'));
+      this.returningHome = true;
+      // Every service reads storage as it starts (FamilyProfilesService.restart).
+      window.location.replace(document.baseURI);
+      return true;
+    } catch {
+      return false;
     }
   }
 
@@ -475,12 +521,14 @@ export class AccountService {
    * Where the account stands in its family, as the service just said. Kept
    * with the account, so a kid's device knows it is one with no network.
    */
-  adoptFamilyPlace(role: 'admin' | 'member' | 'kid', managerId: number | null, household: boolean): void {
+  adoptFamilyPlace(me: Pick<Account, 'role' | 'managerId' | 'household' | 'displayName' | 'hasSignIn'>): void {
     const account = this.account();
-    if (!account || (account.role === role && account.managerId === managerId && account.household === household)) {
+    const { role, managerId, household, displayName, hasSignIn } = me;
+    const place = { role, managerId, household, displayName, hasSignIn };
+    if (!account || (Object.keys(place) as Array<keyof typeof place>).every(key => account[key] === place[key])) {
       return;
     }
-    const placed = { ...account, role, managerId, household };
+    const placed = { ...account, ...place };
     this.account.set(placed);
     this.storeAccount(placed);
   }

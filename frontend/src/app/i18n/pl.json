@@ -1,5 +1,6 @@
 {
   "account": {
+    "signOutNoSignIn": "Aby znowu otworzyć tu profil {{name}}, musi się zalogować osoba, która skonfigurowała ten dom.",
     "guides": {
       "none": "Jeszcze brak przewodników",
       "count": {
@@ -1234,6 +1235,19 @@
     "replaced": "Zastąpiono. Nowe dane numerują wszystko tak samo, więc wszystko zostało jak było."
   },
   "family": {
+    "signIn": {
+      "title": "Daj własne logowanie",
+      "note": "Z nazwą użytkownika i hasłem można używać Tvinto także na własnych urządzeniach. Wszystko, co jest tutaj, zostaje.",
+      "button": "Daj logowanie",
+      "done": "{{name}} może się teraz logować jako {{username}}."
+    },
+    "signInFirst": "{{name}} potrzebuje najpierw własnego logowania. Bez niego nikt nie mógłby otworzyć tego konta.",
+    "signsInAs": "loguje się jako {{username}}",
+    "notUsedYet": "jeszcze nieużywane",
+    "askForSignIn": "Aby używać Tvinto na własnych urządzeniach, poproś o własne logowanie. Może je dać {{name}}.",
+    "notReadyHere": "Profil {{name}} może otworzyć tylko osoba, która go dodała, dopóki nie ma własnego logowania.",
+    "saveName": "Zapisz imię",
+    "nameSaved": "Nowe imię to {{name}}.",
     "settingUp": "Konfiguruję {{name}}. Nic nie trafi do tego konta, dopóki nie naciśniesz Zapisz i zamknij.",
     "setUpBy": "Skonfigurowane przez {{name}} · {{role}}",
     "failed": "Nie udało się",
@@ -1243,6 +1257,15 @@
     "title": "Rodzina",
     "body": "Osoby, które konfigurujesz. Każda ma własne konto, ulubione i historię; Ty konfigurujesz jej subskrypcję, przewodniki i ustawienia.",
     "add": {
+      "who": "Kogo dodajesz?",
+      "household": "Kogoś z mojego domu",
+      "householdSub": "Wybiera się po imieniu, gdy aplikacja otwiera się na twoich urządzeniach. Bez hasła.",
+      "own": "Kogoś z własnymi urządzeniami",
+      "ownSub": "Loguje się na swoich urządzeniach nazwą użytkownika i hasłem.",
+      "name": "Imię",
+      "badPersonName": "Wpisz imię do {{max}} znaków, z co najmniej jedną literą lub cyfrą.",
+      "doneHousehold": "{{name}} jest do wyboru po otwarciu aplikacji.",
+      "oldServer": "Twój serwer synchronizacji wymaga aktualizacji, zanim dodasz kogoś po imieniu. Nadal możesz dodać kogoś z nazwą użytkownika i hasłem.",
       "title": "Dodaj kogoś",
       "username": "Nazwa użytkownika",
       "password": "Pierwsze hasło",

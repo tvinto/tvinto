@@ -32,8 +32,13 @@ export type Op =
   | { kind: 'channelMapping'; streamId: string; match: { sourceId: string; channelId: string } | null }
   /** A family member's role and household: written to the family, not the feed. */
   | { kind: 'member'; memberId: number; role: string; household: boolean }
+  /** The name a family member is shown by; null for their username. */
+  | { kind: 'memberName'; memberId: number; displayName: string | null }
   /** A profile picture (shared/profilePicture.ts): this account's own (memberId null), or a member's. */
   | { kind: 'picture'; memberId: number | null; picture: string | null };
+
+/** The ops written to the family rather than the feed. */
+const FAMILY_OPS: readonly Op['kind'][] = ['member', 'memberName', 'picture'];
 
 /** What the account holds now: the feed, and the family when a change touches it. */
 export interface Now {
@@ -96,6 +101,10 @@ export function currentOf(pulled: PullResult, op: Op, family?: FamilyView): Op {
       // A member gone from the family matches nothing, so a change to it is refused.
       return { kind: 'member', memberId: op.memberId, role: found?.role ?? '', household: found?.household ?? false };
     }
+    case 'memberName': {
+      const found = family?.members.find(member => member.id === op.memberId);
+      return { kind: 'memberName', memberId: op.memberId, displayName: found?.displayName ?? null };
+    }
     case 'picture': {
       const owner = op.memberId === null ? family?.me : family?.members.find(member => member.id === op.memberId);
       return { kind: 'picture', memberId: op.memberId, picture: owner?.picture ?? null };
@@ -136,6 +145,8 @@ function identity(op: Op): string {
       return `mapping:${op.streamId}`;
     case 'member':
       return `member:${op.memberId}`;
+    case 'memberName':
+      return `name:${op.memberId}`;
     case 'picture':
       return `picture:${op.memberId ?? 'me'}`;
   }
@@ -153,6 +164,8 @@ function content(op: Op): string {
       return JSON.stringify(op.match && { sourceId: op.match.sourceId, channelId: op.match.channelId });
     case 'member':
       return JSON.stringify({ role: op.role, household: op.household });
+    case 'memberName':
+      return JSON.stringify(op.displayName);
     case 'picture':
       return JSON.stringify(op.picture);
   }
@@ -202,7 +215,7 @@ function toChangeSet(ops: Op[], at: string): ChangeSet {
 /** What the account holds now, for these ops: the family read only when one touches it. */
 async function nowFor(current: Session, ops: Op[]): Promise<Now> {
   const pulled = await current.service.pull();
-  return { pulled, ...(ops.some(op => op.kind === 'member' || op.kind === 'picture') ? { family: await current.service.family() } : {}) };
+  return { pulled, ...(ops.some(op => FAMILY_OPS.includes(op.kind)) ? { family: await current.service.family() } : {}) };
 }
 
 /** Which account the change waiting is for -- `petar`, or `petar/ana` when set up for a member -- or null. */
@@ -275,7 +288,7 @@ export async function apply(current: Session, code: string, now = Date.now()): P
   }
 
   const at = new Date(now).toISOString();
-  const feed = pending.change.ops.filter(op => op.kind !== 'member' && op.kind !== 'picture');
+  const feed = pending.change.ops.filter(op => !FAMILY_OPS.includes(op.kind));
   fs.rmSync(pendingFile(), { force: true });
   if (feed.length) {
     const result = await current.service.push(toChangeSet(feed, at));
@@ -289,6 +302,8 @@ export async function apply(current: Session, code: string, now = Date.now()): P
   for (const op of pending.change.ops) {
     if (op.kind === 'member') {
       await current.service.changeMember(op.memberId, { role: op.role, household: op.household });
+    } else if (op.kind === 'memberName') {
+      await current.service.changeMember(op.memberId, { displayName: op.displayName });
     } else if (op.kind === 'picture') {
       await (op.memberId === null
         ? current.service.setPicture(op.picture)

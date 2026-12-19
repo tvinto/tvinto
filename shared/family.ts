@@ -127,10 +127,64 @@ export const onlyKinds = (
   return { batch: kept, dropped };
 };
 
+/** The longest name a person may be shown by. */
+export const PERSON_NAME_LIMIT = 32;
+
+/**
+ * The name a person is shown by, tidied, or null when it cannot be one. Any
+ * language's letters, and spaces; not control characters, nor the invisible
+ * ones that turn the text around them backwards.
+ */
+export const readPersonName = (value: unknown): string | null => {
+  const name = typeof value === 'string' ? value.normalize('NFC').trim().replace(/ {2,}/g, ' ') : '';
+  return [...name].length <= PERSON_NAME_LIMIT &&
+    /[\p{L}\p{N}]/u.test(name) &&
+    !/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/u.test(name)
+    ? name
+    : null;
+};
+
+/** What to call somebody: the name they were given, or their username. */
+export const nameOf = (who: { username: string; displayName?: string | null }): string => who.displayName || who.username;
+
+/**
+ * Whether the service keeps names and people without a sign-in. One from
+ * before them leaves both fields out of its answers.
+ */
+export const keepsPersonNames = (view: FamilyView): boolean => view.me.displayName !== undefined;
+
+/**
+ * The member a typed name means: by username, which is unique, or by the name
+ * they are shown by, which is not.
+ */
+export const memberCalled = (members: readonly FamilyMember[], typed: string): FamilyMember => {
+  const same = (name: string | null | undefined): boolean =>
+    !!name && name.normalize('NFC').toLowerCase() === typed.normalize('NFC').trim().toLowerCase();
+  const byName = members.filter(member => same(member.displayName));
+  const found = members.find(member => same(member.username)) ?? byName[0];
+  if (!found) {
+    throw new Error(`Nobody called ${JSON.stringify(typed)} in the family below this account.`);
+  }
+  if (!same(found.username) && byName.length > 1) {
+    throw new Error(
+      `${byName.length} people are called ${JSON.stringify(typed)}. Use a username instead: ${byName.map(member => member.username).join(', ')}.`
+    );
+  }
+  return found;
+};
+
 /** An account below the caller, as the family page shows it. */
 export interface FamilyMember {
   id: number;
   username: string;
+  /** The name it is shown by; null for its username, missing from an older service. */
+  displayName?: string | null;
+  /**
+   * False for somebody in the household who was added by name only and never
+   * given a username and password: they are opened from a manager's device and
+   * nowhere else. Missing from an older service, where everybody has one.
+   */
+  hasSignIn?: boolean;
   role: FamilyRole;
   /** The account directly above it. */
   managerId: number;
@@ -147,12 +201,15 @@ export interface FamilyMember {
   publicKey: string | null;
   /** Its `enc`, sealed for the caller's public key -- what lets the caller set it up. */
   sealedEnc: string | null;
+  /** Its private key, sealed under its own `enc`: kept through a new password. Missing from an older service. */
+  sealedPrivateKey?: string | null;
 }
 
 /** One of the accounts above the caller. */
 export interface FamilyManager {
   id: number;
   username: string;
+  displayName?: string | null;
   publicKey: string | null;
   /** Whether the caller's `enc` has been sealed for this one yet. */
   holdsMyKey: boolean;
@@ -163,6 +220,8 @@ export interface FamilyView {
   me: {
     id: number;
     username: string;
+    displayName?: string | null;
+    hasSignIn?: boolean;
     role: FamilyRole;
     managerId: number | null;
     household: boolean;
