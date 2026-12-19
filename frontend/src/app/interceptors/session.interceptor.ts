@@ -16,6 +16,9 @@ const isSignInCall = (url: string): boolean =>
   url.includes('/accounts/register') ||
   url.includes('/accounts/salt');
 
+/** Answers of the sync service where 409 is a refusal to show (a username that is taken), not a missing subscription. */
+const REFUSES_WITH_409 = /\/(accounts|family|subtitles)(\/|\?|$)/;
+
 /**
  * Attaches the session token to API calls, and reacts to the two ways a request
  * can be refused for who you are rather than what you asked for.
@@ -60,7 +63,7 @@ export const sessionInterceptor: HttpInterceptorFn = (req, next) => {
 
       // Signed in, but with no subscription to answer the request with. Not a
       // failure of identity, so the session stays; they just need to add one.
-      if (error.status === 409 && !req.url.includes('/accounts/')) {
+      if (error.status === 409 && !REFUSES_WITH_409.test(req.url)) {
         accounts.hasSubscription.set(false);
         void router.navigate(['/subscription']);
       }

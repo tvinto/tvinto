@@ -51,6 +51,10 @@ export type ProfileScope = 'full' | 'setup';
 export interface HouseholdProfile {
   id: number;
   username: string;
+  /** The name they are shown by (shared/family.ts, nameOf). */
+  displayName?: string | null;
+  /** False for somebody added by name only, who cannot sign in anywhere. */
+  hasSignIn?: boolean;
   role: string;
   /** Their profile picture (shared/profilePicture.ts), as last heard. */
   picture?: string | null;

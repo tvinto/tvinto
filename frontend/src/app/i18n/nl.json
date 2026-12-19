@@ -1,5 +1,6 @@
 {
   "account": {
+    "signOutNoSignIn": "Om {{name}} hier weer te openen, moet degene die dit huishouden heeft ingesteld zich aanmelden.",
     "guides": {
       "none": "Nog geen gidsen",
       "count": {
@@ -1168,6 +1169,19 @@
     "replaced": "Vervangen. De nieuwe gegevens nummeren alles op dezelfde manier, dus alles blijft zoals het was."
   },
   "family": {
+    "signIn": {
+      "title": "Een eigen aanmelding geven",
+      "note": "Met een gebruikersnaam en wachtwoord werkt Tvinto ook op eigen apparaten. Alles van hier blijft behouden.",
+      "button": "Aanmelding geven",
+      "done": "{{name}} kan zich nu aanmelden als {{username}}."
+    },
+    "signInFirst": "Geef {{name}} eerst een eigen aanmelding. Zonder kan niemand het account openen.",
+    "signsInAs": "meldt zich aan als {{username}}",
+    "notUsedYet": "nog niet gebruikt",
+    "askForSignIn": "Wil je Tvinto op je eigen apparaten gebruiken, vraag {{name}} dan om een eigen aanmelding.",
+    "notReadyHere": "{{name}} kan alleen worden geopend door wie dit profiel heeft toegevoegd, tot er een eigen aanmelding is.",
+    "saveName": "Naam opslaan",
+    "nameSaved": "De nieuwe naam is {{name}}.",
     "settingUp": "{{name}} wordt ingesteld. Er komt niets in het account voordat je op Opslaan en sluiten drukt.",
     "setUpBy": "Ingesteld door {{name}} · {{role}}",
     "failed": "Dat lukte niet",
@@ -1177,6 +1191,15 @@
     "title": "Gezin",
     "body": "De mensen die jij instelt. Iedereen heeft een eigen account, favorieten en geschiedenis; jij stelt hun abonnement, gidsen en instellingen in.",
     "add": {
+      "who": "Wie voeg je toe?",
+      "household": "Iemand in mijn huishouden",
+      "householdSub": "Kies je op naam als de app op jouw apparaten opent. Geen wachtwoord nodig.",
+      "own": "Iemand met eigen apparaten",
+      "ownSub": "Meldt zich op eigen apparaten aan met een gebruikersnaam en wachtwoord.",
+      "name": "Naam",
+      "badPersonName": "Typ een naam van maximaal {{max}} tekens, met minstens één letter of cijfer.",
+      "doneHousehold": "{{name}} staat klaar om te kiezen als de app opent.",
+      "oldServer": "Je synchronisatieserver heeft een update nodig voordat je iemand op naam kunt toevoegen. Met een gebruikersnaam en wachtwoord kan het nog steeds.",
       "title": "Iemand toevoegen",
       "username": "Gebruikersnaam",
       "password": "Eerste wachtwoord",

@@ -1,11 +1,11 @@
 import { Injectable, Injector, inject, signal } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { App } from '@capacitor/app';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { fromBase64, toBase64 } from '@shared/auth/accountKeys';
 import { openPrivateKey, openWith } from '@shared/auth/keyPair';
-import { FamilyMember, FamilyView } from '@shared/family';
+import { FamilyMember, FamilyView, nameOf } from '@shared/family';
 import { API_URL } from './api-url';
 import { AccountService } from './account.service';
 import { DeviceSyncService } from './device-sync.service';
@@ -18,7 +18,7 @@ import { FamilyService } from './family.service';
 import { ParentalLockService } from './parental-lock.service';
 import { NativePlayerService } from './native-player.service';
 import { PlatformService } from './platform.service';
-import { SETTING_KEYS } from '@shared/types';
+import { Account, SETTING_KEYS } from '@shared/types';
 import { readLockSettings } from '../utils/category-lock.utils';
 import {
   HouseholdProfile,
@@ -44,6 +44,9 @@ const SETTINGS_KEY = 'xtream_settings';
 
 /** How often a device in use says so, for "Who's watching?" to skip a short break. */
 const SEEN_EVERY_MS = 5 * 60 * 1000;
+
+/** How long a switch waits to hear whether the profile's session still holds, before going on with it. */
+const SESSION_CHECK_MS = 4000;
 
 /** One person to pick on this device. */
 export interface ProfileChoice extends HouseholdProfile {
@@ -206,9 +209,10 @@ export class FamilyProfilesService {
     const homeName = vault.home;
     const home: ProfileChoice = {
       id: homeName === fold(account.username) ? account.id : 0,
-      username: this.homeUsername(vault) ?? homeName,
+      username: this.homeAccount(vault)?.username ?? homeName,
+      displayName: this.homeAccount(vault)?.displayName ?? null,
       role: 'admin',
-      picture: this.homePicture(vault),
+      picture: this.homeAccount(vault)?.picture ?? null,
       home: true,
       active: vault.active === homeName
     };
@@ -231,7 +235,7 @@ export class FamilyProfilesService {
 
   /** Becomes this profile: the app starts again as it. */
   async switchTo(choice: ProfileChoice): Promise<void> {
-    const vault = this.vault();
+    let vault = this.vault();
     if (!vault) {
       return;
     }
@@ -243,8 +247,16 @@ export class FamilyProfilesService {
 
     this.switching.set(choice.username);
     try {
-      const fresh =
-        choice.home || vault.stash[name] ? {} : await this.freshProfile(vault, choice.id, 'full');
+      const held = vault.stash[name];
+      const ended = !choice.home && !!held && (await this.sessionEnded(held[TOKEN_KEY]));
+      const fresh = choice.home || (held && !ended) ? {} : await this.freshProfile(vault, choice.id, 'full');
+      if (held && ended) {
+        // Its session ended with the one that made it, or with a new password.
+        // Whoever was added by name only could never sign in again, so it
+        // gets a new one, and keeps the rest of what this device holds.
+        const { [SETTINGS_KEY]: _settings, ...session } = fresh;
+        vault = { ...vault, stash: { ...vault.stash, [name]: { ...held, ...session } } };
+      }
 
       // Out of a kid's profile into a grown-up's: that person's PIN, if they
       // have one (TV-20). Without it a parental lock would be one press from
@@ -260,7 +272,7 @@ export class FamilyProfilesService {
           return;
         }
         const lock = readLockSettings(current !== undefined ? current : this.settingOf(vault, name, fresh, SETTING_KEYS.parentalLock));
-        if (lock && !(await this.lock.askForPinOf(lock, choice.username))) {
+        if (lock && !(await this.lock.askForPinOf(lock, nameOf(choice)))) {
           return;
         }
       }
@@ -288,6 +300,8 @@ export class FamilyProfilesService {
     const account = {
       id: member.id,
       username: member.username,
+      displayName: member.displayName,
+      hasSignIn: member.hasSignIn,
       createdAt: member.createdAt,
       role: member.role,
       managerId: member.managerId,
@@ -338,7 +352,8 @@ export class FamilyProfilesService {
     if (!vault || vault.scope !== 'setup') {
       return;
     }
-    const name = this.accounts.account()?.username ?? '';
+    const account = this.accounts.account();
+    const name = account ? nameOf(account) : '';
     const sure = await this.injector.get(ConfirmService).ask({
       title: t('family.discardConfirm', { name }),
       message: t('family.discardBody'),
@@ -409,6 +424,8 @@ export class FamilyProfilesService {
       [ACCOUNT_KEY]: JSON.stringify({
         id: member.id,
         username: member.username,
+        displayName: member.displayName,
+        hasSignIn: member.hasSignIn,
         createdAt: member.createdAt,
         role: member.role,
         managerId: member.managerId,
@@ -472,22 +489,30 @@ export class FamilyProfilesService {
     return vault.active === vault.home ? localStorage.getItem(key) : stashedValue(vault, vault.home, key);
   }
 
-  /** The home account's picture, from its stored account like its name. */
-  private homePicture(vault: ProfileVault): string | null {
+  /** The home account as this device stored it: its name and picture. */
+  private homeAccount(vault: ProfileVault): Partial<Account> | null {
     const raw = this.homeValue(vault, ACCOUNT_KEY);
     try {
-      return raw ? ((JSON.parse(raw) as { picture?: string | null }).picture ?? null) : null;
+      return raw ? (JSON.parse(raw) as Partial<Account>) : null;
     } catch {
       return null;
     }
   }
 
-  private homeUsername(vault: ProfileVault): string | null {
-    const raw = this.homeValue(vault, ACCOUNT_KEY);
+  /** Whether the service refuses a session. No answer is not a refusal: the profile then opens with what it holds. */
+  private async sessionEnded(token: string | undefined): Promise<boolean> {
+    if (!token) {
+      return true;
+    }
     try {
-      return raw ? ((JSON.parse(raw) as { username?: string }).username ?? null) : null;
-    } catch {
-      return null;
+      await firstValueFrom(
+        this.http
+          .get(`${this.apiUrl}/accounts/me`, { headers: new HttpHeaders({ Authorization: `Bearer ${token}` }) })
+          .pipe(timeout(SESSION_CHECK_MS))
+      );
+      return false;
+    } catch (error) {
+      return error instanceof HttpErrorResponse && error.status === 401;
     }
   }
 

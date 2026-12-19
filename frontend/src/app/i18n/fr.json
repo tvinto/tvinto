@@ -1,5 +1,6 @@
 {
   "account": {
+    "signOutNoSignIn": "Pour rouvrir {{name}} ici, la personne qui a configuré ce foyer doit se connecter.",
     "guides": {
       "none": "Aucun guide pour l'instant",
       "count": {
@@ -1168,6 +1169,19 @@
     "replaced": "Remplacé. Les nouvelles informations numérotent tout de la même façon, donc tout reste comme avant."
   },
   "family": {
+    "signIn": {
+      "title": "Donner son propre accès",
+      "note": "Avec un nom d'utilisateur et un mot de passe, cette personne peut aussi utiliser Tvinto sur ses appareils. Elle garde tout ce qu'elle a ici.",
+      "button": "Donner l'accès",
+      "done": "{{name}} peut maintenant se connecter en tant que {{username}}."
+    },
+    "signInFirst": "Donne d'abord à {{name}} son propre accès. Sans lui, personne ne pourrait ouvrir son compte.",
+    "signsInAs": "se connecte en tant que {{username}}",
+    "notUsedYet": "pas encore utilisé",
+    "askForSignIn": "Pour utiliser Tvinto sur tes propres appareils, demande à {{name}} de te donner ton propre accès.",
+    "notReadyHere": "Seule la personne qui a ajouté {{name}} peut ouvrir son profil, tant qu'il n'a pas son propre accès.",
+    "saveName": "Enregistrer le nom",
+    "nameSaved": "Le nouveau nom est {{name}}.",
     "settingUp": "Configuration de {{name}}. Rien n'arrive sur son compte avant que tu appuies sur Enregistrer et fermer.",
     "setUpBy": "Configuré par {{name}} · {{role}}",
     "failed": "Cela n'a pas fonctionné",
@@ -1177,6 +1191,15 @@
     "title": "Famille",
     "body": "Les personnes que tu configures. Chacune a son compte, ses favoris et son historique ; tu configures son abonnement, ses guides et ses réglages.",
     "add": {
+      "who": "Qui ajoutes-tu ?",
+      "household": "Quelqu'un de mon foyer",
+      "householdSub": "Se choisit par son nom à l'ouverture de l'application sur tes appareils. Pas besoin de mot de passe.",
+      "own": "Quelqu'un avec ses propres appareils",
+      "ownSub": "Se connecte sur ses appareils avec un nom d'utilisateur et un mot de passe.",
+      "name": "Nom",
+      "badPersonName": "Saisis un nom de {{max}} caractères maximum, avec au moins une lettre ou un chiffre.",
+      "doneHousehold": "{{name}} peut être choisi à l'ouverture de l'application.",
+      "oldServer": "Ton serveur de synchronisation doit être mis à jour avant de pouvoir ajouter quelqu'un par son nom. Tu peux toujours ajouter quelqu'un avec un nom d'utilisateur et un mot de passe.",
       "title": "Ajouter quelqu'un",
       "username": "Nom d'utilisateur",
       "password": "Premier mot de passe",

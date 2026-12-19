@@ -356,12 +356,14 @@ export const replaceKeys = async (
 /** The signed-in account. */
 export const me = async (env: Env, userId: number): Promise<Response> => {
   const user = await env.DB.prepare(
-    'SELECT id, username, created_at, role, manager_id, household, picture FROM users WHERE id = ?'
+    'SELECT id, username, display_name, has_sign_in, created_at, role, manager_id, household, picture FROM users WHERE id = ?'
   )
     .bind(userId)
     .first<{
       id: number;
       username: string;
+      display_name: string | null;
+      has_sign_in: number;
       created_at: string;
       role: string;
       manager_id: number | null;
@@ -377,6 +379,8 @@ export const me = async (env: Env, userId: number): Promise<Response> => {
     user: {
       id: user.id,
       username: user.username,
+      displayName: user.display_name ?? null,
+      hasSignIn: user.has_sign_in === 1,
       createdAt: user.created_at,
       // Where it stands in its family (shared/family.ts). An app from before
       // families ignores these, and an account outside one is an admin.

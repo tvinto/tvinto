@@ -9,7 +9,7 @@ import { myLanguagesOnly } from '../../shared/tmdb/myLanguages';
 import { prefers4kSetting } from '../../shared/prefer4k';
 import { countOf, readCategorySets, readLockSettings } from '../../shared/categoryLock';
 import { readPlayerPreferences, PlayerPreferences } from '../../shared/player';
-import { FamilyRole } from '../../shared/family';
+import { FamilyMember, FamilyRole, memberCalled, nameOf } from '../../shared/family';
 import { nodeKdf } from './nodeKdf';
 import { Fetch, ServiceError, SyncService } from './service';
 import { readAgeLock } from '../../shared/tmdb/age';
@@ -49,6 +49,8 @@ export interface Session {
   enc: Uint8Array;
   /** Set when this is a family member being set up (`--for`). */
   memberId?: number;
+  /** And what they are called. */
+  memberName?: string;
 }
 
 /** What a tool session is called on the account's own devices. */
@@ -241,13 +243,8 @@ export async function askTheApp(
 }
 
 /** A family member by name, from the account's own view of its family. */
-export async function memberNamed(current: Session, name: string): Promise<{ id: number; username: string }> {
-  const family = await current.service.family();
-  const member = family.members.find(candidate => candidate.username.toLowerCase() === name.trim().toLowerCase());
-  if (!member) {
-    throw new Error(`Nobody called ${JSON.stringify(name)} in the family below this account.`);
-  }
-  return member;
+export async function memberNamed(current: Session, name: string): Promise<FamilyMember> {
+  return memberCalled((await current.service.family()).members, name);
 }
 
 /** Ends the session on the service and forgets it here. Whether there was one. */
@@ -294,15 +291,12 @@ export async function session(fetch: Fetch, store: SecretStore): Promise<Session
  */
 export async function memberSession(own: Session, name: string, store: SecretStore): Promise<Session> {
   const family = await own.service.family();
-  const member = family.members.find(candidate => candidate.username.toLowerCase() === name.trim().toLowerCase());
-  if (!member) {
-    throw new Error(`Nobody called ${JSON.stringify(name)} in the family below this account.`);
-  }
+  const member = memberCalled(family.members, name);
   const privateKey = family.me.sealedPrivateKey ? await openPrivateKey(family.me.sealedPrivateKey, own.enc) : null;
   const opened = privateKey && member.sealedEnc ? await openWith(member.sealedEnc, privateKey) : null;
   const enc = opened ? fromBase64(opened) : null;
   if (!enc) {
-    throw new Error(`${member.username}'s key has not reached this account yet: open the app once on one of ${member.username}'s devices.`);
+    throw new Error(`${nameOf(member)}'s key has not reached this account yet: open the app once on one of ${nameOf(member)}'s devices.`);
   }
 
   const config: Config = { server: own.config.server, username: `${own.config.username}/${member.username}` };
@@ -311,7 +305,7 @@ export async function memberSession(own: Session, name: string, store: SecretSto
     const service = new SyncService(config.server, own.service.fetchFn, kept);
     try {
       await service.me();
-      return { config, service, enc, memberId: member.id };
+      return { config, service, enc, memberId: member.id, memberName: nameOf(member) };
     } catch (error) {
       if (!(error instanceof ServiceError) || error.status !== 401) {
         throw error;
@@ -320,7 +314,7 @@ export async function memberSession(own: Session, name: string, store: SecretSto
   }
   const { token } = await own.service.setUpMember(member.id);
   await store.set(entryName(config), token);
-  return { config, service: new SyncService(config.server, own.service.fetchFn, token), enc, memberId: member.id };
+  return { config, service: new SyncService(config.server, own.service.fetchFn, token), enc, memberId: member.id, memberName: nameOf(member) };
 }
 
 // --- Reading -----------------------------------------------------------------
@@ -498,6 +492,8 @@ export async function settings(current: Session): Promise<SettingsView> {
 
 export interface FamilyMemberView {
   name: Untrusted;
+  /** What they sign in as; null for somebody in the household without a sign-in. */
+  username: Untrusted | null;
   role: FamilyRole;
   /** Shown as a profile on its managers' own devices. */
   household: boolean;
@@ -513,9 +509,11 @@ export async function family(current: Session): Promise<FamilyOverview> {
   const view = await current.service.family();
   return {
     role: view.me.role,
-    managers: view.managers.map(manager => untrusted(manager.username)),
+    managers: view.managers.map(manager => untrusted(nameOf(manager))),
     members: view.members.map(member => ({
-      name: untrusted(member.username),
+      name: untrusted(nameOf(member)),
+      // Made up by a device for somebody without a sign-in, so it means nothing to anybody.
+      username: member.hasSignIn === false ? null : untrusted(member.username),
       role: member.role,
       household: member.household
     }))

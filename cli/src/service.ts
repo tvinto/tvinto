@@ -124,7 +124,7 @@ export class SyncService {
   }
 
   /** A member's role, or whether it is a profile on its managers' devices. */
-  changeMember(memberId: number, change: { role?: string; household?: boolean; picture?: string | null }): Promise<unknown> {
+  changeMember(memberId: number, change: { role?: string; household?: boolean; picture?: string | null; displayName?: string | null }): Promise<unknown> {
     return this.call('POST', `/family/members/${memberId}`, change);
   }
 

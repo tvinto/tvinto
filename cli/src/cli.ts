@@ -1,3 +1,4 @@
+import { nameOf } from '../../shared/family';
 import { bookRecording, cancelRecording, recordEvery, recordingOption, recordingsView, stopEvery, when } from './recordings';
 import {
   ProviderView,
@@ -38,6 +39,7 @@ import {
   lockChange,
   matchChange,
   memberChange,
+  memberNameChange,
   pictureChange,
   orderChange,
   pinMatches,
@@ -184,9 +186,12 @@ Changes answer with what they will do and a code; nothing changes until
   tvinto family role <name> <admin|member|kid>
   tvinto family household <name> <on|off>      a profile on this account's devices
   tvinto family picture <name> <auto|animal|image file>
+  tvinto family name <name> <new name|none>    what they are called; none for their username
 
 Asked of the app, which does it on a click (a password it makes shows there only):
-  tvinto family add <name> <admin|member|kid> [household]
+  tvinto family add <username> <admin|member|kid>
+  tvinto family add <name> <admin|member|kid> household
+                        somebody picked by name on this account's devices, no password
   tvinto family remove <name>
   tvinto family reset-password <name>
   tvinto pin off
@@ -313,8 +318,7 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
     // Whose account, when it is a family member's: nobody should apply a change
     // to the wrong one.
     if (current.memberId !== undefined) {
-      const member = current.config.username.slice(current.config.username.indexOf('/') + 1);
-      change = { ...change, lines: [['For ', untrusted(member), ':'], ...change.lines] };
+      change = { ...change, lines: [['For ', untrusted(current.memberName ?? ''), ':'], ...change.lines] };
     }
     const code = propose(current, change, undoes);
     print(
@@ -544,10 +548,13 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
               throw new Error(`tvinto family ${args[0]} <name>`);
             }
             const member = await memberNamed(current, args[1]);
-            what = args[0] === 'remove' ? `Remove ${member.username} from the family` : `Give ${member.username} a new password`;
+            if (args[0] === 'reset-password' && member.hasSignIn === false) {
+              throw new Error(`${nameOf(member)} has no sign-in yet. Give them one in the app, on their page under Account > Family.`);
+            }
+            what = args[0] === 'remove' ? `Remove ${nameOf(member)} from the family` : `Give ${nameOf(member)} a new password`;
             answer = await askTheApp(current, args[0] === 'remove' ? 'remove-member' : 'reset-password', { memberId: member.id }, appHooks(what));
           }
-          const shownThere = args[0] === 'remove' ? '' : ' The password is shown there, and only there.';
+          const shownThere = args[0] === 'remove' || args[3] === 'household' ? '' : ' The password is shown there, and only there.';
           print([answer === 'done' ? `Done in the app: ${what}.${shownThere}` : 'Refused in the app.'], { result: answer });
           return answer === 'done' ? 0 : 1;
         }
@@ -557,6 +564,14 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
           }
           const current = await session(deps.fetch, deps.store);
           preview(current, pictureChange(await current.service.pull(), await current.service.family(), pictureArgument(args[2]), args[1]));
+          return 0;
+        }
+        if (args[0] === 'name') {
+          if (args.length !== 3) {
+            throw new Error('tvinto family name <name> <new name|none>');
+          }
+          const current = await session(deps.fetch, deps.store);
+          preview(current, memberNameChange(await current.service.pull(), await current.service.family(), args[1], args[2]));
           return 0;
         }
         if (args[0] === 'role' || args[0] === 'household') {
@@ -582,7 +597,13 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
             ...(view.managers.length ? [`Set up by: ${view.managers.map(quoted).join(', ')}`] : []),
             ...(view.members.length
               ? view.members.map(
-                  member => `${quoted(member.name)} -- ${member.role}${member.household ? ', in the household' : ''}`
+                  member =>
+                    `${quoted(member.name)} -- ${member.role}${member.household ? ', in the household' : ''}` +
+                    (member.username === null
+                      ? ', no sign-in of their own'
+                      : quoted(member.username) === quoted(member.name)
+                        ? ''
+                        : `, signs in as ${quoted(member.username)}`)
                 )
               : view.role === 'admin'
                 ? ['Nobody else in the family.']

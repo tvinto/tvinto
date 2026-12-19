@@ -87,7 +87,7 @@ export class ErrorReportsService {
     }
     const account = this.accounts.account();
     if (account) {
-      values.push(account.username);
+      values.push(account.username, account.displayName ?? '');
     }
     values.push(this.syncServer());
     return values.filter(value => typeof value === 'string' && value.trim().length > 0);

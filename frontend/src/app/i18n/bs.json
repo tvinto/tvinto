@@ -1,5 +1,6 @@
 {
   "account": {
+    "signOutNoSignIn": "Da biste ovdje ponovo otvorili profil {{name}}, mora se prijaviti osoba koja je postavila ovo domaćinstvo.",
     "guides": {
       "none": "Još nema vodiča",
       "count": {
@@ -1202,6 +1203,19 @@
     "replaced": "Zamijenjeno. Novi podaci sve numerišu na isti način, pa sve ostaje kako je bilo."
   },
   "family": {
+    "signIn": {
+      "title": "Dajte im vlastitu prijavu",
+      "note": "S korisničkim imenom i lozinkom mogu koristiti Tvinto i na svojim uređajima. Zadržavaju sve što ovdje imaju.",
+      "button": "Daj prijavu",
+      "done": "{{name}} se sada može prijaviti kao {{username}}."
+    },
+    "signInFirst": "{{name}} prvo treba vlastitu prijavu. Bez nje niko ne bi mogao otvoriti taj račun.",
+    "signsInAs": "prijavljuje se kao {{username}}",
+    "notUsedYet": "još nije korišteno",
+    "askForSignIn": "Za Tvinto na vlastitim uređajima zatražite vlastitu prijavu. Može vam je dati {{name}}.",
+    "notReadyHere": "Profil {{name}} može otvoriti samo onaj ko ga je dodao, dok ne dobije vlastitu prijavu.",
+    "saveName": "Spremi ime",
+    "nameSaved": "Novo ime je {{name}}.",
     "settingUp": "Postavljam {{name}}. Ništa ne stiže na taj račun dok ne pritisnete Spremi i zatvori.",
     "setUpBy": "Postavio {{name}} · {{role}}",
     "failed": "To nije uspjelo",
@@ -1211,6 +1225,15 @@
     "title": "Porodica",
     "body": "Osobe koje postavljate. Svaka ima svoj račun, favorite i historiju; vi postavljate njihovu pretplatu, vodiče i postavke.",
     "add": {
+      "who": "Koga dodajete?",
+      "household": "Nekoga iz mog domaćinstva",
+      "householdSub": "Bira se po imenu kad se aplikacija otvori na vašim uređajima. Lozinka nije potrebna.",
+      "own": "Nekoga s vlastitim uređajima",
+      "ownSub": "Prijavljuje se na svojim uređajima korisničkim imenom i lozinkom.",
+      "name": "Ime",
+      "badPersonName": "Upišite ime do {{max}} znakova, s barem jednim slovom ili brojem.",
+      "doneHousehold": "{{name}} se može odabrati kad se aplikacija otvori.",
+      "oldServer": "Vaš server za sinhronizaciju treba ažurirati prije nego što možete dodati osobu po imenu. I dalje možete dodati osobu s korisničkim imenom i lozinkom.",
       "title": "Dodaj nekoga",
       "username": "Korisničko ime",
       "password": "Prva lozinka",

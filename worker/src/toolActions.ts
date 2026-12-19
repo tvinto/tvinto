@@ -2,6 +2,7 @@ import { Env } from './d1';
 import { HttpError, ok, readJson } from './http';
 import { Caller } from './sessions';
 import { now } from './clock';
+import { readPersonName } from '../../shared/family';
 
 /**
  * What a tool may ask for and only a person may do:
@@ -29,14 +30,19 @@ function readDetails(kind: ToolActionKind, details: unknown): Record<string, unk
   const given = (details ?? {}) as Record<string, unknown>;
   switch (kind) {
     case 'add-member': {
-      const username = typeof given['username'] === 'string' ? given['username'].trim() : '';
-      if (!/^[\p{L}\p{N}._-]{2,40}$/u.test(username)) {
+      // In the household it is the name they are shown by; with devices of their own, a username.
+      const household = given['household'] === true;
+      const username = household ? (readPersonName(given['username']) ?? '') : typeof given['username'] === 'string' ? given['username'].trim() : '';
+      if (household && !username) {
+        throw new HttpError('A name is 1 to 32 characters, with at least one letter or number', 400);
+      }
+      if (!household && !/^[\p{L}\p{N}._-]{2,40}$/u.test(username)) {
         throw new HttpError('A new member needs a username of 2 to 40 letters, digits, dots, dashes or underscores', 400);
       }
       if (!['admin', 'member', 'kid'].includes(given['role'] as string)) {
         throw new HttpError('A role is admin, member or kid', 400);
       }
-      return { username, role: given['role'], household: given['household'] === true };
+      return { username, role: given['role'], household };
     }
     case 'remove-member':
     case 'reset-password': {

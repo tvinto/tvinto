@@ -250,6 +250,10 @@ export const RECENT_LIMIT = 10;
 export interface Account {
   id: number;
   username: string;
+  /** The name it is shown by (shared/family.ts, nameOf); null or missing for its username. */
+  displayName?: string | null;
+  /** False for somebody added to a household by name only. Missing from an older service. */
+  hasSignIn?: boolean;
   createdAt: string;
   /** Where it stands in its family (shared/family.ts). Missing from an older service: an admin. */
   role?: 'admin' | 'member' | 'kid';

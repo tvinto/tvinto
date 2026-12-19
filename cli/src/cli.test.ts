@@ -887,6 +887,35 @@ describe('setting up the family', () => {
     expect(refused).toEqual({ code: 1, out: expect.stringContaining('Refused in the app.') });
   });
 
+  it('adds somebody to the household by name, with no password to show', async () => {
+    const { token } = await family();
+    const added = await run(['family', 'add', 'Tata Željko', 'member', 'household'], deps({
+      openLink: () => undefined,
+      wait: async () => {
+        const [action] = (await data(await call('GET', '/api/accounts/tools/actions', { token }))).actions;
+        if (action) {
+          expect(action.details).toEqual({ username: 'Tata Željko', role: 'member', household: true });
+          await call('POST', `/api/accounts/tools/actions/${action.id}`, { token, body: { done: true } });
+        }
+      }
+    }));
+    expect(added).toBe(0);
+    expect(written).toContain('Done in the app: Add Tata Željko as member.');
+    expect(written).not.toContain('password');
+  });
+
+  it('gives a member a name to be shown by, finds them by it, and puts it back', async () => {
+    const { token } = await family();
+    const previewed = await tvinto('family name ana Teta');
+    expect(previewed.out).toContain('Shows "ana" as "Teta".');
+    await tvinto(`apply ${codeIn(previewed.out)}`);
+    expect((await tvinto('family')).out).toContain('"Teta" -- member, signs in as "ana"');
+    expect((await tvinto('providers --for teta')).out).toContain('"Ana list"');
+
+    await tvinto(`apply ${codeIn((await tvinto('undo')).out)}`);
+    expect((await data(await call('GET', '/api/family', { token }))).members[0].displayName).toBeNull();
+  });
+
   it('says so when nobody of that name is in the family', async () => {
     await family();
     expect((await tvinto('settings --for eve')).out).toContain('Nobody called "eve" in the family');

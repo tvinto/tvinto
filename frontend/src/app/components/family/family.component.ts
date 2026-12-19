@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -9,8 +9,9 @@ import { ChoiceChipsComponent } from '../../ui/choice-chips.component';
 import { SettingGroupComponent, SettingRowComponent } from '../../ui/setting-row.component';
 import { ConfirmService } from '../../services/confirm.service';
 import { ToastService } from '../../services/toast.service';
+import { TvNavigationService } from '../../services/tv-navigation.service';
 import { HlmInput } from '@spartan-ng/helm/input';
-import { FAMILY_ROLES, FamilyMember, FamilyRole } from '@shared/family';
+import { FAMILY_ROLES, FamilyMember, FamilyRole, PERSON_NAME_LIMIT, keepsPersonNames, nameOf, readPersonName } from '@shared/family';
 import { ProviderRecord, recordId } from '@shared/providers/providerRecord';
 import { TPipe } from '../../pipes/t.pipe';
 import { AccountService } from '../../services/account.service';
@@ -56,6 +57,8 @@ export class FamilyComponent {
   readonly view = this.family.view;
   readonly busy = signal<string | null>(null);
   private readonly toast = inject(ToastService);
+  private readonly tv = inject(TvNavigationService);
+  private readonly injector = inject(Injector);
   private readonly confirm = inject(ConfirmService);
 
   /** Everyone below, each under the account that manages it. */
@@ -85,12 +88,24 @@ export class FamilyComponent {
   /** This account's own providers, which it may share. */
   readonly myProviders = computed(() => this.access.records());
 
-  readonly adding = signal(false);
-  draft = { username: '', password: '', role: 'member' as FamilyRole, household: false, guides: false };
+  readonly nameOf = nameOf;
+  /** Whether the service keeps names and people without a sign-in; an older one does not. */
+  readonly keepsNames = computed(() => {
+    const view = this.view();
+    return !!view && keepsPersonNames(view);
+  });
+
+  /** Adding somebody: first asking who, then the form for that. */
+  readonly adding = signal<'who' | 'household' | 'own' | null>(null);
+  draft = this.emptyDraft();
+  readonly draftPicturing = signal(false);
   readonly draftShares = signal<Set<string>>(new Set());
   readonly passwordShown = signal(false);
 
   resetTo = '';
+  /** The username of somebody being given a sign-in. */
+  signInAs = '';
+  nameTo = '';
   joinCode = '';
 
   constructor() {
@@ -98,7 +113,7 @@ export class FamilyComponent {
     void this.access.loadedRecords().catch(() => undefined);
   }
 
-  readonly managerName = computed(() => this.view()?.managers[0]?.username ?? '');
+  readonly managerName = computed(() => this.view()?.managers.slice(0, 1).map(nameOf)[0] ?? '');
 
   /** This account's providers, each with whether the member being added gets it. */
   readonly draftProviders = computed(() => {
@@ -122,10 +137,57 @@ export class FamilyComponent {
   // --- Adding --------------------------------------------------------------
 
   startAdding(): void {
-    this.draft = { username: '', password: '', role: 'member', household: false, guides: false };
+    this.draft = this.emptyDraft();
     this.draftShares.set(new Set());
-    this.adding.set(true);
+    this.adding.set('who');
     this.selectedId.set(null);
+    this.focusNext('[data-family-add-who] button');
+  }
+
+  cancelAdding(): void {
+    this.adding.set(null);
+    this.focusNext('[data-family-add]');
+  }
+
+  /**
+   * On a television, onto what took the place of the button just pressed:
+   * focus goes with that button, and nothing was lit until an arrow was
+   * pressed (as in ProvidersComponent).
+   */
+  private focusNext(selector: string): void {
+    if (this.tv.isTelevision()) {
+      afterNextRender(
+        () => {
+          const next = document.querySelector<HTMLElement>(selector);
+          if (next) {
+            next.scrollIntoView({ block: 'nearest' });
+            this.tv.focusAsIfMoved(next);
+          }
+        },
+        { injector: this.injector }
+      );
+    }
+  }
+
+  addTo(kind: 'household' | 'own'): void {
+    if (kind === 'household' && !this.keepsNames()) {
+      this.failed(t('family.add.oldServer'));
+      return;
+    }
+    this.adding.set(kind);
+    this.focusNext('[data-family-add-form] input');
+  }
+
+  private emptyDraft() {
+    return {
+      displayName: '',
+      picture: null as string | null,
+      username: '',
+      password: '',
+      role: 'member' as FamilyRole,
+      household: false,
+      guides: false
+    };
   }
 
   toggleDraftShare(record: ProviderRecord): void {
@@ -141,6 +203,19 @@ export class FamilyComponent {
 
   async add(): Promise<void> {
     const draft = { ...this.draft, username: this.draft.username.trim() };
+    const displayName = this.adding() === 'household' ? readPersonName(draft.displayName) : null;
+    if (this.adding() === 'household') {
+      if (!displayName) {
+        this.failed(t('family.add.badPersonName', { max: PERSON_NAME_LIMIT }));
+        return;
+      }
+      await this.run('add', async () => {
+        const id = await this.family.addHouseholdMember({ displayName, role: draft.role });
+        await this.setUpAdded(id, draft);
+        this.toast.success(t('family.add.doneHousehold', { name: displayName }));
+      });
+      return;
+    }
     if (!/^[a-z0-9._-]{3,32}$/i.test(draft.username)) {
       this.failed(t('family.add.badName'));
       return;
@@ -151,29 +226,81 @@ export class FamilyComponent {
     }
     await this.run('add', async () => {
       const id = await this.family.addMember(draft);
-      const member = this.view()?.members.find(candidate => candidate.id === id);
-      if (member) {
-        for (const record of this.myProviders()) {
-          if (this.draftShares().has(recordId(record))) {
-            await this.family.shareProvider(member, record, true);
-          }
-        }
-        if (draft.guides) {
-          await this.family.setGuidesShared(member, true);
-        }
-      }
-      this.adding.set(false);
-      this.selectedId.set(id);
+      await this.setUpAdded(id, draft);
       this.toast.success(t('family.add.done', { name: draft.username }));
     });
+  }
+
+  /** What the form chose for somebody just added. */
+  private async setUpAdded(id: number, draft: { picture: string | null; guides: boolean }): Promise<void> {
+    // The form goes first: they exist now, and pressing Add again after a
+    // share that failed would make a second one of the same name.
+    this.adding.set(null);
+    this.open(id);
+    this.focusNext(`[data-focus-key="family-${id}"]`);
+    const member = this.view()?.members.find(candidate => candidate.id === id);
+    if (!member) {
+      return;
+    }
+    if (draft.picture) {
+      await this.family.changeMember(member, { picture: draft.picture });
+    }
+    for (const record of this.myProviders()) {
+      if (this.draftShares().has(recordId(record))) {
+        await this.family.shareProvider(member, record, true);
+      }
+    }
+    if (draft.guides) {
+      await this.family.setGuidesShared(member, true);
+    }
   }
 
   // --- One person ----------------------------------------------------------
 
   select(member: FamilyMember): void {
-    this.adding.set(false);
+    this.adding.set(null);
+    this.open(this.selectedId() === member.id ? null : member.id);
+  }
+
+  /** Opens somebody's rows, with nothing left in them of whoever was open before. */
+  private open(id: number | null): void {
     this.resetTo = '';
-    this.selectedId.set(this.selectedId() === member.id ? null : member.id);
+    this.signInAs = '';
+    this.nameTo = this.view()?.members.find(member => member.id === id)?.displayName ?? '';
+    this.selectedId.set(id);
+  }
+
+  /** The name they are shown by; left empty, their username again. */
+  async rename(member: FamilyMember): Promise<void> {
+    const displayName = this.nameTo.trim() ? readPersonName(this.nameTo) : null;
+    if (!displayName && (this.nameTo.trim() || member.hasSignIn === false)) {
+      this.failed(t('family.add.badPersonName', { max: PERSON_NAME_LIMIT }));
+      return;
+    }
+    await this.run('name', async () => {
+      await this.family.changeMember(member, { displayName });
+      this.toast.success(t('family.nameSaved', { name: displayName ?? member.username }));
+    });
+  }
+
+  /** A username and password for somebody who was added by name only. */
+  async giveSignIn(member: FamilyMember): Promise<void> {
+    const username = this.signInAs.trim();
+    if (!/^[a-z0-9._-]{3,32}$/i.test(username)) {
+      this.failed(t('family.add.badName'));
+      return;
+    }
+    if (this.resetTo.length < 8) {
+      this.failed(t('family.add.shortPassword'));
+      return;
+    }
+    await this.run('reset', async () => {
+      await this.family.resetPassword(member, this.resetTo, username);
+      this.resetTo = '';
+      this.signInAs = '';
+      this.toast.success(t('family.signIn.done', { name: nameOf(member), username }));
+      this.focusNext(`[data-focus-key="family-${member.id}"]`);
+    });
   }
 
   setRole(member: FamilyMember, role: FamilyRole): Promise<void> {
@@ -221,14 +348,18 @@ export class FamilyComponent {
     await this.run('reset', async () => {
       await this.family.resetPassword(member, this.resetTo);
       this.resetTo = '';
-      this.toast.success(t('family.reset.done', { name: member.username }));
+      this.toast.success(t('family.reset.done', { name: nameOf(member) }));
     });
   }
 
   /** Asks first, in the confirm dialog: neither can be taken back from here. */
   async release(member: FamilyMember): Promise<void> {
+    if (member.hasSignIn === false) {
+      this.failed(t('family.signInFirst', { name: nameOf(member) }));
+      return;
+    }
     const sure = await this.confirm.ask({
-      title: t('family.release.confirm', { name: member.username }),
+      title: t('family.release.confirm', { name: nameOf(member) }),
       confirmLabel: t('family.release.button'),
       destructive: true
     });
@@ -243,7 +374,7 @@ export class FamilyComponent {
 
   async deleteMember(member: FamilyMember): Promise<void> {
     const sure = await this.confirm.ask({
-      title: t('family.delete.confirm', { name: member.username }),
+      title: t('family.delete.confirm', { name: nameOf(member) }),
       confirmLabel: t('family.delete.button'),
       destructive: true
     });
@@ -282,11 +413,7 @@ export class FamilyComponent {
     try {
       await work();
     } catch (error) {
-      this.failed(
-        error instanceof Error && error.message === 'not-ready'
-          ? t('family.notReady')
-          : this.accounts.describeError(error)
-      );
+      this.failed(this.family.describeFailure(error));
     } finally {
       this.busy.set(null);
     }
@@ -306,8 +433,11 @@ export class FamilyComponent {
     parts.push(
       member.lastUsedAt
         ? t('family.lastUsed', { date: new Date(member.lastUsedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) })
-        : t('family.neverSignedIn')
+        : t(member.hasSignIn === false ? 'family.notUsedYet' : 'family.neverSignedIn')
     );
+    if (member.displayName && member.hasSignIn !== false) {
+      parts.push(t('family.signsInAs', { username: member.username }));
+    }
     return parts.join(' · ');
   }
 

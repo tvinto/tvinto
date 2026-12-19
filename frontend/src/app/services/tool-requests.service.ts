@@ -10,9 +10,9 @@ import { ConfirmService } from './confirm.service';
 import { ToastService } from './toast.service';
 import { t } from '../utils/i18n';
 import { technicalDetail } from '../utils/failure-messages.utils';
-import { FamilyService } from './family.service';
+import { FamilyService, NoSignInError } from './family.service';
 import { ParentalLockService } from './parental-lock.service';
-import { FamilyRole } from '@shared/family';
+import { FamilyRole, nameOf } from '@shared/family';
 
 /** A tool asking to be let in (worker/src/toolRequests.ts). */
 export interface ToolRequest {
@@ -106,13 +106,16 @@ export class ToolRequestsService {
 
   /** The question for an action, in words. */
   describe(action: ToolAction): { title: string; message: string; destructive: boolean } {
-    const memberName = (): string =>
-      this.family.view()?.members.find(member => member.id === action.details.memberId)?.username ?? '?';
+    const memberName = (): string => {
+      const member = this.family.view()?.members.find(candidate => candidate.id === action.details.memberId);
+      return member ? nameOf(member) : '?';
+    };
     switch (action.kind) {
       case 'add-member':
         return {
           title: t('tools.actionAdd', { name: action.details.username ?? '', role: t(`family.role.${action.details.role}`) }),
-          message: t('tools.actionAddBody', { tool: action.toolName }),
+          // Nobody in the household has a password to be shown.
+          message: t(action.details.household ? 'tools.actionFrom' : 'tools.actionAddBody', { tool: action.toolName }),
           destructive: false
         };
       case 'remove-member':
@@ -143,7 +146,7 @@ export class ToolRequestsService {
       try {
         done = await this.perform(action);
       } catch (error) {
-        this.toasts.error(t('tools.actionFailed'), this.accounts.describeError(error), { detail: technicalDetail(error) });
+        this.toasts.error(t('tools.actionFailed'), this.family.describeFailure(error), { detail: technicalDetail(error) });
       }
     }
     try {
@@ -158,12 +161,19 @@ export class ToolRequestsService {
     const member = this.family.view()?.members.find(candidate => candidate.id === action.details.memberId);
     switch (action.kind) {
       case 'add-member': {
+        if (action.details.household) {
+          await this.family.addHouseholdMember({
+            displayName: action.details.username ?? '',
+            role: (action.details.role ?? 'member') as FamilyRole
+          });
+          return true;
+        }
         const password = newPassword();
         await this.family.addMember({
           username: action.details.username ?? '',
           password,
           role: (action.details.role ?? 'member') as FamilyRole,
-          household: action.details.household === true
+          household: false
         });
         await this.showPassword(action.details.username ?? '', password);
         return true;
@@ -178,9 +188,12 @@ export class ToolRequestsService {
         if (!member) {
           throw new Error(t('tools.actionNoMember'));
         }
+        if (member.hasSignIn === false) {
+          throw new NoSignInError(nameOf(member));
+        }
         const password = newPassword();
         await this.family.resetPassword(member, password);
-        await this.showPassword(member.username, password);
+        await this.showPassword(nameOf(member), password);
         return true;
       }
       case 'pin-off':

@@ -122,11 +122,19 @@ export const TOOLS: Tool[] = [
   {
     name: 'family_add',
     description:
-      'Asks the Tvinto app to add a family member. A person allows it there; the app makes the password and shows it there only. Waits for the answer.',
+      "Asks the Tvinto app to add a family member. A person allows it there. With household, somebody picked by name on this account's devices: any name, no password. Without, the name is a username, and the app makes the password and shows it there only. Waits for the answer.",
     properties: { name: { type: 'string' }, role: { type: 'string', enum: ['admin', 'member', 'kid'] }, household: { type: 'boolean' } },
     required: ['name', 'role'],
     readOnly: false,
     argv: args => ['family', 'add', text(args, 'name'), text(args, 'role'), ...(args['household'] === true ? ['household'] : [])]
+  },
+  {
+    name: 'family_name',
+    description: `The name a family member is shown by, or "none" for their username. ${PREVIEW}`,
+    properties: { name: { type: 'string' }, to: { type: 'string' } },
+    required: ['name', 'to'],
+    readOnly: true,
+    argv: args => ['family', 'name', text(args, 'name'), text(args, 'to')]
   },
   {
     name: 'family_remove',
@@ -158,7 +166,7 @@ export const TOOLS: Tool[] = [
       `Sets a profile picture to one of the animals, or "auto" for the one from the name: this account's own, or a family member's when a name is given. Images of one's own are added in the app or with the CLI, never through here. ${PREVIEW}`,
     properties: {
       picture: { type: 'string', enum: ['auto', ...PROFILE_ANIMALS] },
-      name: { type: 'string', description: "A family member's username, from the family tool; leave out for this account." }
+      name: { type: 'string', description: "A family member's name, from the family tool; leave out for this account." }
     },
     required: ['picture'],
     readOnly: true,
@@ -446,11 +454,11 @@ export const TOOLS: Tool[] = [
 /** The optional argument that points a tool at a family member's account (`--for`). */
 const FOR = {
   type: 'string',
-  description: "A family member's username, from the family tool: act on that member's account instead of this one."
+  description: "A family member's name, from the family tool: act on that member's account instead of this one."
 };
 
 /** Tools about the account itself, which take no `for`: the family, and applying what was previewed. */
-const OWN_TOOLS = new Set(['family', 'family_role', 'family_household', 'picture', 'family_add', 'family_remove', 'family_reset_password', 'pin_off', 'apply']);
+const OWN_TOOLS = new Set(['family', 'family_name', 'family_role', 'family_household', 'picture', 'family_add', 'family_remove', 'family_reset_password', 'pin_off', 'apply']);
 
 const actsFor = (tool: Tool): boolean => !OWN_TOOLS.has(tool.name);
 

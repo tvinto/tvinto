@@ -34,6 +34,7 @@ import { FamilyService } from '../../services/family.service';
 import { RemindersService } from '../../services/reminders.service';
 import { DeepLinksService } from '../../services/deep-links.service';
 import { HomeScreenService } from '../../services/home-screen.service';
+import { nameOf } from '@shared/family';
 import { FamilyProfilesService } from '../../services/family-profiles.service';
 import { profileFace } from '../../utils/profile-face.utils';
 import { ChoicePanelService } from '../../ui/choice-panel.service';
@@ -115,6 +116,13 @@ export class ShellComponent {
   private readonly panel = inject(ChoicePanelService);
   private readonly toasts = inject(ToastService);
 
+  readonly nameOf = nameOf;
+  /** Whoever is signed in, by the name they are shown by. */
+  readonly accountName = computed(() => {
+    const account = this.accounts.account();
+    return account ? nameOf(account) : '';
+  });
+
   /** Somebody else in the household to switch to. */
   readonly hasProfiles = computed(() => {
     this.accounts.account();
@@ -129,8 +137,8 @@ export class ShellComponent {
       [
         ...choices.map(choice => ({
           value: `profile:${choice.username}`,
-          label: choice.username,
-          face: profileFace(choice.username, choice.picture)
+          label: nameOf(choice),
+          face: profileFace(nameOf(choice), choice.picture)
         })),
         { value: 'account', label: t('nav.account'), face: 'settings' as const }
       ],
@@ -150,7 +158,7 @@ export class ShellComponent {
         await this.profiles.switchTo(choice);
       } catch (error) {
         this.toasts.error(t('profiles.failed'), error instanceof Error && error.message === 'not-ready'
-          ? t('profiles.notReady', { name: choice.username })
+          ? t(choice.hasSignIn === false ? 'family.notReadyHere' : 'profiles.notReady', { name: nameOf(choice) })
           : this.accounts.describeError(error));
       }
     }
