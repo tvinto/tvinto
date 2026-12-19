@@ -781,7 +781,8 @@ export class SeriesDetailComponent implements OnInit {
         return;
       }
       untracked(() => {
-        this.autoResume.set(false);        this.continueWatching();
+        this.autoResume.set(false);
+        this.continueWatching();
       });
     });
 
@@ -1067,7 +1068,9 @@ export class SeriesDetailComponent implements OnInit {
     if (result.errorCode) {
       const said = describePlaybackFailure(result.errorCode, t('show.thisEpisode'));
       const from = Math.max(startAt, result.positionSeconds || 0);
-      this.toasts.error(this.copies.noCopyPlayed() ? t('player.noCopyPlayed') : said.title, said.message, {
+      // The usual text suggests another version, and they were just all tried.
+      const gaveUp = this.copies.noCopyPlayed();
+      this.toasts.error(gaveUp ? t('player.noCopyPlayed') : said.title, gaveUp ? undefined : said.message, {
         detail: said.detail,
         action: reconnectRanOut(result.errorCode) ? { label: t('common.tryAgain'), run: () => this.playEpisode(episode, from) } : undefined
       });
