@@ -124,7 +124,7 @@ export interface PlaybackCheckpoint {
  * them in advance and goes on by itself (EpisodesAhead).
  */
 export interface EpisodeRun {
-  /** The episodes after this one, with their addresses, and whether the season ends there. */
+  /** The episodes after this one, with their addresses, whether the season ends there, and the next season's first. */
   ahead(itemId: string): Promise<EpisodesAhead>;
   /** This episode was left for the next one, having got this far. */
   left(itemId: string, positionSeconds: number, durationSeconds: number): void;
@@ -588,7 +588,7 @@ export class NativePlayerService {
       void run
         .ahead(event.to)
         .then(more => {
-          more.ahead.forEach(one => known.set(one.itemId, one));
+          [...more.ahead, ...(more.nextSeason ? [more.nextSeason] : [])].forEach(one => known.set(one.itemId, one));
           return NativePlayer.setEpisodesAhead({ itemId: event.to, upNext: more });
         })
         .catch(error => console.warn('Could not hand the player more of the season', error));
@@ -815,7 +815,8 @@ export class NativePlayerService {
           await NativePlayer.setSeasons(seasons).catch(() => undefined);
         }
         const listed = (seasons?.seasons ?? []).flatMap(season => season.episodes);
-        const known = new Map<string, AheadEpisode>([...listed, ...(upNext?.ahead ?? [])].map(one => [one.itemId, one]));
+        const coming = [...(upNext?.ahead ?? []), ...(upNext?.nextSeason ? [upNext.nextSeason] : [])];
+        const known = new Map<string, AheadEpisode>([...listed, ...coming].map(one => [one.itemId, one]));
         stopListening = await this.listenForEpisodes(episodes, known);
       }
       return await NativePlayer.play({

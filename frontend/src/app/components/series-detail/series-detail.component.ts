@@ -28,7 +28,7 @@ import { COPY_SWITCH_PAUSE_MS, CopyFallbackService, CopyHandover, lengthsAgree }
 import { PlatformService } from '../../services/platform.service';
 import { IntroSkipsService } from '../../services/intro-skips.service';
 import { Skip } from '@shared/tmdb/introdb';
-import { AheadEpisode, EpisodesAhead, FilmPresentation, ListedEpisode, ShowSeasons, bySeason, episodePresentation, episodesAfter } from '../../utils/film-presentation.utils';
+import { AheadEpisode, EpisodesAhead, FilmPresentation, ListedEpisode, ShowSeasons, bySeason, episodePresentation, episodesAfter, nextSeasonOpener } from '../../utils/film-presentation.utils';
 import { catchError, firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
 import { historyOf, positionsByEpisode } from '@shared/progressAcrossCopies';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -1239,8 +1239,9 @@ export class SeriesDetailComponent implements OnInit {
 
   /**
    * The episodes that follow, for the player to go on to by itself: the next
-   * few with their addresses, and whether the season ends there. Within the
-   * season only (episodesAfter, tested).
+   * few with their addresses, whether the season ends there, and then the next
+   * season's first, which only a press starts (episodesAfter and
+   * nextSeasonOpener, tested).
    */
   private episodeRun(): EpisodeRun {
     const episodes = this.allEpisodes();
@@ -1248,11 +1249,14 @@ export class SeriesDetailComponent implements OnInit {
     return {
       ahead: async (itemId: string): Promise<EpisodesAhead> => {
         const { next, endOfSeason } = episodesAfter(episodes, itemId, EPISODES_AHEAD);
-        const ahead = await Promise.all(next.map(episode => this.aheadOf(episode, show)));
+        const [ahead, nextSeason] = await Promise.all([
+          Promise.all(next.map(episode => this.aheadOf(episode, show))),
+          this.nextSeasonAfter(endOfSeason ?? null, episodes, show)
+        ]);
         const end = endOfSeason === undefined
           ? undefined
           : [show, endOfSeason === null ? t('show.endOfSeason') : t('show.endOfSeasonN', { season: endOfSeason })].filter(Boolean).join(' · ');
-        return { ahead, end };
+        return { ahead, end, nextSeason };
       },
       left: (itemId: string, positionSeconds: number, durationSeconds: number) => {
         const left = episodes.find(one => String(one.id) === itemId);
@@ -1265,11 +1269,18 @@ export class SeriesDetailComponent implements OnInit {
           bySeason(episodes).map(async ({ season, episodes: inSeason }) => ({
             label: season === null ? t('show.episodesHeading') : t('show.season', { season }),
             end: [show, season === null ? t('show.endOfSeason') : t('show.endOfSeasonN', { season })].filter(Boolean).join(' · '),
+            nextSeason: await this.nextSeasonAfter(season, episodes, show),
             episodes: await Promise.all(inSeason.map(episode => this.listedOf(episode, show)))
           }))
         )
       })
     };
+  }
+
+  /** The first episode of the season after `season`, for the player's "Next season"; undefined when there is none. */
+  private async nextSeasonAfter(season: number | null, episodes: Episode[], show: string): Promise<AheadEpisode | undefined> {
+    const opener = nextSeasonOpener(episodes, season);
+    return opener && this.aheadOf(opener, show);
   }
 
   /** One episode as the player's Episodes lists it (PX-TV-3): its card, and where OK starts it. */

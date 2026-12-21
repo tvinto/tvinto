@@ -77,7 +77,7 @@ final class FilmControls {
      */
     static final long PAUSED_SCREEN_AFTER_MS = 30_000L;
 
-    /** JSON: the episodes that follow this one ({ ahead, end }; EpisodesAhead in film-presentation.utils.ts). */
+    /** JSON: the episodes that follow this one ({ ahead, end, nextSeason }; EpisodesAhead in film-presentation.utils.ts). */
     static final String EXTRA_UP_NEXT = "upNext";
 
     /** JSON: an array of { kind, startMs, endMs }, the stretches to offer to skip (shared/tmdb/introdb.ts). */
@@ -152,6 +152,7 @@ final class FilmControls {
     private final TextView cardKicker;
     private final ImageView cardPoster;
     private final TextView cardTitle;
+    private final LinearLayout cardBody;
     private final FilmUi.Pill cardPrimary;
     private final FilmUi.Pill cardSecondary;
     private int cardFocus = 0;
@@ -312,7 +313,7 @@ final class FilmControls {
     private final Runnable countdown = new Runnable() {
         @Override
         public void run() {
-            if (!isShowing(card) || upNext == null || upNext.last) {
+            if (!isShowing(card) || upNext == null || !upNext.byItself()) {
                 return;
             }
             if (!paused) {
@@ -355,6 +356,12 @@ final class FilmControls {
             poster = image.isEmpty() || "null".equals(image) ? null : image;
             skips = skipsFrom(data.optJSONArray("skips"));
         }
+
+        /** Null for one that is missing or has no address to play. */
+        @Nullable
+        static Ahead from(@Nullable org.json.JSONObject data) {
+            return data == null || data.optString("url", "").isEmpty() ? null : new Ahead(data);
+        }
     }
 
     /** The skips the web app handed over, as JSON. Anything malformed is left out. */
@@ -386,20 +393,24 @@ final class FilmControls {
         }
     }
 
-    /** The episodes that follow, and the season's end if the list reaches it. */
+    /** The episodes that follow, the season's end if the list reaches it, and the season after. */
     static final class EpisodesAhead {
         final java.util.List<Ahead> ahead;
         /** "The Last of Us · end of season 1", or null when the list does not reach the end. */
         @Nullable
         final String end;
+        /** The next season's first episode, beside `end`; null when no season follows, or from an older web app. */
+        @Nullable
+        final Ahead nextSeason;
 
-        EpisodesAhead(java.util.List<Ahead> ahead, @Nullable String end) {
+        EpisodesAhead(java.util.List<Ahead> ahead, @Nullable String end, @Nullable Ahead nextSeason) {
             this.ahead = ahead;
             this.end = end;
+            this.nextSeason = nextSeason;
         }
 
         static EpisodesAhead none() {
-            return new EpisodesAhead(new java.util.ArrayList<>(), null);
+            return new EpisodesAhead(new java.util.ArrayList<>(), null, null);
         }
 
         static EpisodesAhead from(@Nullable String json) {
@@ -426,40 +437,58 @@ final class FilmControls {
                 }
             }
             String end = data.optString("end", "");
-            return new EpisodesAhead(list, end.isEmpty() || "null".equals(end) ? null : end);
+            return new EpisodesAhead(list, end.isEmpty() || "null".equals(end) ? null : end, Ahead.from(data.optJSONObject("nextSeason")));
         }
 
         /** The list after the first, for the episode the player goes on to. */
         EpisodesAhead rest() {
-            return new EpisodesAhead(new java.util.ArrayList<>(ahead.subList(Math.min(1, ahead.size()), ahead.size())), end);
+            return new EpisodesAhead(new java.util.ArrayList<>(ahead.subList(Math.min(1, ahead.size()), ahead.size())), end, nextSeason);
         }
 
-        /** What the card says: the next episode, the season's end, or nothing known yet. */
+        /** The episode a press goes on to: the next one, or after a season's last the next season's first. */
+        @Nullable
+        Ahead coming() {
+            if (!ahead.isEmpty()) {
+                return ahead.get(0);
+            }
+            return end == null ? null : nextSeason;
+        }
+
+        /** What the card says: the next episode, the next season, the show's end, or nothing known yet. */
         @Nullable
         UpNext card() {
-            if (!ahead.isEmpty()) {
-                Ahead next = ahead.get(0);
-                return new UpNext(false, next.cardHeading, next.cardTitle, next.label, next.poster);
+            Ahead next = coming();
+            if (next != null) {
+                return new UpNext(false, ahead.isEmpty(), next.cardHeading, next.cardTitle, next.label, next.poster);
             }
-            return end == null ? null : new UpNext(true, end, "", "", null);
+            return end == null ? null : new UpNext(true, false, end, "", "", null);
         }
     }
 
     /** What the next-episode card says. */
     static final class UpNext {
+        /** Nothing follows: the way on is the show's page. */
         final boolean last;
+        /** What follows opens another season: a choice, so only a press starts it. */
+        final boolean newSeason;
         final String heading;
         final String title;
         final String label;
         @Nullable
         final String poster;
 
-        UpNext(boolean last, String heading, String title, String label, @Nullable String poster) {
+        UpNext(boolean last, boolean newSeason, String heading, String title, String label, @Nullable String poster) {
             this.last = last;
+            this.newSeason = newSeason;
             this.heading = heading;
             this.title = title;
             this.label = label;
             this.poster = poster;
+        }
+
+        /** Whether it starts with no press, when the button has filled or the episode ends. */
+        boolean byItself() {
+            return !last && !newSeason;
         }
     }
 
@@ -486,11 +515,14 @@ final class FilmControls {
     static final class Season {
         final String label;
         final String end;
+        @Nullable
+        final Ahead nextSeason;
         final List<Listed> episodes = new ArrayList<>();
 
         Season(org.json.JSONObject data) {
             label = data.optString("label", "");
             end = data.optString("end", "");
+            nextSeason = Ahead.from(data.optJSONObject("nextSeason"));
             org.json.JSONArray array = data.optJSONArray("episodes");
             for (int i = 0; array != null && i < array.length(); i++) {
                 org.json.JSONObject one = array.optJSONObject(i);
@@ -513,6 +545,22 @@ final class FilmControls {
                 }
             }
             return out;
+        }
+
+        /** What follows an episode, from the seasons already here, so nothing waits on the web app. */
+        static EpisodesAhead after(List<Season> seasons, String itemId) {
+            for (Season season : seasons) {
+                for (int i = 0; i < season.episodes.size(); i++) {
+                    if (season.episodes.get(i).ahead.itemId.equals(itemId)) {
+                        List<Ahead> rest = new ArrayList<>();
+                        for (Listed one : season.episodes.subList(i + 1, season.episodes.size())) {
+                            rest.add(one.ahead);
+                        }
+                        return new EpisodesAhead(rest, season.end.isEmpty() ? null : season.end, season.nextSeason);
+                    }
+                }
+            }
+            return EpisodesAhead.none();
         }
     }
 
@@ -714,7 +762,7 @@ final class FilmControls {
         overButton.setOnClickListener(v -> startOver());
         FilmUi.Pill next = null;
         if (episode) {
-            // Absent, not disabled, when nothing follows in the season.
+            // Absent, not disabled, when nothing follows; "Next season" after a season's last (refreshNextButton).
             next = ui.pill(FilmUi.Icon.NEXT, Texts.t("film.nextEpisode"), height, pad, size, iconSize);
             next.setOnClickListener(v -> requestNext());
             nextButton = next;
@@ -889,7 +937,7 @@ final class FilmControls {
         corner.setGradientRadius(ui.px(television ? 1100 : 420));
         cornerFade.setBackground(corner);
         cardLayer.addView(cornerFade, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        LinearLayout cardBody = ui.column(0);
+        cardBody = ui.column(0);
         LinearLayout cardEpisode = ui.row(false);
         cardPoster = ui.poster(null, television ? 220 : 96, television ? 124 : 54);
         cardEpisode.addView(cardPoster);
@@ -1693,7 +1741,7 @@ final class FilmControls {
         setFocus(Math.max(0, Math.min(visibleButtons().size() - 1, focused + direction)));
     }
 
-    /** Focus by position among the buttons shown; Next episode is absent after a season's last. */
+    /** Focus by position among the buttons shown; Next episode is absent after the show's last. */
     private void setFocus(int index) {
         focused = index;
         List<FilmUi.Button> shown = visibleButtons();
@@ -1805,7 +1853,7 @@ final class FilmControls {
         show(strip, false);
 
         if (next.last) {
-            // The season's end: nothing starts by itself, and the way on is the show's page.
+            // No later season: the way on is the show's page.
             cardPoster.setVisibility(View.GONE);
             cardKicker.setText(next.heading.toUpperCase(Locale.getDefault()));
             cardTitle.setText(Texts.t("film.lastEpisode"));
@@ -1818,15 +1866,31 @@ final class FilmControls {
             cardTitle.setText(nextName(next));
             ui.load(cardPoster, next.poster, television ? 220 : 96);
             cardPrimary.setIconKind(FilmUi.Icon.PLAY);
-            cardPrimary.setText(Texts.t("film.nextEpisode"));
-            countdownLeft = COUNTDOWN_MS;
-            drawCountdown();
+            cardPrimary.setText(Texts.t(next.newSeason ? "film.nextSeason" : "film.nextEpisode"));
             clock.removeCallbacks(countdown);
-            clock.postDelayed(countdown, 100L);
+            if (next.byItself()) {
+                countdownLeft = COUNTDOWN_MS;
+                drawCountdown();
+                clock.postDelayed(countdown, 100L);
+            } else {
+                cardPrimary.filling = -1f;
+            }
         }
         cardPrimary.recolour();
+        fitCard();
         setCardFocus(0);
         show(card, true);
+    }
+
+    /** Wider than usual when its two buttons need it: in Italian they were cut. */
+    private void fitCard() {
+        cardPrimary.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        cardSecondary.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        int needed = cardPrimary.getMeasuredWidth() + ui.px(television ? 14 : 8) + cardSecondary.getMeasuredWidth();
+        ViewGroup.LayoutParams at = cardBody.getLayoutParams();
+        at.width = Math.min(Math.max(ui.px(television ? 620 : 330), needed),
+            activity.getResources().getDisplayMetrics().widthPixels - ui.px(48));
+        cardBody.setLayoutParams(at);
     }
 
     /** "NEXT · S1 E4", from the card's heading ("Severance · S1") and the episode's label ("E4"). */
@@ -1855,7 +1919,7 @@ final class FilmControls {
         cardSecondary.setFocusedLook(television && index == 1);
     }
 
-    /** Play now or Back to the show (0); Cancel or Watch the credits (1). */
+    /** Next episode, Next season or Back to the show (0); Cancel or Watch the credits (1). */
     private void cardChoose(int index) {
         UpNext next = upNext;
         if (next == null) {
@@ -1880,17 +1944,19 @@ final class FilmControls {
     }
 
     /**
-     * Goes on to the next episode, from the list the web app handed over in
-     * advance. The stream stops now and the next opens after the pause, so the
-     * provider's one connection is free by then. The web app is told
-     * afterwards, to record where this one got to; nothing waits for it.
+     * Goes on to the next episode, or the next season's first, from what the
+     * web app handed over in advance. The stream stops now and the next opens
+     * after the pause, so the provider's one connection is free by then. The
+     * web app is told afterwards, to record where this one got to; nothing
+     * waits for it.
      */
     private void requestNext() {
-        UpNext next = upNext;
-        if (next == null || next.last || awaitingNext || episodes.ahead.isEmpty()) {
+        Ahead coming = episodes.coming();
+        if (coming == null || awaitingNext) {
             return;
         }
-        Ahead coming = episodes.ahead.get(0);
+        // Another season has a list and an end of its own.
+        EpisodesAhead rest = episodes.ahead.isEmpty() ? Season.after(seasons, coming.itemId) : episodes.rest();
         awaitingNext = true;
         cardDone = true;
         clock.removeCallbacks(countdown);
@@ -1914,7 +1980,7 @@ final class FilmControls {
         PlaybackCheckpoint.left(activity, data);
         NativePlayerPlugin.emit("episodeChanged", data);
 
-        openNext(coming, episodes.rest(), 0L);
+        openNext(coming, rest, 0L);
     }
 
     /** The next episode, in this player behind the opening (PX-TV-9). */
@@ -2010,13 +2076,14 @@ final class FilmControls {
     /**
      * The end of the stream. Returns true when that is not the end of the
      * player: an episode with the next one queued and not cancelled goes on
-     * to it rather than closing.
+     * to it rather than closing. A season's last closes: the next season waits
+     * for a press.
      */
     boolean onEnded() {
         if (awaitingNext) {
             return true;
         }
-        if (upNext != null && !upNext.last && !cardDone) {
+        if (upNext != null && upNext.byItself() && !cardDone) {
             requestNext();
             return true;
         }
@@ -2058,6 +2125,7 @@ final class FilmControls {
         }
         boolean offered = upNext != null && !upNext.last;
         nextButton.setVisibility(offered ? View.VISIBLE : View.GONE);
+        nextButton.setText(Texts.t(offered && upNext.newSeason ? "film.nextSeason" : "film.nextEpisode"));
         // A button that went away must not keep focus.
         List<FilmUi.Button> shown = visibleButtons();
         if (focused >= shown.size()) {
@@ -2694,11 +2762,7 @@ final class FilmControls {
             closeEpisodes();
             return;
         }
-        List<Ahead> after = new ArrayList<>();
-        for (int i = index + 1; i < season.episodes.size(); i++) {
-            after.add(season.episodes.get(i).ahead);
-        }
-        EpisodesAhead rest = new EpisodesAhead(after, season.end.isEmpty() ? null : season.end);
+        EpisodesAhead rest = Season.after(seasons, chosen.ahead.itemId);
 
         awaitingNext = true;
         clock.removeCallbacks(countdown);

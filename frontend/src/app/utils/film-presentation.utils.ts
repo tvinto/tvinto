@@ -34,6 +34,12 @@ export interface EpisodesAhead {
   ahead: AheadEpisode[];
   /** "The Last of Us · end of season 1", when the list reaches the season's end. */
   end?: string;
+  /**
+   * The next season's first episode, beside `end` when there is one: offered
+   * as "Next season", and never started without a press. An APK from before
+   * it ignores it.
+   */
+  nextSeason?: AheadEpisode;
 }
 
 export interface AheadEpisode {
@@ -70,6 +76,8 @@ export interface SeasonOfShow {
   label: string;
   /** What the next-episode card says after its last episode, as EpisodesAhead's `end`. */
   end: string;
+  /** The first episode of the season after it, as EpisodesAhead's `nextSeason`. */
+  nextSeason?: AheadEpisode;
   episodes: ListedEpisode[];
 }
 
@@ -107,8 +115,8 @@ export function bySeason<E extends Numbered>(episodes: readonly E[]): { season: 
 
 /**
  * Up to `limit` episodes after `currentId` in the same season, and whether
- * they reach its end. Within a season only, as the board has it: after a
- * season's last episode nothing starts by itself.
+ * they reach its end. Within a season only: after a season's last episode
+ * nothing starts by itself, and the next season is offered (nextSeasonOpener).
  */
 export function episodesAfter<E extends Numbered>(
   episodes: readonly E[],
@@ -143,9 +151,9 @@ interface Numbered {
 /**
  * The episode after `currentId` in the same season, or the season it ended.
  *
- * Within a season only, as the board has it: after a season's last episode the
- * card says so and nothing starts by itself, because a new season is a choice
- * rather than the next thing. `episodes` in playing order (flattenEpisodes).
+ * Within a season only: after a season's last episode nothing starts by itself,
+ * because a new season is a choice rather than the next thing. The card offers
+ * that choice (nextSeasonOpener). `episodes` in playing order (flattenEpisodes).
  */
 export function nextInSeason<E extends Numbered>(
   episodes: readonly E[],
@@ -161,6 +169,20 @@ export function nextInSeason<E extends Numbered>(
     return { next: following };
   }
   return { endOfSeason: season };
+}
+
+/**
+ * The first episode of the season after `season`: the next higher number that
+ * has episodes, so a missing season is stepped over. Specials (season 0) and
+ * episodes with no season lead nowhere, and nothing leads to them.
+ */
+export function nextSeasonOpener<E extends Numbered>(episodes: readonly E[], season: number | null): E | undefined {
+  if (!season) {
+    return undefined;
+  }
+  const later = episodes.map(seasonOf).filter((one): one is number => one !== null && one > season);
+  const following = Math.min(...later);
+  return episodes.find(episode => seasonOf(episode) === following);
 }
 
 const seasonOf = (episode: Numbered): number | null => {
