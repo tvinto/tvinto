@@ -1,4 +1,4 @@
-import { bySeason, episodePresentation, episodesAfter, filmPresentation, nextInSeason } from './film-presentation.utils';
+import { bySeason, episodePresentation, episodesAfter, filmPresentation, nextInSeason, nextSeasonOpener } from './film-presentation.utils';
 
 describe('the episode after this one', () => {
   const show = [
@@ -46,6 +46,46 @@ describe('the episodes handed to the player in advance', () => {
 
   it('has nothing after the last episode but the end of the season', () => {
     expect(episodesAfter(season, '8', 5)).toEqual({ next: [], endOfSeason: 1 });
+  });
+});
+
+describe('the season after this one', () => {
+  const episode = (season: number | string | null, episode_num: number) => ({ id: `${season}-${episode_num}`, season, episode_num });
+  const show = [episode(0, 1), episode(1, 1), episode(1, 2), episode(2, 1), episode(2, 2), episode(3, 1)];
+
+  it('starts with its first episode', () => {
+    expect(nextSeasonOpener(show, 1)?.id).toBe('2-1');
+    expect(nextSeasonOpener(show, 2)?.id).toBe('3-1');
+  });
+
+  it('steps over a season the provider does not have', () => {
+    expect(nextSeasonOpener([episode(1, 1), episode(3, 1), episode(4, 1)], 1)?.id).toBe('3-1');
+  });
+
+  it('goes by number, not by text or by where the season stands in the list', () => {
+    expect(nextSeasonOpener([episode('10', 1), episode('9', 1), episode('2', 1)], 2)?.id).toBe('9-1');
+  });
+
+  it('is nothing after the last season, even with specials', () => {
+    expect(nextSeasonOpener(show, 3)).toBeUndefined();
+    expect(nextSeasonOpener([episode(1, 1), episode(0, 1)], 1)).toBeUndefined();
+  });
+
+  it('does not lead on from specials to season 1', () => {
+    expect(nextSeasonOpener(show, 0)).toBeUndefined();
+  });
+
+  it('is nothing for episodes without a season, and never leads to them', () => {
+    expect(nextSeasonOpener([episode(null, 1), episode(2, 1)], null)).toBeUndefined();
+    expect(nextSeasonOpener([episode(1, 1), episode(null, 1), episode('', 2)], 1)).toBeUndefined();
+  });
+
+  it('is known when the 5-episode limit lands on the end of the season', () => {
+    const long = [...[1, 2, 3, 4, 5, 6].map(n => episode(1, n)), episode(2, 1)];
+    const { next, endOfSeason } = episodesAfter(long, '1-1', 5);
+
+    expect(next).toHaveLength(5);
+    expect(nextSeasonOpener(long, endOfSeason ?? null)?.id).toBe('2-1');
   });
 });
 

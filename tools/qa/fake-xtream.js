@@ -470,7 +470,10 @@ const series = [
   // gap where the HD one ends. fake-tmdb.js says season 3 has six episodes.
   { name: 'EN - Ring Saga 4K (2022)', tmdb: '9203', layout: { 1: [1, 2, 3], 2: [1, 2, 3] } },
   { name: 'EN - Ring Saga HD (2022)', tmdb: '9203', layout: { 1: [1, 2, 3], 2: [1, 2, 3], 3: [1, 2, 3, 4, 5] } },
-  { name: 'DE - Ring Saga (2022)', tmdb: '9203', layout: { 3: [1, 2, 3, 4, 6] } }
+  { name: 'DE - Ring Saga (2022)', tmdb: '9203', layout: { 3: [1, 2, 3, 4, 6] } },
+  // Specials, a season longer than the player is handed at once, and no season 3,
+  // for "Next season" at a season's end (card 67).
+  { name: 'Season Steps (2021)', layout: { 0: [1, 2], 1: [1, 2, 3, 4, 5, 6, 7], 2: [1, 2, 3], 4: [1, 2, 3] } }
 ].map((show, i) => ({
   ...show, name: NAME_PREFIX + show.name, num: i + 1, series_id: SERIES_IDS_FROM + i, cover: ART, plot: show.plot ?? sentence(30), cast: 'Somebody, Somebody Else', director: '',
   genre: 'Drama', releaseDate: '2022-02-18', last_modified: added, rating: '8', rating_5based: 4, backdrop_path: [],

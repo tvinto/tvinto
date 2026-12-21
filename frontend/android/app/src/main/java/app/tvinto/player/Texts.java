@@ -51,6 +51,7 @@ final class Texts {
         word("film.tracks", "Audio, subtitles & picture", "Zvuk, titlovi i slika");
         word("film.startOver", "Start over", "Ispočetka");
         word("film.nextEpisode", "Next episode", "Sljedeća epizoda");
+        word("film.nextSeason", "Next season", "Sljedeća sezona");
         word("film.skipIntro", "Skip intro", "Preskoči uvod");
         word("film.skipRecap", "Skip recap", "Preskoči sažetak");
         word("film.episodes", "Episodes", "Epizode");
