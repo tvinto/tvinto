@@ -144,7 +144,7 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
         film = FilmControls.start(this, filmPlayback);
         frameRate = FrameRateMatch.start(this);
         boolean live = intent.getBooleanExtra(PlayerActivity.EXTRA_LIVE, false) || intent.getBooleanExtra(ChannelKeys.EXTRA, false);
-        if (live && film == null && !PlayerActivity.isLocal(url)) {
+        if (live && film == null) {
             recovery = new LiveRecovery();
             reconnectingNote = new ReconnectingNote(this);
         }
@@ -1016,7 +1016,7 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
 
     /** As PlayerActivity's: lets go of a channel that stopped, and opens it again after a wait. */
     private boolean recoverLive(String errorCode) {
-        if (recovery == null || player == null || openedUrl == null || isFinishing()) {
+        if (recovery == null || player == null || openedUrl == null || PlayerActivity.isLocal(openedUrl) || isFinishing()) {
             return false;
         }
         long wait = recovery.waitBefore(errorCode, android.os.SystemClock.elapsedRealtime());

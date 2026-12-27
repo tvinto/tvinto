@@ -347,8 +347,7 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
                 }
             });
             pauseBadge = new LivePauseBadge(this);
-            // Not a channel being recorded: that is its recording's own file, on this device.
-            if (live && !isLocal(url)) {
+            if (live) {
                 recovery = new LiveRecovery();
                 reconnectingNote = new ReconnectingNote(this);
                 if (loads.pictured) {
@@ -1808,7 +1807,9 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
      * LiveRecovery says no more, or it never played: then it has failed.
      */
     private boolean recoverLive(String errorCode) {
-        if (recovery == null || player == null || livePause != null || isFinishing()) {
+        // Not a channel being recorded: that is its recording's own file, on
+        // this device, and it does end. A channel switched to from it is.
+        if (recovery == null || player == null || livePause != null || isFinishing() || liveAddress == null || isLocal(liveAddress)) {
             return false;
         }
         long wait = recovery.waitBefore(errorCode, android.os.SystemClock.elapsedRealtime());
