@@ -22,6 +22,26 @@ cd frontend && npm install && cd ..
 cd frontend/electron && npm install && cd ../..
 ```
 
+### On a fresh Linux machine or a cloud session
+
+`bash tools/cloud-setup.sh` does all of the above in one command, the Android
+SDK included (`--no-android` leaves it out), and can be run again safely. It
+needs Node.js 24 and JDK 21 already there. After it, everything here works
+except what needs Windows or an emulator:
+
+- **The Windows installer** is built by the release workflow (below).
+- **The Android emulator** needs `/dev/kvm`, which most cloud containers lack.
+- **The desktop app** runs under Xvfb, without mpv, against the fake provider:
+
+  ```bash
+  node tools/qa/fake-xtream.js --demo &
+  cd frontend && npm run build && npx cap copy electron && cd electron && npm run build
+  XTREAM_DEV_DATA=$(mktemp -d) xvfb-run -a node_modules/electron/dist/electron --no-sandbox --remote-debugging-port=9333 ./
+  ```
+
+If Gradle stops at `429 Too Many Requests` from Maven Central, run it again:
+it keeps what it already downloaded.
+
 ### Pointing your own builds at a sync service
 
 The code doesn't name any sync service. A build without one works without an
