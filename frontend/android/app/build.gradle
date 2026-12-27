@@ -36,8 +36,8 @@ android {
          * is what makes a freshly installed APK win over a bundle downloaded
          * before it.
          */
-        versionCode 55
-        versionName "1.0.158"
+        versionCode 56
+        versionName "1.0.159"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         if (testApp) {
             applicationIdSuffix ".test"
