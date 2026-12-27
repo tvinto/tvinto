@@ -25,6 +25,16 @@ describe('describing a playback failure', () => {
     expect(tooBigToDecodeInSoftware('ERROR_CODE_DECODING_FAILED')).toBe(false);
   });
 
+  it.each(['509', '458', '429'])('says the connection limit may be reached for HTTP %s', status => {
+    const said = describePlaybackFailure(`ERROR_CODE_IO_BAD_HTTP_STATUS (HTTP ${status}), after 4 retries`);
+    expect(said.title).toBe("Your provider's connection limit is reached");
+    expect(said.message).toContain('may be playing on this subscription');
+  });
+
+  it('keeps the general words for any other refusal', () => {
+    expect(describePlaybackFailure('ERROR_CODE_IO_BAD_HTTP_STATUS (HTTP 403)').title).toBe('Your provider refused this stream');
+  });
+
   it('tells a refused stream from an unreachable provider', () => {
     expect(describePlaybackFailure('ERROR_CODE_IO_BAD_HTTP_STATUS').title).toBe('Your provider refused this stream');
     expect(describePlaybackFailure('ERROR_CODE_IO_NETWORK_CONNECTION_FAILED').title).toBe("Couldn't reach your provider");

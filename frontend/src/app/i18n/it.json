@@ -977,6 +977,8 @@
     "lowerQualityWillPlay": "Verrà riprodotta una versione di qualità inferiore.",
     "refused": "Il tuo fornitore ha rifiutato questo flusso",
     "refusedHelp": "Potrebbe essere offline, o non incluso nel tuo abbonamento. Riprova tra un minuto.",
+    "connectionLimit": "È stato raggiunto il limite di connessioni del tuo fornitore",
+    "connectionLimitHelp": "Forse un altro dispositivo o un'altra app sta usando questo abbonamento. Ferma la riproduzione lì, o riprova tra un minuto.",
     "unreachable": "Impossibile raggiungere il tuo fornitore",
     "unreachableHelp": "Controlla la connessione internet di questo dispositivo e riprova.",
     "damaged": "Questo flusso è danneggiato",

@@ -977,6 +977,8 @@
     "lowerQualityWillPlay": "Daha düşük kaliteli bir sürüm oynatılacak.",
     "refused": "Sağlayıcınız bu yayını reddetti",
     "refusedHelp": "Çevrimdışı olabilir veya aboneliğinize dahil olmayabilir. Bir dakika sonra tekrar deneyin.",
+    "connectionLimit": "Sağlayıcınızın bağlantı sınırına ulaşıldı",
+    "connectionLimitHelp": "Bu abonelikte başka bir cihaz veya uygulama yayın oynatıyor olabilir. Oradaki oynatmayı durdurun veya bir dakika sonra tekrar deneyin.",
     "unreachable": "Sağlayıcınıza ulaşılamadı",
     "unreachableHelp": "Bu cihazın internet bağlantısını kontrol edip tekrar deneyin.",
     "damaged": "Bu yayın bozuk",

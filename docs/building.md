@@ -241,6 +241,9 @@ Each of these has cost someone hours.
 - **While the native player is on screen, the web app behind it slows to a
   crawl.** The player must never wait on the web app while playing. Give it
   everything it needs before it opens.
+  A newer WebView freezes the page altogether 60 s after the player covers it:
+  an event sent to it then is not heard. A question the player does have to ask
+  goes through `NativePlayerPlugin.ask`, which wakes the page first.
 - **Don't open and save source files with Windows PowerShell's
   `Get-Content`/`Set-Content`.** They mangle UTF-8 (a lot of the app's text is
   Croatian), and `-Encoding utf8` adds a byte order mark.
@@ -253,6 +256,9 @@ Each of these has cost someone hours.
   hammers them. With `--live-hls <folder of ffmpeg HLS segments>` its live
   channels play, and `/qa/fault` makes the playlist fail, hang, repeat or
   skip, so you can test what the player does when a provider has a hiccup.
+  `/qa/fault?refuse=509&after=20&for=8` refuses a playing channel for a
+  while, and `/qa/tokens?on=1&life=20&limit=4` redirects each playlist to an
+  address that runs out, as some providers do.
   `/qa/count` says how many stream requests were made and the most open at
   once, and `/qa/requests` lists each one -- films and episodes too -- with
   its range, its bytes, when its connection opened and closed, and any other

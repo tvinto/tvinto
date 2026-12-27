@@ -1003,6 +1003,8 @@
     "lowerQualityWillPlay": "Pustiće se verzija slabijeg kvaliteta.",
     "refused": "Vaš provajder je odbio ovaj strim",
     "refusedHelp": "Možda je van mreže ili ga vaša pretplata ne uključuje. Pokušajte ponovo za minut.",
+    "connectionLimit": "Dostignuto je ograničenje veza kod provajdera",
+    "connectionLimitHelp": "Možda na ovoj pretplati već gleda drugi uređaj ili aplikacija. Zaustavite reprodukciju tamo ili pokušajte ponovo za minut.",
     "unreachable": "Provajder nije dostupan",
     "unreachableHelp": "Proverite internet vezu ovog uređaja i pokušajte ponovo.",
     "damaged": "Ovaj strim je oštećen",

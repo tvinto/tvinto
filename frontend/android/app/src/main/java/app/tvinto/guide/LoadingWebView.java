@@ -21,6 +21,10 @@ import java.lang.ref.WeakReference;
  * while LibraryLoadService runs the view passes the window on as visible, and
  * tells the page the truth again when the service stops.
  *
+ * And for a moment whenever the native player asks the page something. A
+ * newer WebView freezes the page a minute after the player covers it, and
+ * from then on a channel key went unanswered (27 December).
+ *
  * Laid out in place of Capacitor's own WebView by res/layout/
  * capacitor_bridge_layout_main.xml, which overrides the library's.
  */
@@ -31,6 +35,15 @@ public class LoadingWebView extends CapacitorWebView {
 
     /** True while a library load holds the app running. */
     private static volatile boolean held;
+
+    /** How long the page is kept awake to answer the player: longer than finding a channel's address takes. */
+    private static final long AWAKE_MS = 10_000L;
+    /** True while the page is kept awake to answer. */
+    private static boolean woken;
+    private final Runnable sleepAgain = () -> {
+        woken = false;
+        tellPage();
+    };
 
     /** The window's visibility as it really is. */
     private int windowVisibility = VISIBLE;
@@ -50,6 +63,19 @@ public class LoadingWebView extends CapacitorWebView {
         }
     }
 
+    /** Wakes the page for as long as an answer takes. On the main thread, before it is asked. */
+    public static void wake() {
+        WeakReference<LoadingWebView> reference = current;
+        LoadingWebView view = reference == null ? null : reference.get();
+        if (view == null || view.windowVisibility == VISIBLE) {
+            return;
+        }
+        woken = true;
+        view.tellPage();
+        view.removeCallbacks(view.sleepAgain);
+        view.postDelayed(view.sleepAgain, AWAKE_MS);
+    }
+
     @Override
     protected void onWindowVisibilityChanged(int visibility) {
         windowVisibility = visibility;
@@ -57,6 +83,6 @@ public class LoadingWebView extends CapacitorWebView {
     }
 
     private void tellPage() {
-        super.onWindowVisibilityChanged(held ? VISIBLE : windowVisibility);
+        super.onWindowVisibilityChanged(held || woken ? VISIBLE : windowVisibility);
     }
 }

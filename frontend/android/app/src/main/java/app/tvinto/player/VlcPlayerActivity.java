@@ -92,18 +92,27 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
         }
     };
 
+    /** As PlayerActivity's: a channel that was playing and stopped, opened again; null for a film. */
+    @Nullable
+    private LiveRecovery recovery = null;
+    @Nullable
+    private ReconnectingNote reconnectingNote = null;
+    private boolean waitingToReopen = false;
+    /** Longer than a broadcast's playlist reaches back; a file listed as a channel that is longer has a real end. */
+    private static final long LONGEST_PLAYLIST_MS = 10L * 60L * 1000L;
+    private boolean reopenOnResume = false;
+    private final Runnable reopenNow = this::reopenLive;
+
     /** A live channel with no picture yet: failed once StartWatch's time is up, as in PlayerActivity. */
     private final StartWatch startWatch = new StartWatch(reporter, () -> {
         if (isFinishing() || film != null) {
             return;
         }
         android.util.Log.e("TvintoPlayer", "VLC: no picture in " + StartWatch.TIMEOUT_MS + " ms; giving up");
-        if (session != null && session.onFailure(StartWatch.CODE)) {
+        if (recoverLive(StartWatch.CODE)) {
             return;
         }
-        failed = true;
-        PlaybackReports.failure(0L, StartWatch.CODE);
-        finish();
+        endWithFailure(StartWatch.CODE);
     });
 
     @Override
@@ -134,6 +143,11 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
         session = ChannelSession.start(this, engine);
         film = FilmControls.start(this, filmPlayback);
         frameRate = FrameRateMatch.start(this);
+        boolean live = intent.getBooleanExtra(PlayerActivity.EXTRA_LIVE, false) || intent.getBooleanExtra(ChannelKeys.EXTRA, false);
+        if (live && film == null && !PlayerActivity.isLocal(url)) {
+            recovery = new LiveRecovery();
+            reconnectingNote = new ReconnectingNote(this);
+        }
         // After the film's controls and the channel's banner, so it draws over them.
         sleep = SleepTimerPanel.forTelevision(this, new SleepTimerPanel.Host() {
             @Override
@@ -165,6 +179,10 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
                 // VLC's nearest thing to a first frame: a video output exists.
                 startWatch.disarm();
                 reconnects = 0;
+                if (recovery != null) {
+                    recovery.pictured();
+                    stopWaitingToReopen();
+                }
                 if (session != null) {
                     session.onFirstFrame();
                 }
@@ -201,6 +219,17 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
                 if (film != null && film.onEnded()) {
                     return;
                 }
+                // As PlayerActivity's: a broadcast has no end. VLC gives one the
+                // length of its playlist, some seconds; a file has its own.
+                if (player != null && player.getLength() < LONGEST_PLAYLIST_MS) {
+                    if (recoverLive(LiveRecovery.ENDED)) {
+                        return;
+                    }
+                    if (recovery != null && recovery.retries() > 0) {
+                        endWithFailure(LiveRecovery.ENDED);
+                        return;
+                    }
+                }
                 publishPosition();
                 finish();
             } else if (event.type == MediaPlayer.Event.EncounteredError) {
@@ -210,7 +239,10 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
                     closeOutOfSight();
                     return;
                 }
-                if (session != null && session.onFailure("VLC could not play this")) {
+                if (recoverLive("VLC could not play this")) {
+                    return;
+                }
+                if (session != null && session.onFailure(withRetries("VLC could not play this"))) {
                     android.util.Log.e("TvintoPlayer", "VLC could not play a switched channel");
                     return;
                 }
@@ -223,7 +255,7 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
                 // VLC does not say what went wrong in any structured way, so
                 // there is nothing more specific to pass on than the fact.
                 failed = true;
-                PlaybackReports.failure(currentPositionSeconds(), Reconnect.withRetries("VLC could not play this", reconnects));
+                PlaybackReports.failure(currentPositionSeconds(), withRetries("VLC could not play this"));
                 android.util.Log.e("TvintoPlayer", "VLC playback failed");
                 finish();
             }
@@ -630,6 +662,10 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
         @Override
         public void stopStream() {
             startWatch.disarm();
+            stopWaitingToReopen();
+            if (recovery != null) {
+                recovery.opened();
+            }
             if (player != null) {
                 MediaPlayer stopping = player;
                 vlcWork.execute(stopping::stop);
@@ -978,6 +1014,69 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
         return true;
     }
 
+    /** As PlayerActivity's: lets go of a channel that stopped, and opens it again after a wait. */
+    private boolean recoverLive(String errorCode) {
+        if (recovery == null || player == null || openedUrl == null || isFinishing()) {
+            return false;
+        }
+        long wait = recovery.waitBefore(errorCode, android.os.SystemClock.elapsedRealtime());
+        if (wait < 0) {
+            return false;
+        }
+        android.util.Log.i("TvintoPlayer", "VLC: channel stopped; opening it again in " + wait + " ms (" + recovery.retries() + "): " + errorCode);
+        startWatch.disarm();
+        waitingToReopen = true;
+        MediaPlayer stopping = player;
+        vlcWork.execute(stopping::stop);
+        if (reconnectingNote != null) {
+            reconnectingNote.show();
+        }
+        reporter.removeCallbacks(reopenNow);
+        reporter.postDelayed(reopenNow, wait);
+        return true;
+    }
+
+    private void reopenLive() {
+        if (!waitingToReopen || player == null || openedUrl == null || isFinishing()) {
+            return;
+        }
+        if (!inFront) {
+            reopenOnResume = true;
+            return;
+        }
+        waitingToReopen = false;
+        openAt(openedUrl, 0L);
+    }
+
+    private void stopWaitingToReopen() {
+        waitingToReopen = false;
+        reopenOnResume = false;
+        reporter.removeCallbacks(reopenNow);
+        if (reconnectingNote != null) {
+            reconnectingNote.hide();
+        }
+    }
+
+    private String withRetries(String errorCode) {
+        return Reconnect.withRetries(errorCode, recovery != null ? recovery.retries() : reconnects);
+    }
+
+    private void endWithFailure(String errorCode) {
+        String said = withRetries(errorCode);
+        if (session != null && session.onFailure(said)) {
+            return;
+        }
+        failed = true;
+        PlaybackReports.failure(0L, said);
+        finish();
+    }
+
+    @Override
+    public void finish() {
+        stopWaitingToReopen();
+        super.finish();
+    }
+
     /** As PlayerActivity's: closed with the position kept and nothing reported. */
     private void closeOutOfSight() {
         PlaybackReports.closedOutOfSight();
@@ -1002,6 +1101,10 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
     protected void onResume() {
         super.onResume();
         inFront = true;
+        if (reopenOnResume) {
+            reopenOnResume = false;
+            reopenLive();
+        }
         reminders.resumed();
         if (sleep != null) {
             sleep.resumed();
@@ -1027,6 +1130,7 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
         publishPosition();
         reporter.removeCallbacks(reportTick);
         startWatch.disarm();
+        stopWaitingToReopen();
         reminders.destroy();
         if (sleep != null) {
             sleep.destroy();

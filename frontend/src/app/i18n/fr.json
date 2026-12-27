@@ -977,6 +977,8 @@
     "lowerQualityWillPlay": "Une version de moindre qualité sera lue.",
     "refused": "Ton fournisseur a refusé ce flux",
     "refusedHelp": "Il est peut-être hors ligne, ou ton abonnement ne l'inclut pas. Réessaie dans une minute.",
+    "connectionLimit": "La limite de connexions de ton fournisseur est atteinte",
+    "connectionLimitHelp": "Un autre appareil ou une autre application utilise peut-être cet abonnement. Arrête la lecture là-bas, ou réessaie dans une minute.",
     "unreachable": "Impossible de joindre ton fournisseur",
     "unreachableHelp": "Vérifie la connexion internet de cet appareil et réessaie.",
     "damaged": "Ce flux est endommagé",

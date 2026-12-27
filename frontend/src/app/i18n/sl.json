@@ -1029,6 +1029,8 @@
     "lowerQualityWillPlay": "Predvajala se bo različica nižje kakovosti.",
     "refused": "Vaš ponudnik je zavrnil ta tok",
     "refusedHelp": "Morda ni povezan ali ni vključen v vašo naročnino. Poskusite znova čez minuto.",
+    "connectionLimit": "Dosežena je omejitev povezav pri ponudniku",
+    "connectionLimitHelp": "Morda na tej naročnini že predvaja druga naprava ali aplikacija. Ustavite predvajanje tam ali poskusite znova čez minuto.",
     "unreachable": "Vaš ponudnik ni dosegljiv",
     "unreachableHelp": "Preverite internetno povezavo te naprave in poskusite znova.",
     "damaged": "Ta tok je poškodovan",

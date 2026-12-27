@@ -959,6 +959,8 @@
     "lowerQualityWillPlay": "A lower-quality version will play.",
     "refused": "Your provider refused this stream",
     "refusedHelp": "It may be offline, or your subscription may not include it. Try again in a minute.",
+    "connectionLimit": "Your provider's connection limit is reached",
+    "connectionLimitHelp": "Another device or app may be playing on this subscription. Stop it there, or try again in a minute.",
     "unreachable": "Couldn't reach your provider",
     "unreachableHelp": "Check this device's internet connection and try again.",
     "damaged": "This stream is damaged",

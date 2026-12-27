@@ -977,6 +977,8 @@
     "lowerQualityWillPlay": "Se reproducirá una versión de menor calidad.",
     "refused": "Tu proveedor rechazó esta emisión",
     "refusedHelp": "Puede estar sin conexión o no estar incluida en tu suscripción. Inténtalo de nuevo en un minuto.",
+    "connectionLimit": "Se alcanzó el límite de conexiones de tu proveedor",
+    "connectionLimitHelp": "Puede que otro dispositivo u otra aplicación esté reproduciendo con esta suscripción. Detenlo allí o inténtalo de nuevo en un minuto.",
     "unreachable": "No se pudo contactar con tu proveedor",
     "unreachableHelp": "Comprueba la conexión a internet de este dispositivo e inténtalo de nuevo.",
     "damaged": "Esta emisión está dañada",

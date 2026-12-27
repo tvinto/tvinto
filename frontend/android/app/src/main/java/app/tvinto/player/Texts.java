@@ -100,6 +100,7 @@ final class Texts {
         word("live.noSubtitles", "This channel has no subtitles", "Ovaj kanal nema titlove");
         word("live.behind", "{0} behind live", "{0} iza prijenosa uživo");
         word("live.backToLive", "Back to live", "Natrag na uživo");
+        word("live.reconnecting", "Reconnecting…", "Ponovno povezivanje…");
         word("live.cannotPause", "This channel can't be paused", "Ovaj kanal se ne može pauzirati");
         word("sleep.title", "Sleep timer", "Automatsko gašenje");
         word("sleep.off", "Off", "Isključeno");

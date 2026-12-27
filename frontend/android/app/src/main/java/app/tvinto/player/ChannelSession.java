@@ -298,12 +298,17 @@ final class ChannelSession {
     }
 
     /**
-     * A failure. Returns true when the session takes it -- a switched stream,
-     * about which the web app decides -- and false when the player should end
-     * as it always has.
+     * A failure. Returns true when the session takes it -- a switched stream
+     * that never started, about which the web app decides -- and false when
+     * the player should end as it always has.
+     *
+     * One that had started always ended in the web app's "close" (nextSwitch),
+     * so it is not asked: the page behind the player is nearly stopped after a
+     * few minutes, and the player stood on its last picture without a word
+     * until it was closed (27 December).
      */
     boolean onFailure(String errorCode) {
-        if (!switched) {
+        if (!switched || started) {
             return false;
         }
         lastSwitchError = errorCode;
@@ -311,7 +316,7 @@ final class ChannelSession {
         JSObject data = new JSObject();
         data.put("itemId", itemId);
         data.put("errorCode", errorCode);
-        NativePlayerPlugin.emit("switchFailed", data);
+        NativePlayerPlugin.ask("switchFailed", data);
         return true;
     }
 
@@ -627,7 +632,7 @@ final class ChannelSession {
         data.put("to", channel.itemId);
         data.put("itemId", itemId);
         data.put("started", started);
-        NativePlayerPlugin.emit("channelRequested", data);
+        NativePlayerPlugin.ask("channelRequested", data);
     }
 
     private static boolean isOk(int code) {
@@ -651,7 +656,7 @@ final class ChannelSession {
         data.put("step", step);
         data.put("itemId", itemId);
         data.put("started", started);
-        NativePlayerPlugin.emit("channelRequested", data);
+        NativePlayerPlugin.ask("channelRequested", data);
     }
 
     /** Audio & subtitles, opened from the banner: a panel on a television, a sheet on a phone. */

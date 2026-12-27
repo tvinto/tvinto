@@ -1003,6 +1003,8 @@
     "lowerQualityWillPlay": "Pustit će se verzija slabijeg kvaliteta.",
     "refused": "Vaš pružalac je odbio ovaj stream",
     "refusedHelp": "Možda je van mreže ili ga vaša pretplata ne uključuje. Pokušajte ponovo za minutu.",
+    "connectionLimit": "Dostignuto je ograničenje veza kod pružaoca",
+    "connectionLimitHelp": "Možda na ovoj pretplati već gleda drugi uređaj ili aplikacija. Zaustavite reprodukciju tamo ili pokušajte ponovo za minutu.",
     "unreachable": "Pružalac nije dostupan",
     "unreachableHelp": "Provjerite internetsku vezu ovog uređaja i pokušajte ponovo.",
     "damaged": "Ovaj stream je oštećen",

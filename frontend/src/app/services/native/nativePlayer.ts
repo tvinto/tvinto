@@ -83,6 +83,12 @@ export interface NativePlayRequest {
   channelKeys?: boolean;
 
   /**
+   * Whether this is a live channel: one that stops while playing is opened
+   * again a few times (LiveRecovery.java). An APK older than this ignores it.
+   */
+  live?: boolean;
+
+  /**
    * Whether channel keys are answered with switchStream inside the open player
    * rather than by the player closing. Ignored
    * by an APK older than 1.0.31, which closes as before -- so a result carrying
