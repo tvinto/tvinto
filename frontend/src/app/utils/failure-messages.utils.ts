@@ -122,6 +122,10 @@ const playbackWords = (errorCode: string, what: string): FailureMessage => {
         : t('playback.noDecoder', { what: capitalise(what) })
     };
   }
+  // At its connection limit: 509 and 458 from IPTV panels, 429 from anything.
+  if (/\bHTTP (?:429|458|509)\b/.test(errorCode)) {
+    return { title: t('playback.connectionLimit'), message: t('playback.connectionLimitHelp') };
+  }
   if (/BAD_HTTP_STATUS|FILE_NOT_FOUND|refused|403|404/i.test(errorCode)) {
     return {
       title: t('playback.refused'),

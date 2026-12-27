@@ -977,6 +977,8 @@
     "lowerQualityWillPlay": "Eine Version in niedrigerer Qualität wird abgespielt.",
     "refused": "Dein Anbieter hat diesen Stream abgelehnt",
     "refusedHelp": "Vielleicht ist er offline oder nicht in deinem Abonnement enthalten. Versuch es in einer Minute erneut.",
+    "connectionLimit": "Das Verbindungslimit deines Anbieters ist erreicht",
+    "connectionLimitHelp": "Vielleicht läuft über dieses Abonnement gerade ein anderes Gerät oder eine andere App. Beende die Wiedergabe dort oder versuch es in einer Minute erneut.",
     "unreachable": "Dein Anbieter war nicht erreichbar",
     "unreachableHelp": "Prüfe die Internetverbindung dieses Geräts und versuch es erneut.",
     "damaged": "Dieser Stream ist beschädigt",

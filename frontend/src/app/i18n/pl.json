@@ -1029,6 +1029,8 @@
     "lowerQualityWillPlay": "Zostanie odtworzona wersja o niższej jakości.",
     "refused": "Twój dostawca odrzucił ten strumień",
     "refusedHelp": "Może nie być podłączony albo nie należy do Twojej subskrypcji. Spróbuj ponownie za minutę.",
+    "connectionLimit": "Osiągnięto limit połączeń u Twojego dostawcy",
+    "connectionLimitHelp": "Być może inne urządzenie lub inna aplikacja odtwarza coś w ramach tej subskrypcji. Zatrzymaj odtwarzanie tam albo spróbuj ponownie za minutę.",
     "unreachable": "Nie można połączyć się z Twoim dostawcą",
     "unreachableHelp": "Sprawdź połączenie internetowe tego urządzenia i spróbuj ponownie.",
     "damaged": "Ten strumień jest uszkodzony",

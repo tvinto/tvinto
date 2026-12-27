@@ -115,7 +115,18 @@ const hlsPieces = () => {
  *   /qa/fault?hold=20                   for 20 s every --play request is refused with 403, as a provider
  *                                       that still counts a connection which died without closing
  *                                       (a television switched off mid-film, 30 November)
+ *   /qa/fault?playlist=malformed&times=1  the next reload answers 200 with a web page, not a playlist
+ *   /qa/fault?refuse=509&after=20&for=8 from 20 s on, for 8 s, live HLS playlists and pieces are
+ *                                       refused with that status, as a provider at its connection limit
+ *                                       (27 December). Without "for", until cleared; without "after", now
  *   /qa/fault                           clears them all
+ *
+ * /qa/tokens?on=1&life=20&limit=4 makes every live playlist address answer 302
+ * to the same playlist under a new token, as providers that hand a channel to
+ * another server do. A token stops working after `life` seconds (509), and a
+ * playlist asked for while `limit` tokens given out in the last minute still
+ * count is refused with 509. Either may be left out. /qa/count says how many
+ * were given out (`tokens`); /qa/tokens turns them off.
  *
  * And /qa/count says how many stream requests were made, and the most ever
  * open at once, since the last /qa/count?reset=1. Films and episodes count
@@ -128,10 +139,10 @@ const hlsPieces = () => {
  * connections to a provider that allows one (a subtitle chosen mid-film, 22
  * November). It is reset with /qa/count.
  */
-const fault = { holdUntil: 0, live: null, playlist: null, segment: null, ms: 0, times: 0, segmentTimes: 0 };
+const fault = { refuse: 0, refuseFrom: 0, refuseUntil: 0, holdUntil: 0, live: null, playlist: null, segment: null, ms: 0, times: 0, segmentTimes: 0 };
 let lastPlaylist = null;
 let skipAhead = 0;
-const counts = { playlists: 0, segments: 0, streams: 0, mostOpen: 0 };
+const counts = { tokens: 0, refused: 0, playlists: 0, segments: 0, streams: 0, mostOpen: 0 };
 let requestLog = [];
 let requestClock = performance.now();
 const since = moment => Math.round((moment - requestClock) * 10) / 10;
@@ -183,6 +194,9 @@ function serveFault(q, res) {
     }
   }
   fault.live = q.get('live');
+  fault.refuse = Number(q.get('refuse') ?? 0);
+  fault.refuseFrom = Date.now() + Number(q.get('after') ?? 0) * 1000;
+  fault.refuseUntil = q.get('for') ? fault.refuseFrom + Number(q.get('for')) * 1000 : Infinity;
   fault.holdUntil = q.get('hold') ? Date.now() + Number(q.get('hold')) * 1000 : 0;
   fault.playlist = q.get('playlist');
   fault.segment = q.get('segment');
@@ -192,6 +206,49 @@ function serveFault(q, res) {
   console.log('fault:', JSON.stringify(fault));
   res.writeHead(200, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(fault));
+}
+
+/** /qa/tokens: see the faults above. `given` holds when each token was given out. */
+const tokens = { on: false, life: Infinity, limit: Infinity, given: [] };
+const TOKEN_COUNTS_MS = 60_000;
+
+function serveTokens(q, res) {
+  tokens.on = q.get('on') === '1';
+  tokens.life = Number(q.get('life') ?? Infinity) * 1000;
+  tokens.limit = Number(q.get('limit') ?? Infinity);
+  tokens.given = [];
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify(tokens));
+}
+
+function refuseLive(res, status, why) {
+  counts.refused++;
+  console.log(`refused ${status}: ${why}`);
+  res.writeHead(status);
+  res.end();
+  return true;
+}
+
+/** Whether a live HLS request was refused, or sent on to a token, instead of served. */
+function liveRefusedOrMoved(url, token, res) {
+  if (fault.refuse && Date.now() >= fault.refuseFrom && Date.now() < fault.refuseUntil) {
+    return refuseLive(res, fault.refuse, 'fault');
+  }
+  if (!tokens.on || !/\.m3u8$/.test(url.pathname) || /\/master\.m3u8$/.test(url.pathname)) {
+    return false;
+  }
+  const now = Date.now();
+  if (token !== null) {
+    return now - (tokens.given[token] ?? 0) > tokens.life ? refuseLive(res, 509, `token ${token} ran out`) : false;
+  }
+  if (tokens.given.filter(at => now - at < TOKEN_COUNTS_MS).length >= tokens.limit) {
+    return refuseLive(res, 509, 'too many tokens still counted');
+  }
+  tokens.given.push(now);
+  counts.tokens++;
+  res.writeHead(302, { Location: `/token/${tokens.given.length - 1}${url.pathname}${url.search}` });
+  res.end();
+  return true;
 }
 
 /** Whether a playlist request is answered by a fault instead; true when it was. */
@@ -212,6 +269,11 @@ function playlistFault(pathname, res) {
     return true;
   }
   if (kind === 'hang') {
+    return true;
+  }
+  if (kind === 'malformed') {
+    res.writeHead(200, { 'Content-Type': 'text/html' });
+    res.end('<html><body>Too many connections</body></html>');
     return true;
   }
   if (kind === 'slow') {
@@ -618,7 +680,8 @@ const TLS = process.argv.includes('--tls') ? process.argv[process.argv.indexOf('
 const main = http
   .createServer((req, res) => {
     // Where a --redirect sent it: served as the address it came from.
-    const url = new URL(req.url.replace(/^\/hop\//, '/'), `http://${req.headers.host}`);
+    const token = /^\/token\/(\d+)\//.exec(req.url)?.[1] ?? null;
+    const url = new URL(req.url.replace(/^\/(hop|token\/\d+)\//, '/'), `http://${req.headers.host}`);
     const q = url.searchParams;
     // Stream requests (a playlist or a piece) say how many were open at once.
     const stream = /^\/(hls|live|movie|series)\//.test(url.pathname);
@@ -646,11 +709,14 @@ const main = http
     if (url.pathname === '/qa/fault') {
       return serveFault(q, res);
     }
+    if (url.pathname === '/qa/tokens') {
+      return serveTokens(q, res);
+    }
     if (url.pathname === '/qa/count') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ...counts, openNow: openRequests }));
       if (q.get('reset')) {
-        Object.assign(counts, { playlists: 0, segments: 0, streams: 0, mostOpen: openRequests });
+        Object.assign(counts, { tokens: 0, refused: 0, playlists: 0, segments: 0, streams: 0, mostOpen: openRequests });
         requestLog = [];
         requestClock = performance.now();
       }
@@ -660,7 +726,7 @@ const main = http
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(requestsWithOverlaps(), null, 1));
     }
-    console.log(new Date().toISOString().slice(11, 23), url.pathname, q.get('action') ?? '', q.get('series_id') ?? '', stream ? `open=${openRequests}${openRequests > 1 ? ' OVERLAP' : ''} range=${req.headers.range ?? 'none'}` : '');
+    console.log(new Date().toISOString().slice(11, 23), (token === null ? '' : `token=${token} `) + url.pathname, q.get('action') ?? '', q.get('series_id') ?? '', stream ? `open=${openRequests}${openRequests > 1 ? ' OVERLAP' : ''} range=${req.headers.range ?? 'none'}` : '');
     if (req.method === 'OPTIONS') {
       res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' });
       return res.end();
@@ -711,6 +777,9 @@ const main = http
       if (Number(film) === COPY_GONE || Number(film) === COPY_REFUSED) {
         res.writeHead(Number(film) === COPY_GONE ? 404 : 403);
         return res.end();
+      }
+      if (LIVE_HLS && /^\/(live|hls)\/.*(\.m3u8|\/seg-\d+\.ts)$/.test(url.pathname) && liveRefusedOrMoved(url, token, res)) {
+        return undefined;
       }
       if (LIVE_HLS && /\/live\/[^/]+\/[^/]+\/\d+\.m3u8$/.test(url.pathname)) {
         return playlistFault(url.pathname, res) ? undefined : serveLivePlaylist(url.pathname, res);

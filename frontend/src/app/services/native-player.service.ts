@@ -839,6 +839,7 @@ export class NativePlayerService {
         reportProgress: !!request.checkpoint,
         progressItemId: request.checkpoint ? request.item?.id : undefined,
         channelKeys: request.channelKeys === true,
+        live: request.item?.type === 'live',
         inPlayerSwitching: !!run,
         itemId: run?.current.itemId ?? (request.presentation ? request.item?.id : undefined),
         channelNumber: run?.current.number,

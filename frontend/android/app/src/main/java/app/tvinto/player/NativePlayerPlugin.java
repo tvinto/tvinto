@@ -57,6 +57,12 @@ public class NativePlayerPlugin extends Plugin {
         }
     }
 
+    /** Asks the web app for a decision the player waits on: woken first, as it may be frozen behind the player. */
+    static void ask(String event, JSObject data) {
+        app.tvinto.guide.LoadingWebView.wake();
+        emit(event, data);
+    }
+
     @PluginMethod
     public void play(PluginCall call) {
         String url = call.getString("url");
@@ -87,6 +93,7 @@ public class NativePlayerPlugin extends Plugin {
         intent.putExtra(PlayerActivity.EXTRA_TITLE, call.getString("title", ""));
         intent.putExtra(PlayerActivity.EXTRA_START_AT, call.getInt("startAtSeconds", 0).longValue());
         intent.putExtra(ChannelKeys.EXTRA, Boolean.TRUE.equals(call.getBoolean("channelKeys", false)));
+        intent.putExtra(PlayerActivity.EXTRA_LIVE, Boolean.TRUE.equals(call.getBoolean("live", false)));
         // Whether the web app will answer channel keys with switchStream, rather
         // than expecting the player to close. A web bundle older than this APK
         // does not send it and keeps the close-and-reopen path.

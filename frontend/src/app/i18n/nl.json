@@ -977,6 +977,8 @@
     "lowerQualityWillPlay": "Er wordt een versie van lagere kwaliteit afgespeeld.",
     "refused": "Je aanbieder weigerde deze stream",
     "refusedHelp": "Hij is misschien offline, of je abonnement bevat hem niet. Probeer het over een minuut opnieuw.",
+    "connectionLimit": "De verbindingslimiet van je aanbieder is bereikt",
+    "connectionLimitHelp": "Misschien speelt een ander apparaat of een andere app iets af met dit abonnement. Stop het daar, of probeer het over een minuut opnieuw.",
     "unreachable": "Je aanbieder was niet bereikbaar",
     "unreachableHelp": "Controleer de internetverbinding van dit apparaat en probeer het opnieuw.",
     "damaged": "Deze stream is beschadigd",

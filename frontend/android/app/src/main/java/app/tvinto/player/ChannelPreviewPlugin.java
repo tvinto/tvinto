@@ -7,7 +7,6 @@ import android.webkit.JavascriptInterface;
 import android.widget.FrameLayout;
 
 import androidx.lifecycle.Lifecycle;
-import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
@@ -40,6 +39,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class ChannelPreviewPlugin extends Plugin {
 
     private ExoPlayer player;
+    /** How that player asks for its stream; it goes with it to the full player and back. */
+    private volatile StreamLoads loads;
     private PlayerView view;
     private Player.Listener listener;
     /** The address playing, for the full player to know it may take this one over. */
@@ -125,12 +126,24 @@ public class ChannelPreviewPlugin extends Plugin {
         @JavascriptInterface
         public String where() {
             String rect = applied;
-            return rect == null ? null : "{" + rect + ",\"pictured\":" + pictured + "}";
+            StreamLoads now = loads;
+            return rect == null ? null : "{" + rect + ",\"pictured\":" + (now != null && now.pictured) + "}";
         }
     }
 
     /** The window's rectangle as `place` last set it, for `Direct.where`; null without one. */
     private volatile String applied;
+
+    /** A player handed to the full player, with what decides its retries. */
+    static final class Taken {
+        final ExoPlayer player;
+        final StreamLoads loads;
+
+        Taken(ExoPlayer player, StreamLoads loads) {
+            this.player = player;
+            this.loads = loads;
+        }
+    }
 
     /**
      * The preview's player, still playing `url`, handed to the full player
@@ -140,15 +153,15 @@ public class ChannelPreviewPlugin extends Plugin {
      * plays and one the provider refuses. Null unless the preview is playing
      * exactly that address. Called on the main thread, from PlayerActivity.
      */
-    public static ExoPlayer takeOver(String url) {
+    static Taken takeOver(String url) {
         ChannelPreviewPlugin preview = current;
         if (preview == null || preview.player == null || url == null || !url.equals(preview.playing)
             || preview.player.getPlayerError() != null || preview.player.getPlaybackState() == Player.STATE_IDLE) {
             return null;
         }
-        ExoPlayer taken = preview.player;
+        Taken taken = new Taken(preview.player, preview.loads);
         if (preview.listener != null) {
-            taken.removeListener(preview.listener);
+            taken.player.removeListener(preview.listener);
         }
         if (preview.view != null) {
             preview.view.setPlayer(null);
@@ -158,17 +171,15 @@ public class ChannelPreviewPlugin extends Plugin {
             }
         }
         preview.player = null;
+        preview.loads = null;
         preview.view = null;
         preview.applied = null;
         preview.listener = null;
         preview.playing = null;
-        preview.pictured = false;
         preview.startWatch.disarm();
         preview.notifyListeners("previewState", state("taken", ""));
         return taken;
     }
-    /** Whether a picture has arrived for the channel now asked for: until then an HTTP refusal is final. */
-    private volatile boolean pictured = false;
 
     /**
      * Plays `url` in the rectangle x, y, width, height, in the page's CSS
@@ -205,7 +216,7 @@ public class ChannelPreviewPlugin extends Plugin {
                 shown = true;
                 place(x, y, width, height);
                 lastArea = new int[] { x, y, width, height };
-                pictured = false;
+                loads.opening();
                 player.stop();
                 playing = url;
                 player.setMediaItem(MediaItem.fromUri(url));
@@ -263,15 +274,15 @@ public class ChannelPreviewPlugin extends Plugin {
      * no box to put it in; the full player then releases it as before.
      * Called on the main thread, from PlayerActivity.
      */
-    public static boolean giveBack(ExoPlayer returned, String url, String itemId) {
+    static boolean giveBack(ExoPlayer returned, StreamLoads itsLoads, String url, String itemId) {
         ChannelPreviewPlugin preview = current;
         if (preview == null || preview.lastArea == null || preview.player != null || returned == null) {
             return false;
         }
         try {
             preview.player = returned;
+            preview.loads = itsLoads;
             preview.playing = url;
-            preview.pictured = true;
             int[] area = preview.lastArea;
             // Off the screen until the page says where its box is now: it may
             // have moved while full screen was up.
@@ -283,6 +294,7 @@ public class ChannelPreviewPlugin extends Plugin {
             return true;
         } catch (Exception failure) {
             preview.player = null;
+            preview.loads = null;
             preview.playing = null;
             return false;
         }
@@ -353,34 +365,12 @@ public class ChannelPreviewPlugin extends Plugin {
     }
 
     private ExoPlayer build() {
-        // As the full player's: patient with a slow provider, and while nothing
-        // has played an HTTP refusal is final -- each retry is one more request
-        // on a one-connection subscription.
-        androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy loadErrors =
-            new androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy() {
-                @Override
-                public long getRetryDelayMsFor(LoadErrorInfo info) {
-                    if (!pictured && info.exception instanceof androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) {
-                        return C.TIME_UNSET;
-                    }
-                    return super.getRetryDelayMsFor(info);
-                }
-            };
-        androidx.media3.datasource.DefaultHttpDataSource.Factory http =
-            new androidx.media3.datasource.DefaultHttpDataSource.Factory()
-                .setConnectTimeoutMs(15_000)
-                .setReadTimeoutMs(20_000)
-                // A provider's 302 from http to https or back (Sentry TVINTO-5).
-                .setAllowCrossProtocolRedirects(true);
+        loads = new StreamLoads(true);
         ExoPlayer made = new ExoPlayer.Builder(
             getContext(),
             new androidx.media3.exoplayer.DefaultRenderersFactory(getContext()).setEnableDecoderFallback(true)
         )
-            .setMediaSourceFactory(
-                new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
-                    new androidx.media3.datasource.DefaultDataSource.Factory(getContext(), http)
-                ).setLoadErrorHandlingPolicy(loadErrors)
-            )
+            .setMediaSourceFactory(loads.sources(getContext()))
             .build();
         listen(made);
         return made;
@@ -391,7 +381,9 @@ public class ChannelPreviewPlugin extends Plugin {
         listener = new Player.Listener() {
             @Override
             public void onRenderedFirstFrame() {
-                pictured = true;
+                if (loads != null) {
+                    loads.pictured = true;
+                }
                 startWatch.disarm();
                 notifyListeners("previewState", state("playing", ""));
             }
@@ -430,7 +422,7 @@ public class ChannelPreviewPlugin extends Plugin {
             view = null;
         }
         applied = null;
-        pictured = false;
+        loads = null;
         playing = null;
         listener = null;
     }

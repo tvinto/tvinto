@@ -977,6 +977,8 @@
     "lowerQualityWillPlay": "Uma versão de qualidade menor vai tocar.",
     "refused": "Seu provedor recusou esta transmissão",
     "refusedHelp": "Pode estar fora do ar ou não fazer parte da sua assinatura. Tente de novo em um minuto.",
+    "connectionLimit": "O limite de conexões do seu provedor foi atingido",
+    "connectionLimitHelp": "Outro dispositivo ou aplicativo pode estar reproduzindo com esta assinatura. Pare a reprodução lá ou tente de novo em um minuto.",
     "unreachable": "Não foi possível acessar seu provedor",
     "unreachableHelp": "Verifique a conexão de internet deste aparelho e tente de novo.",
     "damaged": "Esta transmissão está com defeito",

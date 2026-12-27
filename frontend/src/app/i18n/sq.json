@@ -977,6 +977,8 @@
     "lowerQualityWillPlay": "Do të luhet një version me cilësi më të ulët.",
     "refused": "Ofruesi juaj e refuzoi këtë transmetim",
     "refusedHelp": "Ndoshta nuk është i lidhur ose nuk përfshihet në abonimin tuaj. Provoni sërish pas një minute.",
+    "connectionLimit": "U arrit kufiri i lidhjeve te ofruesi juaj",
+    "connectionLimitHelp": "Ndoshta një pajisje ose aplikacion tjetër po luan me këtë abonim. Ndaleni atje ose provoni sërish pas një minute.",
     "unreachable": "Ofruesi juaj nuk arrihet",
     "unreachableHelp": "Kontrolloni lidhjen e internetit të kësaj pajisjeje dhe provoni sërish.",
     "damaged": "Ky transmetim është i dëmtuar",

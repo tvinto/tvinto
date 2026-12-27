@@ -60,6 +60,9 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
     /** The player's words in that language, flat JSON by key (Texts.use); absent from an older app. */
     public static final String EXTRA_TEXTS = "texts";
 
+    /** Whether this is a live channel; absent from an older app, whose channels bring ChannelKeys.EXTRA alone. */
+    public static final String EXTRA_LIVE = "live";
+
     /** How often the position is handed back, in milliseconds. */
     private static final long REPORT_INTERVAL_MS = 10_000L;
 
@@ -88,8 +91,19 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
     @Nullable
     private ChannelSession session = null;
 
-    /** Whether the stream now open has shown a picture. See loadErrors. */
-    private boolean pictured = false;
+    /** How the player asks for its stream, and whether the one now open has shown a picture. */
+    private StreamLoads loads = new StreamLoads(false);
+
+    /** A live channel that was playing and stopped, opened again (LiveRecovery); null for anything else. */
+    @Nullable
+    private LiveRecovery recovery = null;
+    @Nullable
+    private ReconnectingNote reconnectingNote = null;
+    /** Between a channel's failure and its next try: nothing is open. */
+    private boolean waitingToReopen = false;
+    /** The wait ended while the screen was behind another: opened once it is back in front. */
+    private boolean reopenOnResume = false;
+    private final Runnable reopenNow = this::reopenLive;
 
     /**
      * A live channel paused on this device (LivePause): what it writes, the
@@ -149,17 +163,15 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
 
     /** A live channel with no picture yet: failed once StartWatch's time is up. */
     private final StartWatch startWatch = new StartWatch(reporter, () -> {
-        if (pictured || isFinishing() || film != null) {
+        if (loads.pictured || isFinishing() || film != null) {
             return;
         }
         android.util.Log.e("TvintoPlayer", "No picture in " + StartWatch.TIMEOUT_MS + " ms; giving up");
-        // A switched channel is the web app's to decide about, as any failure of one.
-        if (session != null && session.onFailure(StartWatch.CODE)) {
+        // A channel that was playing before, opened again: once more, or the end of it.
+        if (recoverLive(StartWatch.CODE)) {
             return;
         }
-        failed = true;
-        PlaybackReports.failure(0L, StartWatch.CODE);
-        finish();
+        endWithFailure(StartWatch.CODE);
     });
 
     @Override
@@ -209,61 +221,17 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
             SubtitleDelay.renderers(this, subtitleShift)
                 .setEnableDecoderFallback(true);
 
-        /*
-         * One request per attempt at opening a stream, not four.
-         *
-         * Media3 retries a failed load three times by itself, a second or two
-         * apart. On the TV emulator a refused channel was asked for four times
-         * in three seconds -- and on a one-connection subscription those extra
-         * requests are what gets an address blocked. While nothing has played
-         * yet an HTTP refusal is final and reported at once; the web app decides
-         * about a second attempt. Once a picture
-         * has arrived, a hiccup part way through is retried as before.
-         */
-        androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy loadErrors =
-            new androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy() {
-                @Override
-                public long getRetryDelayMsFor(LoadErrorInfo info) {
-                    if (!pictured && info.exception instanceof androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) {
-                        return C.TIME_UNSET;
-                    }
-                    return super.getRetryDelayMsFor(info);
-                }
-            };
-
-        /*
-         * Patience with a slow provider.
-         *
-         * Media3 gives up on a request after 8 s. Near midnight on 26 September
-         * a user's provider took 9 to 15 s to answer for a catch-up
-         * playlist -- it had taken a fifth of a second an hour before -- so
-         * every attempt timed out, was retried, timed out again, and the
-         * player closed after half a minute of "Opening". Each retry is also
-         * one more request on a one-connection subscription. Waiting longer
-         * for the one request is kinder on both counts.
-         */
-        androidx.media3.datasource.DefaultHttpDataSource.Factory http =
-            new androidx.media3.datasource.DefaultHttpDataSource.Factory()
-                .setConnectTimeoutMs(15_000)
-                .setReadTimeoutMs(20_000)
-                // A provider's 302 from http to https or back (Sentry TVINTO-5).
-                .setAllowCrossProtocolRedirects(true);
-
         // The preview above the guide, when it is playing this channel: taken
         // over rather than opened again (ChannelPreviewPlugin.takeOver).
-        adopted = ChannelPreviewPlugin.takeOver(url);
+        boolean live = intent.getBooleanExtra(EXTRA_LIVE, false) || intent.getBooleanExtra(ChannelKeys.EXTRA, false);
+        ChannelPreviewPlugin.Taken taken = ChannelPreviewPlugin.takeOver(url);
+        adopted = taken == null ? null : taken.player;
+        loads = taken == null ? new StreamLoads(live) : taken.loads;
         player = adopted != null
             ? adopted
             : new ExoPlayer.Builder(this, renderers)
-                .setMediaSourceFactory(
-                    new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
-                        new androidx.media3.datasource.DefaultDataSource.Factory(this, http)
-                    ).setLoadErrorHandlingPolicy(loadErrors)
-                )
+                .setMediaSourceFactory(loads.sources(this))
                 .build();
-        if (adopted != null) {
-            pictured = true;
-        }
         playerView.setPlayer(player);
         playerView.requestFocus();
 
@@ -271,7 +239,7 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
         pictureUrl = url;
         pictureMode = PictureMode.remembered(this, url);
         applyPicture();
-        player.addListener(new Player.Listener() {
+        listen(new Player.Listener() {
             @Override
             public void onVideoSizeChanged(VideoSize size) {
                 // PlayerView sets the film's own shape on every size it hears
@@ -319,7 +287,8 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
                 /** The stock Play asks for this first on a stopped player: paused, it would open the channel again. */
                 @Override
                 public void prepare() {
-                    if (!livePaused()) {
+                    // Nor before a refused channel's next try is due.
+                    if (!livePaused() && !waitingToReopen) {
                         super.prepare();
                     }
                 }
@@ -378,6 +347,14 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
                 }
             });
             pauseBadge = new LivePauseBadge(this);
+            // Not a channel being recorded: that is its recording's own file, on this device.
+            if (live && !isLocal(url)) {
+                recovery = new LiveRecovery();
+                reconnectingNote = new ReconnectingNote(this);
+                if (loads.pictured) {
+                    recovery.pictured();
+                }
+            }
         }
         // After the film's controls and the channel's banner, so it draws over them.
         sleep = SleepTimerPanel.forTelevision(this, new SleepTimerPanel.Host() {
@@ -422,7 +399,7 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
         applySubtitleStyle(intent);
         applyTrackPreferences(intent);
 
-        player.addListener(new Player.Listener() {
+        listen(new Player.Listener() {
             @Override
             public void onMediaItemTransition(@Nullable MediaItem mediaItem, int reason) {
                 // Another channel, or the next episode: its rate is found again.
@@ -450,6 +427,17 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
                     if (film != null && film.onEnded()) {
                         return;
                     }
+                    // A broadcast has no end: its connection was closed. A
+                    // file somebody lists as a channel has one, and a length.
+                    if (player != null && player.getDuration() == C.TIME_UNSET) {
+                        if (recoverLive(LiveRecovery.ENDED)) {
+                            return;
+                        }
+                        if (recovery != null && recovery.retries() > 0) {
+                            endWithFailure(LiveRecovery.ENDED);
+                            return;
+                        }
+                    }
                     publishPosition();
                     finish();
                 }
@@ -464,8 +452,12 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
 
             @Override
             public void onRenderedFirstFrame() {
-                pictured = true;
+                loads.pictured = true;
                 reconnects = 0;
+                if (recovery != null) {
+                    recovery.pictured();
+                    stopWaitingToReopen();
+                }
                 startWatch.disarm();
                 if (session != null) {
                     session.onFirstFrame();
@@ -503,9 +495,13 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
                     backToLive();
                     return;
                 }
+                // A channel that was playing: opened again, a few times (LiveRecovery).
+                if (recoverLive(describe(error))) {
+                    return;
+                }
                 // A switched channel's failure is the web app's to decide
                 // about -- once more, give up, or close. The panel stays up.
-                if (session != null && session.onFailure(describe(error))) {
+                if (session != null && session.onFailure(withRetries(describe(error)))) {
                     android.util.Log.e("TvintoPlayer", "Switched stream failed: " + error.getErrorCodeName() + " (" + error.errorCode + ")");
                     return;
                 }
@@ -575,7 +571,7 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
 
         player.setPlayWhenReady(true);
         reporter.postDelayed(reportTick, REPORT_INTERVAL_MS);
-        if (film == null && !pictured) {
+        if (film == null && !loads.pictured) {
             startWatch.arm();
         }
     }
@@ -908,7 +904,7 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
         // Set before the report, so that the onPause and onDestroy which follow
         // finish() cannot overwrite it on their way past.
         failed = true;
-        PlaybackReports.failure(position, Reconnect.withRetries(describe(error), reconnects));
+        PlaybackReports.failure(position, withRetries(describe(error)));
 
         // Also to logcat, because the app above can only show what it is told
         // and this is the one place that knows the whole exception.
@@ -1226,7 +1222,7 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
             }
             player.setTrackSelectionParameters(next.build());
             appliedRemembered = false;
-            pictured = false;
+            loads.opening();
             failed = false;
             player.setMediaItem(MediaItem.fromUri(url));
             player.prepare();
@@ -1337,13 +1333,17 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
         @Override
         public void stopStream() {
             startWatch.disarm();
-            // Another channel: a pause of this one goes with it.
+            // Another channel: a pause of this one goes with it, and a try still waiting.
             endPause();
+            stopWaitingToReopen();
+            if (recovery != null) {
+                recovery.opened();
+            }
             if (player != null) {
                 player.stop();
                 player.clearMediaItems();
             }
-            pictured = false;
+            loads.opening();
             failed = false;
             // The tracks remembered by name belonged to the channel first opened.
             appliedRemembered = true;
@@ -1495,7 +1495,7 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
      * the channel list -- so fast forward is how it gets back to live.
      */
     private boolean behindOnRecording() {
-        return livePause == null && pausable() && liveAddress.startsWith("http://127.0.0.1") && (livePaused() || behindMs > 0L);
+        return livePause == null && pausable() && isLocal(liveAddress) && (livePaused() || behindMs > 0L);
     }
 
     private void togglePause() {
@@ -1575,7 +1575,7 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
             // A step on its way goes first: the pause is where it went.
             takeStep(false);
         }
-        boolean here = livePause != null || liveAddress.startsWith("http://127.0.0.1");
+        boolean here = livePause != null || isLocal(liveAddress);
         if (!here) {
             // An HLS channel that is not Xtream's is written piece by piece,
             // from the piece and variant on screen, which only the player knows.
@@ -1589,6 +1589,8 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
                 }
             }
             // Let go first: the pause takes the one connection the subscription allows.
+            stopWaitingToReopen();
+            startWatch.disarm();
             player.setPlayWhenReady(false);
             player.stop();
             livePause = LivePause.start(this, liveAddress, hint, null);
@@ -1631,7 +1633,7 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
                 backToLive();
                 return;
             }
-            pictured = false;
+            loads.opening();
             player.prepare();
             if (pause.pieces() && pause.index.first() >= 0L) {
                 // Its file starts where the piece on screen began, a little before the pause.
@@ -1653,7 +1655,7 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
         }
         // Not stopped first, as a step is not (takeStep).
         player.setMediaItem(MediaItem.fromUri(liveAddress));
-        pictured = false;
+        loads.opening();
         player.prepare();
         player.setPlayWhenReady(true);
     }
@@ -1742,7 +1744,7 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
         // which would then take the next Left or Right. Prepared but not
         // playing, Media3 draws the frame there and holds it.
         player.setMediaItem(MediaItem.fromUri(address));
-        pictured = false;
+        loads.opening();
         player.prepare();
         player.setPlayWhenReady(play);
         if (play) {
@@ -1795,6 +1797,79 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
         return true;
     }
 
+    /** This device's own address: a pause's file, or a recording's. */
+    static boolean isLocal(String address) {
+        return address.startsWith("http://127.0.0.1");
+    }
+
+    /**
+     * A channel that was playing was refused or dropped: lets go of it and
+     * opens it again after a wait, saying so over its last picture. False when
+     * LiveRecovery says no more, or it never played: then it has failed.
+     */
+    private boolean recoverLive(String errorCode) {
+        if (recovery == null || player == null || livePause != null || isFinishing()) {
+            return false;
+        }
+        long wait = recovery.waitBefore(errorCode, android.os.SystemClock.elapsedRealtime());
+        if (wait < 0) {
+            return false;
+        }
+        android.util.Log.i("TvintoPlayer", "Channel stopped; opening it again in " + wait + " ms (" + recovery.retries() + "): " + errorCode);
+        startWatch.disarm();
+        waitingToReopen = true;
+        player.stop();
+        if (reconnectingNote != null) {
+            reconnectingNote.show();
+        }
+        reporter.removeCallbacks(reopenNow);
+        reporter.postDelayed(reopenNow, wait);
+        return true;
+    }
+
+    /** The channel from its own address, at the live edge. */
+    private void reopenLive() {
+        if (!waitingToReopen || player == null || liveAddress == null || isFinishing()) {
+            return;
+        }
+        if (!inFront) {
+            reopenOnResume = true;
+            return;
+        }
+        waitingToReopen = false;
+        loads.opening();
+        player.setMediaItem(MediaItem.fromUri(liveAddress));
+        player.prepare();
+        player.setPlayWhenReady(true);
+        startWatch.arm();
+    }
+
+    /** The picture is back, or the viewer did something else: no try is waiting any more. */
+    private void stopWaitingToReopen() {
+        waitingToReopen = false;
+        reopenOnResume = false;
+        reporter.removeCallbacks(reopenNow);
+        if (reconnectingNote != null) {
+            reconnectingNote.hide();
+        }
+    }
+
+    /** A failure's code, with how many times it was tried again first. */
+    private String withRetries(String errorCode) {
+        return Reconnect.withRetries(errorCode, recovery != null ? recovery.retries() : reconnects);
+    }
+
+    /** Ends with this failure, which no PlaybackException came with: a switched channel is the web app's to decide about. */
+    private void endWithFailure(String errorCode) {
+        String said = withRetries(errorCode);
+        if (session != null && session.onFailure(said)) {
+            return;
+        }
+        failed = true;
+        PlaybackReports.failure(0L, said);
+        finish();
+    }
+
     /**
      * Closes with the position kept and nothing reported: the screen went
      * dark, the television into standby, or Home was pressed. The stream is
@@ -1826,6 +1901,10 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
     protected void onResume() {
         super.onResume();
         inFront = true;
+        if (reopenOnResume) {
+            reopenOnResume = false;
+            reopenLive();
+        }
         reminders.resumed();
         if (sleep != null) {
             sleep.resumed();
@@ -1888,10 +1967,31 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
     /** Whether this closes onto the guide's preview, without the fade: the guide is already there behind it. */
     @Override
     public void finish() {
+        stopWaitingToReopen();
         super.finish();
         if (player != null && player == adopted) {
             overridePendingTransition(0, 0);
         }
+    }
+
+    /** What this screen hears from the player, so all of it can be taken off again (stopListening). */
+    private final java.util.List<Player.Listener> listening = new java.util.ArrayList<>();
+
+    private void listen(Player.Listener listener) {
+        player.addListener(listener);
+        listening.add(listener);
+    }
+
+    /**
+     * The player goes on without this screen. Left on, a closed screen's
+     * listener heard the next viewing's errors on the same player, and marked
+     * it closed out of sight (27 December).
+     */
+    private void stopListening() {
+        for (Player.Listener listener : listening) {
+            player.removeListener(listener);
+        }
+        listening.clear();
     }
 
     /**
@@ -1908,9 +2008,10 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
             if (playerView != null) {
                 playerView.setPlayer(null);
             }
+            stopListening();
             String current = player.getCurrentMediaItem().localConfiguration.uri.toString();
             String itemId = session != null ? session.currentItemId() : getIntent().getStringExtra(ChannelKeys.EXTRA_ITEM_ID);
-            if (ChannelPreviewPlugin.giveBack(player, current, itemId)) {
+            if (ChannelPreviewPlugin.giveBack(player, loads, current, itemId)) {
                 player = null;
             }
         }
@@ -1924,6 +2025,7 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
         endPause();
         reporter.removeCallbacks(reportTick);
         startWatch.disarm();
+        stopWaitingToReopen();
         reminders.destroy();
         if (sleep != null) {
             sleep.destroy();
