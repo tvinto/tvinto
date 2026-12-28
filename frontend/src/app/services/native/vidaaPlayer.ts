@@ -1,0 +1,734 @@
+import type Hls from 'hls.js';
+import type Mpegts from 'mpegts.js';
+import { ChannelBanner } from '../../utils/player-banner.utils';
+import { clockTime, minutesLeft, percentThrough } from '../../utils/channel-display.utils';
+import { formatTimecode } from '../../utils/progress.utils';
+import { osdGaveUp, osdSwitching } from '../../utils/mpv-osd.utils';
+import { t } from '../../utils/i18n';
+import { AddedSubtitle, ChannelDirectory, NativePlayResult, SwitchStreamRequest } from './nativePlayer';
+import { SwitchBridge, SwitchHandlers } from './switch-bridge';
+import { RemoteKey, remoteDigit, remoteKey } from './vidaa';
+
+/**
+ * The full-screen player on a VIDAA television: a `<video>` over the page,
+ * driven by the remote, answering the same calls as the players on Android
+ * and the desktop.
+ *
+ * There is no player to hand a stream to, and what the television's own
+ * `<video>` takes differs by set and is not documented. So a stream has
+ * several ways to be opened (`waysToPlay`), tried in turn; the one that worked
+ * for a kind of stream is tried first the next time.
+ */
+
+/** hls.js and mpegts.js read the stream themselves, which the provider has to allow (CORS); `native` does not. */
+export type Way = 'hls' | 'mpegts' | 'native-hls' | 'native';
+
+export interface VidaaPlayRequest {
+  url: string;
+  title: string;
+  startAtSeconds: number;
+  live: boolean;
+  itemId?: string;
+  number?: string;
+  banner?: ChannelBanner;
+  /** Whether Up, Down and the channel keys change channel. */
+  switching: boolean;
+  subtitles?: AddedSubtitle[];
+  onProgress?: (positionSeconds: number, durationSeconds: number) => void;
+}
+
+/** How long a way of opening a stream has to show a picture. */
+const START_LIMIT_MS = 15_000;
+/** How long a playlist has to arrive: a provider without HLS may answer with the channel itself, which never ends. */
+const PLAYLIST_LIMIT_MS = 6000;
+/** Between closing one connection to the provider and opening the next: it allows one. */
+const REOPEN_PAUSE_MS = 1500;
+/** A live channel standing still this long is opened again. */
+const STALL_MS = 15_000;
+/** How often a live channel that played is opened again, in RECONNECT_WINDOW_MS, before giving up. */
+const MOST_RECONNECTS = 3;
+const RECONNECT_WINDOW_MS = 10 * 60_000;
+const PANEL_MS = 4000;
+const DIGITS_MS = 1500;
+const PROGRESS_MS = 60_000;
+const WAY_KEY = 'tvinto_vidaa_way';
+
+/** The address of a live channel with the other ending, for a provider that serves both. */
+const withEnding = (url: string, ending: 'ts' | 'm3u8'): string => url.replace(/\.(ts|m3u8)(?=$|[?#])/i, `.${ending}`);
+
+export const waysToPlay = (url: string, live: boolean, worked: string | null = null): { way: Way; url: string }[] => {
+  const xtreamLive = live && /\/live\/[^/]+\/[^/]+\/[^/]+\.(ts|m3u8)$/i.test(url);
+  const isHls = /\.m3u8(?=$|[?#])/i.test(url);
+  const isTs = /\.ts(?=$|[?#])/i.test(url);
+  const ways: { way: Way; url: string }[] = xtreamLive
+    ? [
+        { way: 'hls', url: withEnding(url, 'm3u8') },
+        { way: 'mpegts', url: withEnding(url, 'ts') },
+        { way: 'native-hls', url: withEnding(url, 'm3u8') },
+        { way: 'native', url: withEnding(url, 'ts') }
+      ]
+    : isHls
+      ? [{ way: 'hls', url }, { way: 'native-hls', url }]
+      : isTs || live
+        ? [{ way: 'mpegts', url }, { way: 'native', url }]
+        : [{ way: 'native', url }];
+  return [...ways.filter(one => one.way === worked), ...ways.filter(one => one.way !== worked)];
+};
+
+const MEDIA_ERRORS: Record<number, string> = {
+  1: 'MEDIA_ERR_ABORTED',
+  2: 'MEDIA_ERR_NETWORK',
+  3: 'MEDIA_ERR_DECODE',
+  4: 'MEDIA_ERR_SRC_NOT_SUPPORTED'
+};
+
+const STYLE = `
+.vidaa-player{position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;font-size:2.2vw;line-height:1.35}
+.vidaa-player video{position:absolute;top:0;left:0;width:100%;height:100%;background:#000}
+.vidaa-player [hidden]{display:none!important}
+.vidaa-panel{position:absolute;left:0;right:0;bottom:0;padding:5vw 5vw 3vw;background:linear-gradient(transparent,rgba(0,0,0,.88) 45%)}
+.vidaa-panel h2{margin:0;font-size:2.8vw;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vidaa-panel p{margin:.4vw 0 0;opacity:.85;white-space:pre-line;overflow:hidden;text-overflow:ellipsis}
+.vidaa-meter{height:.5vw;margin-top:1vw;border-radius:1vw;background:rgba(255,255,255,.25);overflow:hidden}
+.vidaa-meter i{display:block;height:100%;background:#fff}
+.vidaa-note{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);max-width:70vw;padding:1.6vw 2.6vw;border-radius:.8vw;background:rgba(0,0,0,.75);text-align:center;white-space:pre-line}
+.vidaa-digits{position:absolute;top:3vw;right:4vw;padding:.6vw 1.6vw;border-radius:.6vw;background:rgba(0,0,0,.75);font-size:4vw}
+`;
+
+const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent: HTMLElement): HTMLElementTagNameMap[K] => {
+  const made = document.createElement(tag);
+  made.className = className;
+  parent.appendChild(made);
+  return made;
+};
+
+interface Current {
+  itemId: string | null;
+  number: string;
+  name: string;
+  banner: ChannelBanner | null;
+}
+
+/** One opening of the player, from Play to the viewer coming back. */
+class Session {
+  readonly result: Promise<NativePlayResult>;
+  private finish!: (result: NativePlayResult) => void;
+
+  private readonly root = document.createElement('div');
+  private video!: HTMLVideoElement;
+  private readonly panel: HTMLElement;
+  private readonly heading: HTMLElement;
+  private readonly line: HTMLElement;
+  private readonly meter: HTMLElement;
+  private readonly note: HTMLElement;
+  private readonly digits: HTMLElement;
+
+  private hls: Hls | null = null;
+  private mpegts: Mpegts.Player | null = null;
+
+  private closed = false;
+  /** Counts openings, so that a late answer from one left behind is ignored. */
+  private opening = 0;
+  private started = false;
+  /** Whether anything showed a picture since the player opened. */
+  private played = false;
+  private startAt: number;
+  private url: string;
+  private current: Current;
+  private switched = false;
+  private gaveUp = false;
+  private lastFailure: string | null = null;
+  private reconnects: number[] = [];
+  private lastTime = 0;
+  private lastMovedAt = 0;
+  private lastProgressAt = Date.now();
+  private directory: ChannelDirectory | null = null;
+  private typed = '';
+  private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly ticking: ReturnType<typeof setInterval>;
+
+  constructor(
+    private readonly request: VidaaPlayRequest,
+    private readonly handlers: () => SwitchHandlers | null
+  ) {
+    this.result = new Promise(resolve => (this.finish = resolve));
+    this.url = request.url;
+    this.startAt = Math.max(0, request.startAtSeconds);
+    this.current = { itemId: request.itemId ?? null, number: request.number ?? '', name: request.title, banner: request.banner ?? null };
+
+    this.root.className = 'vidaa-player';
+    element('style', '', this.root).textContent = STYLE;
+    this.newVideo();
+    this.panel = element('div', 'vidaa-panel', this.root);
+    this.heading = element('h2', '', this.panel);
+    this.line = element('p', '', this.panel);
+    this.meter = element('i', '', element('div', 'vidaa-meter', this.panel));
+    this.note = element('div', 'vidaa-note', this.root);
+    this.digits = element('div', 'vidaa-digits', this.root);
+    this.digits.hidden = true;
+    document.body.appendChild(this.root);
+
+    // On the window and captured: ahead of the page's own arrow keys and Back.
+    window.addEventListener('keydown', this.onKey, true);
+    document.addEventListener('visibilitychange', this.onHidden);
+    window.addEventListener('pagehide', this.onHidden);
+    this.ticking = setInterval(() => this.tick(), 1000);
+    this.showPanel(true);
+    void this.open(0);
+  }
+
+  // --- Opening a stream --------------------------------------------------
+
+  /** A fresh element each time: one that failed or was fed by MSE does not always take another source. */
+  private newVideo(): void {
+    this.video?.remove();
+    const video = document.createElement('video');
+    video.autoplay = true;
+    this.root.insertBefore(video, this.root.firstChild);
+    this.video = video;
+    for (const one of this.request.subtitles ?? []) {
+      const track = document.createElement('track');
+      track.kind = 'subtitles';
+      track.srclang = one.language;
+      track.label = one.label;
+      track.src = URL.createObjectURL(new Blob([one.text], { type: 'text/vtt' }));
+      track.default = video.textTracks.length === 0;
+      video.appendChild(track);
+    }
+  }
+
+  /** Lets go of the provider's connection. */
+  private release(): void {
+    this.opening++;
+    this.hls?.destroy();
+    this.hls = null;
+    this.mpegts?.destroy();
+    this.mpegts = null;
+    this.video.pause();
+    this.video.removeAttribute('src');
+    this.video.load();
+  }
+
+  private wayKept(): string {
+    return `${WAY_KEY}:${this.request.live ? 'live' : 'film'}`;
+  }
+
+  private async open(waitMs: number): Promise<void> {
+    this.release();
+    const opening = this.opening;
+    const gone = () => this.closed || opening !== this.opening;
+    this.started = false;
+    this.gaveUp = false;
+    await this.pause(waitMs);
+
+    let worked: string | null = null;
+    try {
+      worked = localStorage.getItem(this.wayKept());
+    } catch {
+      // Tried in the usual order.
+    }
+
+    let failure = 'NO_WAY_TO_PLAY';
+    const ways = waysToPlay(this.url, this.request.live, worked);
+    for (const [at, one] of ways.entries()) {
+      if (gone()) {
+        return;
+      }
+      if (at > 0) {
+        await this.pause(REOPEN_PAUSE_MS);
+        if (gone()) {
+          return;
+        }
+      }
+      this.newVideo();
+      const failed = await this.tryWay(one.way, one.url, gone);
+      if (gone()) {
+        return;
+      }
+      if (failed === null) {
+        try {
+          localStorage.setItem(this.wayKept(), one.way);
+        } catch {
+          // Found again next time.
+        }
+        console.info(`[vidaa] playing through ${one.way}`);
+        this.onStarted();
+        return;
+      }
+      console.info(`[vidaa] ${one.way} did not play: ${failed}`);
+      failure = failed;
+      this.letGo();
+      // The provider's own no: asking again gets the same answer, or an address blocked.
+      // Not 403 or 404, which a provider without HLS says to the .m3u8 alone.
+      if (/HTTP (401|429|458|509)\b/.test(failed)) {
+        break;
+      }
+    }
+    if (!gone()) {
+      this.failed(failure);
+    }
+  }
+
+  /** Closes what the last way opened, without ending the run of ways. */
+  private letGo(): void {
+    this.hls?.destroy();
+    this.hls = null;
+    this.mpegts?.destroy();
+    this.mpegts = null;
+    this.video.removeAttribute('src');
+    this.video.load();
+  }
+
+  /** Null once there is a picture, or why there is none. */
+  private async tryWay(way: Way, url: string, gone: () => boolean): Promise<string | null> {
+    const video = this.video;
+    const HlsPlayer = way === 'hls' ? (await import('hls.js')).default : null;
+    const MpegtsPlayer = way === 'mpegts' ? (await import('mpegts.js')).default : null;
+    if (gone()) {
+      return 'left';
+    }
+    if ((HlsPlayer && !HlsPlayer.isSupported()) || (MpegtsPlayer && !MpegtsPlayer.isSupported())) {
+      return 'MSE_NOT_SUPPORTED';
+    }
+
+    return new Promise<string | null>(resolve => {
+      let settled = false;
+      const settle = (answer: string | null) => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(limit);
+          clearInterval(watch);
+          resolve(answer);
+        }
+      };
+      const limit = setTimeout(() => settle('START_TIMEOUT'), START_LIMIT_MS);
+      let seekWanted = this.startAt > 0;
+      const watch = setInterval(() => {
+        if (gone()) {
+          settle('left');
+        } else if (video.readyState >= 2 && !video.paused && video.currentTime > (seekWanted ? this.startAt : 0)) {
+          settle(null);
+        }
+      }, 200);
+
+      video.addEventListener('loadedmetadata', () => {
+        const longEnough = !Number.isFinite(video.duration) || this.startAt < video.duration - 5;
+        if (seekWanted && longEnough) {
+          video.currentTime = this.startAt;
+        } else {
+          seekWanted = false;
+        }
+        video.play().catch(() => undefined);
+      });
+      video.addEventListener('error', () => {
+        const code = video.error?.code ?? 0;
+        settle(MEDIA_ERRORS[code] ?? 'MEDIA_ERR_UNKNOWN');
+        // Also after it had started: a stream that dies mid-way.
+        this.brokeOff(video, MEDIA_ERRORS[code] ?? 'MEDIA_ERR_UNKNOWN');
+      });
+      video.addEventListener('ended', () => this.onEnded(video));
+
+      if (HlsPlayer) {
+        const hls = new HlsPlayer({ backBufferLength: 30, maxBufferLength: 30, maxBufferSize: 40_000_000 });
+        this.hls = hls;
+        let mediaErrors = 0;
+        const playlistLimit = setTimeout(() => settle('PLAYLIST_TIMEOUT'), PLAYLIST_LIMIT_MS);
+        hls.on(HlsPlayer.Events.MANIFEST_PARSED, () => clearTimeout(playlistLimit));
+        hls.on(HlsPlayer.Events.DESTROYING, () => clearTimeout(playlistLimit));
+        hls.on(HlsPlayer.Events.ERROR, (_event, data) => {
+          if (!data.fatal) {
+            return;
+          }
+          if (data.type === HlsPlayer.ErrorTypes.MEDIA_ERROR && settled && mediaErrors++ < 2) {
+            hls.recoverMediaError();
+            return;
+          }
+          const http = data.response?.code ? ` (HTTP ${data.response.code})` : '';
+          const code = `${data.type === HlsPlayer.ErrorTypes.NETWORK_ERROR ? 'NETWORK' : 'MEDIA'}_${data.details}${http}`;
+          settle(code);
+          this.brokeOff(video, code);
+        });
+        hls.loadSource(url);
+        hls.attachMedia(video);
+      } else if (MpegtsPlayer) {
+        const player = MpegtsPlayer.createPlayer(
+          { type: 'mpegts', isLive: this.request.live, url },
+          { enableStashBuffer: true, autoCleanupSourceBuffer: true, lazyLoad: false }
+        );
+        this.mpegts = player;
+        player.on(MpegtsPlayer.Events.ERROR, (type: string, detail: string, info?: { code?: number }) => {
+          const http = info?.code && info.code >= 400 ? ` (HTTP ${info.code})` : '';
+          const code = `${/network/i.test(type) ? 'NETWORK' : 'MEDIA'}_${detail}${http}`;
+          settle(code);
+          this.brokeOff(video, code);
+        });
+        // A live stream the provider closed.
+        player.on(MpegtsPlayer.Events.LOADING_COMPLETE, () => this.request.live && this.brokeOff(video, 'NETWORK_ENDED'));
+        player.attachMediaElement(video);
+        player.load();
+      } else {
+        video.src = url;
+        video.load();
+      }
+      video.play().catch(() => undefined);
+    });
+  }
+
+  private onStarted(): void {
+    this.started = true;
+    this.played = true;
+    this.note.hidden = true;
+    this.lastTime = this.video.currentTime;
+    this.lastMovedAt = Date.now();
+    this.showPanel();
+    if (this.request.switching) {
+      this.handlers()?.started();
+    }
+  }
+
+  private failed(code: string): void {
+    this.lastFailure = code;
+    // After a switch the page decides: once more, or say so and wait for Back.
+    if (this.request.switching && this.switched) {
+      this.handlers()?.failed({ errorCode: code });
+      return;
+    }
+    this.close(code);
+  }
+
+  /** A stream that had been playing stopped by itself. */
+  private brokeOff(video: HTMLVideoElement, code: string): void {
+    if (video !== this.video || !this.started || this.closed) {
+      return;
+    }
+    if (!this.request.live) {
+      this.close(code);
+      return;
+    }
+    const now = Date.now();
+    this.reconnects = this.reconnects.filter(at => now - at < RECONNECT_WINDOW_MS);
+    if (this.reconnects.length >= MOST_RECONNECTS) {
+      this.close(code);
+      return;
+    }
+    this.reconnects.push(now);
+    this.say(t('nativePlayer.live.reconnecting'));
+    void this.open(REOPEN_PAUSE_MS * (this.reconnects.length + 1));
+  }
+
+  private onEnded(video: HTMLVideoElement): void {
+    if (this.request.live) {
+      this.brokeOff(video, 'NETWORK_ENDED');
+    } else if (video === this.video && this.started) {
+      this.close(null);
+    }
+  }
+
+  // --- Once a second -----------------------------------------------------
+
+  private tick(): void {
+    if (this.closed || !this.started) {
+      return;
+    }
+    const now = Date.now();
+    const at = this.video.currentTime;
+    if (at !== this.lastTime || this.video.paused) {
+      this.lastTime = at;
+      this.lastMovedAt = now;
+    } else if (this.request.live && now - this.lastMovedAt > STALL_MS) {
+      this.brokeOff(this.video, 'NETWORK_STALLED');
+      return;
+    }
+    if (!this.panel.hidden) {
+      this.drawPanel();
+    }
+    if (!this.request.live && now - this.lastProgressAt >= PROGRESS_MS) {
+      this.lastProgressAt = now;
+      this.request.onProgress?.(at, this.duration());
+    }
+  }
+
+  private duration(): number {
+    return Number.isFinite(this.video.duration) && this.video.duration > 0 ? this.video.duration : 0;
+  }
+
+  // --- What is drawn -----------------------------------------------------
+
+  private say(text: string): void {
+    this.note.textContent = text;
+    this.note.hidden = false;
+  }
+
+  private showPanel(stay = false): void {
+    this.panel.hidden = false;
+    this.drawPanel();
+    if (!stay) {
+      this.later('panel', PANEL_MS, () => (this.panel.hidden = this.started && !this.video.paused));
+    }
+    if (!this.started && this.note.textContent === '') {
+      this.say(t('player.loading'));
+    }
+  }
+
+  private drawPanel(): void {
+    const bar = this.meter.parentElement as HTMLElement;
+    this.heading.textContent = [this.current.number, this.current.name].filter(Boolean).join('  ');
+    if (!this.request.live) {
+      const duration = this.duration();
+      this.line.textContent = [formatTimecode(this.video.currentTime || this.startAt), duration ? formatTimecode(duration) : ''].filter(Boolean).join(' / ') + (this.started && this.video.paused ? `   ${t('nativePlayer.film.paused')}` : '');
+      this.meter.style.width = `${duration ? (100 * this.video.currentTime) / duration : 0}%`;
+      bar.hidden = !duration;
+      return;
+    }
+    const now = Date.now();
+    const banner = this.current.banner;
+    const on = banner?.now && banner.now.stopMs > now ? banner.now : null;
+    this.line.textContent = [
+      on ? [on.title, `${clockTime(on.startMs)}-${clockTime(on.stopMs)}`, minutesLeft(on.stopMs, now)].filter(Boolean).join('   ') : '',
+      banner?.next ? t('osd.next', { time: clockTime(banner.next.startMs), title: banner.next.title }) : '',
+      banner && !banner.hasGuide ? t('osd.noGuide') : ''
+    ]
+      .filter(Boolean)
+      .join('\n');
+    bar.hidden = !on;
+    this.meter.style.width = on ? `${percentThrough(on.startMs, on.stopMs, now)}%` : '0';
+  }
+
+  // --- The remote --------------------------------------------------------
+
+  private readonly onKey = (event: KeyboardEvent): void => {
+    const digit = remoteDigit(event);
+    const key = remoteKey(event);
+    if (!key && !digit) {
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (digit) {
+      this.typeDigit(digit);
+    } else if (key) {
+      this.press(key, event.repeat);
+    }
+  };
+
+  private press(key: RemoteKey, repeat: boolean): void {
+    if (key === 'back' || key === 'stop') {
+      if (repeat) {
+        return;
+      }
+      if (this.typed) {
+        this.clearDigits();
+      } else if (key === 'back' && this.request.switching && this.switched && !this.started) {
+        this.ask('cancel');
+      } else {
+        this.close(null);
+      }
+      return;
+    }
+    if (this.request.live) {
+      switch (key) {
+        case 'channelUp':
+        case 'up':
+          return this.ask('next');
+        case 'channelDown':
+        case 'down':
+          return this.ask('previous');
+        case 'left':
+          return repeat ? undefined : this.ask('last');
+        default:
+          if (this.typed) {
+            this.jump();
+          } else if (this.panel.hidden) {
+            this.showPanel();
+          } else if (this.started) {
+            this.panel.hidden = true;
+          }
+      }
+      return;
+    }
+    if (!this.started) {
+      return;
+    }
+    switch (key) {
+      case 'ok':
+      case 'playPause':
+        if (!repeat) {
+          this.setPaused(!this.video.paused);
+        }
+        return;
+      case 'play':
+        return this.setPaused(false);
+      case 'pause':
+        return this.setPaused(true);
+      case 'left':
+      case 'rewind':
+        return this.seekBy(repeat ? -30 : -10);
+      case 'right':
+      case 'forward':
+        return this.seekBy(repeat ? 30 : 10);
+      default:
+        this.showPanel();
+    }
+  }
+
+  private setPaused(paused: boolean): void {
+    if (paused) {
+      this.video.pause();
+    } else {
+      this.video.play().catch(() => undefined);
+    }
+    this.showPanel();
+  }
+
+  /** Presses gathered into one seek: each is a new request to the provider. */
+  private seekBy(seconds: number): void {
+    const duration = this.duration();
+    const from = this.seekTo ?? this.video.currentTime;
+    this.seekTo = Math.max(0, duration ? Math.min(duration - 5, from + seconds) : from + seconds);
+    this.showPanel();
+    this.line.textContent = [formatTimecode(this.seekTo), duration ? formatTimecode(duration) : ''].filter(Boolean).join(' / ');
+    this.later('seek', 500, () => {
+      if (this.seekTo !== null) {
+        this.video.currentTime = this.seekTo;
+        this.seekTo = null;
+      }
+    });
+  }
+  private seekTo: number | null = null;
+
+  private ask(step: 'next' | 'previous' | 'last' | 'cancel'): void {
+    const { itemId } = this.current;
+    if (this.request.switching && itemId) {
+      this.handlers()?.requested({ step, itemId, started: this.started });
+    }
+  }
+
+  private typeDigit(digit: string): void {
+    if (!this.request.switching || !this.directory) {
+      return;
+    }
+    this.typed = (this.typed + digit).slice(-5);
+    this.digits.textContent = this.typed;
+    this.digits.hidden = false;
+    this.later('digits', DIGITS_MS, () => this.jump());
+  }
+
+  private clearDigits(): void {
+    this.typed = '';
+    this.digits.hidden = true;
+  }
+
+  private jump(): void {
+    const wanted = Number(this.typed);
+    this.clearDigits();
+    const to = this.directory?.channels.find(channel => channel.number !== '' && Number(channel.number) === wanted);
+    if (to && this.current.itemId) {
+      this.handlers()?.requested({ step: 'jump', to: to.itemId, itemId: this.current.itemId, started: this.started });
+    }
+  }
+
+  // --- What the page asks of an open player ------------------------------
+
+  switchTo(request: SwitchStreamRequest): void {
+    this.switched = true;
+    this.reconnects = [];
+    this.url = request.url;
+    this.startAt = 0;
+    this.current = { itemId: request.itemId, number: request.channelNumber, name: request.channelName, banner: request.banner };
+    this.showPanel(true);
+    this.say(osdSwitching({ number: request.channelNumber, name: request.channelName }, request.attempt === 1 ? '' : request.back, request.attempt));
+    void this.open(request.waitMs);
+  }
+
+  setBanner(itemId: string, banner: ChannelBanner): void {
+    if (this.current.itemId === itemId) {
+      this.current.banner = banner;
+      this.drawPanel();
+    }
+  }
+
+  setChannels(directory: ChannelDirectory): void {
+    this.directory = directory;
+  }
+
+  giveUp(backTo: string): void {
+    this.gaveUp = true;
+    this.say(osdGaveUp({ number: this.current.number, name: this.current.name }, backTo));
+  }
+
+  /** Home pressed, or the television switched off: the connection is let go. */
+  private readonly onHidden = (event: Event): void => {
+    if (event.type === 'pagehide' || document.hidden) {
+      this.close(null, Date.now());
+    }
+  };
+
+  /** Closed by the page: what failed, unless the viewer has been told already. */
+  closeAfterFailure(): void {
+    this.close(this.gaveUp ? null : this.lastFailure);
+  }
+
+  close(errorCode: string | null, closedOutOfSightAt: number | null = null): void {
+    if (this.closed) {
+      return;
+    }
+    const positionSeconds = this.request.live ? 0 : this.started ? this.video.currentTime : this.startAt;
+    const durationSeconds = this.request.live ? 0 : this.duration();
+    this.closed = true;
+    this.release();
+    clearInterval(this.ticking);
+    this.timers.forEach(timer => clearTimeout(timer));
+    window.removeEventListener('keydown', this.onKey, true);
+    document.removeEventListener('visibilitychange', this.onHidden);
+    window.removeEventListener('pagehide', this.onHidden);
+    this.root.querySelectorAll('track').forEach(track => URL.revokeObjectURL(track.src));
+    this.root.remove();
+    this.finish({
+      positionSeconds,
+      durationSeconds,
+      played: this.played && !this.gaveUp,
+      errorCode,
+      itemId: this.current.itemId,
+      closedOutOfSightAt
+    });
+  }
+
+  private later(name: string, ms: number, work: () => void): void {
+    clearTimeout(this.timers.get(name));
+    this.timers.set(name, setTimeout(work, ms));
+  }
+
+  private pause(ms: number): Promise<void> {
+    return ms > 0 ? new Promise(resolve => setTimeout(resolve, ms)) : Promise.resolve();
+  }
+}
+
+let open: Session | null = null;
+let handlers: SwitchHandlers | null = null;
+
+export const playOnVidaa = async (request: VidaaPlayRequest): Promise<NativePlayResult> => {
+  open?.close(null);
+  const session = new Session(request, () => handlers);
+  open = session;
+  try {
+    return await session.result;
+  } finally {
+    if (open === session) {
+      open = null;
+    }
+  }
+};
+
+export const vidaaBridge: SwitchBridge = {
+  async listen(listeners) {
+    handlers = listeners;
+    return () => {
+      handlers = null;
+    };
+  },
+  switchStream: async request => open?.switchTo(request),
+  updateBanner: async ({ itemId, banner }) => open?.setBanner(itemId, banner),
+  giveUp: async ({ backTo }) => open?.giveUp(backTo),
+  closePlayer: async () => open?.closeAfterFailure(),
+  setChannels: async directory => open?.setChannels(directory)
+};

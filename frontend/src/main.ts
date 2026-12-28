@@ -3,7 +3,11 @@ import { bootstrapApplication } from "@angular/platform-browser";
 import { appConfig } from "./app/app.config";
 import { AppComponent } from "./app/app.component";
 import { moveServerToHttps } from "./app/services/api-url";
+import { runsOnVidaa, takeVidaaSetup } from "./app/services/native/vidaa";
 
+if (runsOnVidaa()) {
+  takeVidaaSetup();
+}
 void moveServerToHttps();
 
 bootstrapApplication(AppComponent, {

@@ -307,7 +307,7 @@ export class GuideService {
    */
   private async bytesFrom(url: string, signal: AbortSignal): Promise<GuideBytes> {
     const nothingToClean = async () => undefined;
-    if (this.platform.platform === 'electron') {
+    if (this.platform.usesWebStack) {
       return { bytes: fetchGuideBytes(url, signal), address: null, done: nothingToClean };
     }
 
@@ -511,7 +511,7 @@ export class GuideService {
   }
 
   private async build(): Promise<GuideStore> {
-    if (this.platform.platform === 'electron') {
+    if (this.platform.usesWebStack) {
       try {
         const store = new IndexedDbGuideStore();
         await store.initialise();

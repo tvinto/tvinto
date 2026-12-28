@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { platformSaysTelevision } from './native/television';
+import { RemoteKey, remoteKey, runsOnVidaa } from './native/vidaa';
 
 /** Which way a press wants to move. */
 type Direction = 'up' | 'down' | 'left' | 'right';
@@ -11,6 +12,10 @@ const DIRECTIONS: Record<string, Direction> = {
   ArrowLeft: 'left',
   ArrowRight: 'right'
 };
+
+/** A remote's key that has a number and no name, as on some VIDAA sets. */
+const asDirection = (key: RemoteKey | null): Direction | null =>
+  key === 'up' || key === 'down' || key === 'left' || key === 'right' ? key : null;
 
 /**
  * What counts as reachable.
@@ -320,14 +325,14 @@ export class TvNavigationService {
    *
    * Called once, from the shell. Safe to call again.
    *
-   * Android only. The desktop app is a native platform too, and it used to
+   * Android and VIDAA only. The desktop app is a native platform too, and it used to
    * pass here: the first arrow key pressed on a keyboard turned the whole
    * window into the television layout, with no way back short of restarting
    * (26 September). A keyboard and a mouse have the browser's own
    * focus and scrolling, which is what they expect.
    */
   install(): void {
-    if (this.installed || Capacitor.getPlatform() !== 'android') {
+    if (this.installed || (Capacitor.getPlatform() !== 'android' && !runsOnVidaa())) {
       return;
     }
     this.installed = true;
@@ -365,7 +370,7 @@ export class TvNavigationService {
    * screen before anybody has pressed anything.
    */
   private async startAsTelevisionIfAndroidSaysSo(): Promise<void> {
-    if (!(await platformSaysTelevision())) {
+    if (!runsOnVidaa() && !(await platformSaysTelevision())) {
       return;
     }
 
@@ -537,7 +542,7 @@ export class TvNavigationService {
       return;
     }
 
-    const direction = DIRECTIONS[event.key];
+    const direction = DIRECTIONS[event.key] ?? asDirection(remoteKey(event));
     if (!direction) {
       return;
     }

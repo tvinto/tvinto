@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
+import { runsOnVidaa } from './native/vidaa';
 
 /** The kinds of place this app runs. */
-export type AppPlatform = 'browser' | 'android' | 'electron';
+export type AppPlatform = 'browser' | 'android' | 'electron' | 'vidaa';
 
 /**
  * What this build can do, asked as capabilities rather than as an identity.
@@ -31,7 +32,14 @@ export class PlatformService {
    */
   readonly canReachProviderDirectly = this.platform !== 'browser';
 
-  /** Whether there is a player that is not the WebView's. */
+  /**
+   * Whether a page's own means are all there is: fetch for requests and
+   * IndexedDB for storage. The desktop, whose window has web security off, and
+   * a VIDAA television, where the provider has to allow the page (CORS).
+   */
+  readonly usesWebStack = this.platform === 'electron' || this.platform === 'vidaa';
+
+  /** Whether playing is handed to a player of its own, full screen, rather than the page's dialog. */
   readonly hasNativePlayer = this.platform !== 'browser';
 
   /**
@@ -70,5 +78,5 @@ function detect(): AppPlatform {
     return 'electron';
   }
 
-  return 'browser';
+  return runsOnVidaa() ? 'vidaa' : 'browser';
 }

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Tvinto za Hisense: adresa pločice</title>
+<style>
+body{margin:0 auto;max-width:44rem;padding:2rem 1.25rem;background:#081425;color:#e8eefc;font:1rem/1.5 system-ui,sans-serif}
+label{display:block;margin-top:1rem}
+input,textarea{box-sizing:border-box;width:100%;margin-top:.3rem;padding:.6rem;border:1px solid #3a4a68;border-radius:.4rem;background:#111f36;color:inherit;font:inherit}
+textarea{height:5.5rem;word-break:break-all}
+button{margin-top:.6rem;padding:.6rem 1.2rem;border:0;border-radius:.4rem;background:#e8eefc;color:#081425;font:600 1rem system-ui,sans-serif;cursor:pointer}
+.quiet{color:#aab6cf}.bad{color:#ff9c9c}
+</style>
+</head>
+<body>
+<h1>Adresa za TV</h1>
+<p>Ovdje se podaci pretplate spoje u adresu koju Sidee stavi na TV, da se ništa ne tipka daljinskim. Ova stranica ništa ne šalje i ništa ne sprema.</p>
+<label>M3U link pretplate (ako ga imaš, ostalo se popuni samo)
+<input id="link" autocomplete="off" spellcheck="false" placeholder="http://.../get.php?username=...&password=..."></label>
+<label>Adresa servera <input id="server" autocomplete="off" spellcheck="false" placeholder="http://primjer.com:8080"></label>
+<label>Korisničko ime <input id="user" autocomplete="off" spellcheck="false"></label>
+<label>Lozinka <input id="pass" type="password" autocomplete="off"></label>
+<p id="said" class="quiet"></p>
+<div id="done" hidden>
+<label>1. Test (prvo ovo) <textarea id="test" readonly></textarea></label><button data-copy="test">Kopiraj</button>
+<label>2. Tvinto <textarea id="app" readonly></textarea></label><button data-copy="app">Kopiraj</button>
+<p class="bad">U tim adresama je lozinka pretplate. Ne šalji ih nikome i ne slikaj ih.</p>
+</div>
+<script>
+(function () {
+  var get = function (id) { return document.getElementById(id); };
+  function fromLink() {
+    try {
+      var url = new URL(get('link').value.trim());
+      var user = url.searchParams.get('username'), pass = url.searchParams.get('password');
+      if (user && pass) { get('server').value = url.origin; get('user').value = user; get('pass').value = pass; return true; }
+    } catch (_) { /* said below */ }
+    return !get('link').value.trim();
+  }
+  function make(event) {
+    var known = event && event.target.id === 'link' ? fromLink() : true;
+    var server = get('server').value.trim().replace(/\/+$/, ''), user = get('user').value.trim(), pass = get('pass').value;
+    if (server && !/^https?:\/\//.test(server)) server = 'http://' + server;
+    var ready = known && server && user && pass;
+    get('done').hidden = !ready;
+    get('said').textContent = known ? '' : 'Ovo nije Xtream link (nema username i password u sebi). Upiši podatke ručno.';
+    if (!ready) return;
+    var bytes = new TextEncoder().encode(JSON.stringify([server, user, pass])), text = '';
+    bytes.forEach(function (byte) { text += String.fromCharCode(byte); });
+    var hash = '#setup=' + btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    var base = location.href.replace(/[^/]*([?#].*)?$/, '');
+    get('test').value = base + 'test.html' + hash;
+    get('app').value = base + hash;
+  }
+  ['link', 'server', 'user', 'pass'].forEach(function (id) { get(id).addEventListener('input', make); });
+  document.querySelectorAll('[data-copy]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      get(button.getAttribute('data-copy')).select();
+      document.execCommand('copy');
+      button.textContent = 'Kopirano';
+      setTimeout(function () { button.textContent = 'Kopiraj'; }, 1500);
+    });
+  });
+})();
+</script>
+</body>
+</html>

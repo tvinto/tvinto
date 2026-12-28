@@ -1,5 +1,6 @@
 import { InjectionToken } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
+import { runsOnVidaa } from './native/vidaa';
 import { isSyncServiceHealth, serverAddressCandidates } from '@shared/server';
 
 /**
@@ -148,7 +149,7 @@ export function buildHasServer(): boolean {
     return true;
   }
   const platform = Capacitor.getPlatform();
-  return platform === 'web' && !(typeof navigator !== 'undefined' && /electron/i.test(navigator.userAgent));
+  return platform === 'web' && !runsOnVidaa() && !(typeof navigator !== 'undefined' && /electron/i.test(navigator.userAgent));
 }
 
 export function resolveApiUrl(): string {

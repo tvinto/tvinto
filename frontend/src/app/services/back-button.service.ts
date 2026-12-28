@@ -2,6 +2,7 @@ import { Injectable, Signal, effect, inject, untracked } from '@angular/core';
 import { Location } from '@angular/common';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
+import { leaveVidaa, remoteKey, runsOnVidaa } from './native/vidaa';
 
 /** Undoes one thing. Returned by `whileOpen` so it can be taken back. */
 type Dismiss = () => void;
@@ -33,6 +34,11 @@ export class BackButtonService {
   private installed = false;
 
   install(): void {
+    if (!this.installed && runsOnVidaa()) {
+      this.installed = true;
+      window.addEventListener('keydown', this.onVidaaKey);
+      return;
+    }
     if (this.installed || !Capacitor.isNativePlatform()) {
       return;
     }
@@ -40,6 +46,23 @@ export class BackButtonService {
 
     void App.addListener('backButton', ({ canGoBack }) => this.onBack(canGoBack));
   }
+
+  /**
+   * Back on a VIDAA remote, which arrives as a key. In the bubbling phase, so
+   * a panel that answered it itself has prevented it by now. On some sets it
+   * is Backspace, which a field with something in it keeps for deleting.
+   */
+  private readonly onVidaaKey = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented || remoteKey(event) !== 'back') {
+      return;
+    }
+    const field = event.target as HTMLInputElement | null;
+    if (event.key === 'Backspace' && /^(INPUT|TEXTAREA)$/.test(field?.tagName ?? '') && field?.value) {
+      return;
+    }
+    event.preventDefault();
+    this.onBack(window.history.length > 1);
+  };
 
   /**
    * Registers something that back should close, and hands back the way to
@@ -141,6 +164,10 @@ export class BackButtonService {
 
     // Nothing left to undo. Only here does back mean what Capacitor assumed it
     // always meant.
+    if (runsOnVidaa()) {
+      leaveVidaa();
+      return;
+    }
     void App.exitApp();
   }
 }

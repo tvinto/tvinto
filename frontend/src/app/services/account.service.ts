@@ -13,6 +13,7 @@ import {
   timeout
 } from 'rxjs';
 import { Account, ProviderSubscription, ProviderSubscriptionInput, SETTING_KEYS } from '@shared/types';
+import { runsOnVidaa } from './native/vidaa';
 import { Capacitor } from '@capacitor/core';
 import { API_URL } from './api-url';
 import { ProviderAccessService } from './provider-access.service';
@@ -81,7 +82,7 @@ const platformKeepsSession = (): boolean => {
   if (named !== 'web') {
     return true;
   }
-  return typeof navigator !== 'undefined' && /electron/i.test(navigator.userAgent);
+  return runsOnVidaa() || (typeof navigator !== 'undefined' && /electron/i.test(navigator.userAgent));
 };
 
 /**

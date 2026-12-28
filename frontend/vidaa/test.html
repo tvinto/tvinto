@@ -1,0 +1,213 @@
+<!doctype html>
+<!-- What a VIDAA television can do, and whether it reaches the provider by
+     itself. Shows no address, username or password, and sends its findings
+     nowhere: the screen is photographed. Written for old Chromium. -->
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tvinto test</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#081425;color:#e8eefc;font:1.45vw/1.4 sans-serif}
+main{padding:1.6vw 2.4vw}
+h1{margin:0 0 .6vw;font-size:2.2vw}
+#verdict{margin:0 0 1vw;padding:.8vw 1.2vw;border-radius:.5vw;background:#1b2a45;font-size:1.9vw}
+#rows{margin:0;width:62vw}
+#rows div{display:flex;border-bottom:1px solid #1b2a45;padding:.15vw 0}
+#rows span:first-child{flex:0 0 19vw;color:#aab6cf}
+.ok{color:#8ff0a4}.no{color:#ff9c9c}
+video{position:fixed;right:2.4vw;top:12vw;width:30vw;height:17vw;background:#000}
+button{margin:1vw 1vw 0 0;padding:.7vw 1.6vw;border:.25vw solid transparent;border-radius:.5vw;background:#24365a;color:inherit;font:inherit}
+button:focus{outline:0;border-color:#fff;background:#3b5a96}
+#keys{position:fixed;right:2.4vw;top:30vw;width:30vw;color:#aab6cf}
+</style>
+</head>
+<body>
+<main>
+<h1>Tvinto test</h1>
+<p id="verdict">Provjeravam...</p>
+<div id="rows"></div>
+<button id="again">Ponovi test</button><button id="app">Otvori Tvinto</button>
+</main>
+<div id="keys">Tipke daljinskog: pritisni Natrag, boje i kanale</div>
+<script src="hls.min.js"></script>
+<script src="mpegts.js"></script>
+<script>
+(function () {
+  var byId = function (id) { return document.getElementById(id); };
+  var hash = location.hash, setup = null, running = false;
+  history.replaceState(null, '', location.pathname);
+  try {
+    var packed = /^#setup=(.+)$/.exec(hash)[1].replace(/-/g, '+').replace(/_/g, '/');
+    setup = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(packed), function (c) { return c.charCodeAt(0); })));
+  } catch (_) { /* no provider: only the set is looked at */ }
+
+  function row(name, value, good) {
+    var line = document.createElement('div'), label = document.createElement('span'), text = document.createElement('span');
+    label.textContent = name; text.textContent = value;
+    if (good !== undefined) text.className = good ? 'ok' : 'no';
+    line.appendChild(label); line.appendChild(text); byId('rows').appendChild(line);
+    return text;
+  }
+  function verdict(text) { byId('verdict').textContent = text; }
+  function wait(ms) { return new Promise(function (done) { setTimeout(done, ms); }); }
+  function limited(promise, ms) {
+    return Promise.race([promise, wait(ms).then(function () { throw new Error('nema odgovora'); })]);
+  }
+
+  function theSet() {
+    var agent = navigator.userAgent, chrome = /Chrome\/(\d+)/.exec(agent);
+    row('Preglednik', (chrome ? 'Chrome ' + chrome[1] : '?') + ', ' + innerWidth + 'x' + innerHeight + ', ' + location.protocol);
+    var tv = [];
+    ['Hisense_GetModelName', 'Hisense_GetOSVersion', 'Hisense_GetFirmWareVersion'].forEach(function (name) {
+      try { if (typeof window[name] === 'function') tv.push(window[name]()); } catch (_) { /* not on this set */ }
+    });
+    row('TV', tv.join(', ') || agent.replace(/^Mozilla\/5\.0 /, '').slice(0, 90));
+    var video = document.createElement('video'), mse = window.MediaSource;
+    var types = { 'H.264': 'avc1.640028', HEVC: 'hvc1.1.6.L120.90', 'HEVC 10': 'hvc1.2.4.L153.B0', AAC: 'mp4a.40.2', MP2: 'mp4a.40.34', AC3: 'ac-3', EAC3: 'ec-3' };
+    var direct = [], fed = [];
+    Object.keys(types).forEach(function (name) {
+      var type = 'video/mp4; codecs="' + types[name] + '"';
+      if (video.canPlayType(type)) direct.push(name);
+      if (mse && mse.isTypeSupported(type)) fed.push(name);
+    });
+    row('Formati', direct.join(' ') || 'nijedan');
+    row('Formati (MSE)', fed.join(' ') || 'nijedan');
+    row('HLS / TS / MKV sam', [video.canPlayType('application/vnd.apple.mpegurl'), video.canPlayType('video/mp2t'), video.canPlayType('video/x-matroska')].map(function (x) { return x || 'ne'; }).join(' / '));
+  }
+
+  /** Twenty megabytes written to IndexedDB and read back: whether a library can be kept. */
+  function storage() {
+    var out = row('Spremanje na TV', '...');
+    return limited(new Promise(function (done, fail) {
+      var ask = indexedDB.open('tvinto-test', 1);
+      ask.onupgradeneeded = function () { ask.result.createObjectStore('t'); };
+      ask.onerror = function () { fail(new Error('IndexedDB ne radi')); };
+      ask.onsuccess = function () {
+        var db = ask.result, at = Date.now(), write = db.transaction('t', 'readwrite');
+        for (var i = 0; i < 20; i++) write.objectStore('t').put(new Uint8Array(1048576), i);
+        write.onabort = function () { fail(new Error('nema mjesta za 20 MB')); };
+        write.oncomplete = function () {
+          var read = db.transaction('t').objectStore('t').getAll();
+          read.onsuccess = function () { db.close(); indexedDB.deleteDatabase('tvinto-test'); done(read.result.length + ' MB za ' + (Date.now() - at) + ' ms'); };
+        };
+      };
+    }), 20000).then(function (text) { out.textContent = text; out.className = 'ok'; }, function (error) { out.textContent = error.message; out.className = 'no'; });
+  }
+
+  function api(action, extra) {
+    var address = setup[0] + '/player_api.php?username=' + encodeURIComponent(setup[1]) + '&password=' + encodeURIComponent(setup[2]) + (action ? '&action=' + action : '') + (extra || '');
+    return limited(fetch(address), 15000).then(function (answer) {
+      if (!answer.ok) throw new Error('HTTP ' + answer.status);
+      return answer.json();
+    });
+  }
+
+  var video, player;
+  function stop() {
+    if (player) { player.destroy(); player = null; }
+    if (video) { video.removeAttribute('src'); video.load(); video.remove(); video = null; }
+  }
+  function play(way, url) {
+    stop();
+    video = document.createElement('video');
+    video.autoplay = true;
+    document.body.appendChild(video);
+    return new Promise(function (done) {
+      var started = Date.now(), over = false;
+      function end(good, text) {
+        if (over) return;
+        over = true; clearInterval(look);
+        if (good) wait(2500).then(function () { done({ good: true, text: text }); }); else done({ good: false, text: text });
+      }
+      var look = setInterval(function () {
+        if (video && video.currentTime > 0.3 && video.readyState > 2) {
+          var sound = video.webkitAudioDecodedByteCount;
+          end(true, 'slika ' + video.videoWidth + 'x' + video.videoHeight + ' za ' + ((Date.now() - started) / 1000).toFixed(1) + ' s' + (sound === undefined ? '' : sound > 0 ? ', zvuk' : ', BEZ zvuka'));
+        } else if (Date.now() - started > 12000) end(false, 'ništa u 12 s');
+      }, 200);
+      video.onerror = function () { end(false, 'greška ' + (video && video.error ? video.error.code : '?')); };
+      if (way === 'hls') {
+        if (!window.Hls || !Hls.isSupported()) return end(false, 'TV nema MSE');
+        player = new Hls();
+        player.on(Hls.Events.ERROR, function (_, data) { if (data.fatal) end(false, data.details + (data.response && data.response.code ? ' HTTP ' + data.response.code : '')); });
+        player.loadSource(url); player.attachMedia(video);
+      } else if (way === 'mpegts') {
+        if (!window.mpegts || !mpegts.isSupported()) return end(false, 'TV nema MSE');
+        player = mpegts.createPlayer({ type: 'mpegts', isLive: true, url: url });
+        player.on(mpegts.Events.ERROR, function (_, detail, info) { end(false, detail + (info && info.code > 0 ? ' HTTP ' + info.code : '')); });
+        player.attachMediaElement(video); player.load();
+      } else video.src = url;
+      var asked = video.play();
+      if (asked) asked.catch(function () { /* the clock above says */ });
+    });
+  }
+
+  function streams() {
+    var ways = [['hls', 'm3u8', 'Kanal preko hls.js'], ['mpegts', 'ts', 'Kanal preko mpegts.js'], ['native', 'm3u8', 'Kanal, TV sam (HLS)'], ['native', 'ts', 'Kanal, TV sam (TS)']];
+    var played = 0;
+    return api('get_live_streams').then(function (all) {
+      if (!Array.isArray(all) || !all.length) throw new Error('nema kanala');
+      row('Kanala na popisu', String(all.length), true);
+      var channel = all.filter(function (one) { return /HRT|RTL|NOVA/i.test(one.name); })[0] || all[0];
+      var next = function (at) {
+        if (at === ways.length) return played;
+        var out = row(ways[at][2], '...');
+        verdict('Puštam jedan kanal na četiri načina (' + (at + 1) + '/4)...');
+        return play(ways[at][0], setup[0] + '/live/' + encodeURIComponent(setup[1]) + '/' + encodeURIComponent(setup[2]) + '/' + channel.stream_id + '.' + ways[at][1]).then(function (result) {
+          out.textContent = result.text; out.className = result.good ? 'ok' : 'no';
+          if (result.good) played++;
+          stop();
+          // One connection is allowed, and a closed one counts for a moment longer.
+          return wait(2500).then(function () { return next(at + 1); });
+        });
+      };
+      return next(0);
+    });
+  }
+
+  function run() {
+    if (running) return;
+    running = true;
+    byId('rows').textContent = '';
+    theSet();
+    storage().then(function () {
+      if (!setup) { verdict('TV je pregledan. Adresa je bez podataka pretplate, pa provider nije isproban.'); return; }
+      var out = row('Popis od providera', '...');
+      return api('').then(function (answer) {
+        if (!answer || !answer.user_info || String(answer.user_info.auth) === '0') throw new Error('provider ne prihvaća prijavu');
+        out.textContent = 'TV ga čita izravno'; out.className = 'ok';
+        return streams().then(function (played) {
+          verdict(played ? 'RADI: TV sam čita popis i pušta kanal. Otvori Tvinto.' : 'POLA RADI: popis se čita, ali kanal ne ide. Slikaj ekran i pošalji Claudeu.');
+        });
+      }).catch(function (error) {
+        out.textContent = error.message; out.className = 'no';
+        // An answer the page may not read is a different problem from no answer.
+        return limited(fetch(setup[0] + '/player_api.php', { mode: 'no-cors' }), 10000).then(function () {
+          verdict(/ne prihvaća|HTTP|nema kanala/.test(error.message) ? 'Provider je odbio: ' + error.message + '. Slikaj ekran i pošalji Claudeu.' : 'BLOKIRANO: TV dođe do providera, ali provider ne dopušta web stranici da čita popis (CORS). Slikaj ekran i pošalji Claudeu.');
+        }, function () {
+          verdict('NEMA VEZE: TV uopće ne može do providera s ove stranice. Slikaj ekran i pošalji Claudeu.');
+        });
+      });
+    }).then(function () { stop(); running = false; byId(/^RADI/.test(byId('verdict').textContent) ? 'app' : 'again').focus(); });
+  }
+
+  var buttons = [byId('again'), byId('app')], backs = 0, seen = [];
+  byId('again').onclick = run;
+  byId('app').onclick = function () { stop(); location.href = './' + hash; };
+  addEventListener('keydown', function (event) {
+    var code = event.keyCode;
+    seen = seen.concat((event.key || '?') + '=' + code).slice(-12);
+    byId('keys').textContent = 'Tipke: ' + seen.join('  ');
+    if (code === 37 || code === 39) { event.preventDefault(); buttons[document.activeElement === buttons[0] ? 1 : 0].focus(); }
+    var back = code === 8 || code === 27 || code === 461 || code === 10009;
+    backs = back ? backs + 1 : 0;
+    if (back) event.preventDefault();
+    if (backs === 3 && window.Hisense_Exit) window.Hisense_Exit();
+  });
+  byId('again').focus();
+  run();
+})();
+</script>
+</body>
+</html>

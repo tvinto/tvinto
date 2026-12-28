@@ -271,7 +271,7 @@ export class ProviderAccessService {
     // WebView request is a browser request. Electron is already underneath,
     // and plain fetch does what the browser would have refused.
     const transport =
-      this.platform.platform === 'electron' ? new FetchTransport() : new CapacitorTransport();
+      this.platform.usesWebStack ? new FetchTransport() : new CapacitorTransport();
     const slots = await Promise.all(enabled.map(record => this.slot(record, transport)));
 
     this.active.set(true);
@@ -352,7 +352,7 @@ export class ProviderAccessService {
    * whole would be the out-of-memory the guide download was built to avoid.
    */
   private async *playlistBytes(url: string): AsyncIterable<Uint8Array> {
-    const plugin = this.platform.platform === 'electron' ? null : guideDownloadPlugin();
+    const plugin = this.platform.usesWebStack ? null : guideDownloadPlugin();
     if (plugin) {
       yield* downloadedGuideBytes(plugin, url, { connectTimeoutMs: PLAYLIST_CONNECT_MS, idleTimeoutMs: 60_000 });
       return;
@@ -545,7 +545,7 @@ export class ProviderAccessService {
    * decides when that happens.
    */
   private async openStore(providerUsername: string): Promise<CatalogueStore> {
-    if (this.platform.platform === 'electron') {
+    if (this.platform.usesWebStack) {
       // IndexedDB rather than memory, because one thing in the catalogue is
       // not per category: the whole-library index behind search. In memory its
       // freshness mark died with the window, so the first search of every

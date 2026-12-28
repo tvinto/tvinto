@@ -11,7 +11,7 @@
  * seasons and one of none), and answers every stream address with 404:
  * nothing can play.
  *
- *   node tools/qa/fake-xtream.js [--port 8767] [--play <local .ts file>] [--art <image address>] [--demo] [--slow <seconds>] [--pad <films>] [--pad-guide <programmes>] [--library-kbps <n>] [--redirect http|https [--tls <folder>]] [--series-ids-from <n>] [--name-prefix <text>] [--episode-fails]
+ *   node tools/qa/fake-xtream.js [--port 8767] [--play <local .ts file>] [--art <image address>] [--demo] [--slow <seconds>] [--pad <films>] [--pad-guide <programmes>] [--library-kbps <n>] [--redirect http|https [--tls <folder>]] [--series-ids-from <n>] [--name-prefix <text>] [--episode-fails] [--cors all|none]
  *
  * --demo answers with demo-catalogue.js instead: a believable, invented
  * line-up with drawn posters and logos, for screenshots people will see.
@@ -677,8 +677,22 @@ const pacedJson = (res, body) => {
 const REDIRECT = process.argv.includes('--redirect') ? process.argv[process.argv.indexOf('--redirect') + 1] : null;
 const TLS = process.argv.includes('--tls') ? process.argv[process.argv.indexOf('--tls') + 1] : null;
 
+/**
+ * --cors <all|none>: whether a page from another address may read the answers.
+ * Without it the listings allow it and the streams do not. For the build that
+ * runs as a page on a VIDAA television, where the provider decides this.
+ */
+const CORS = process.argv.includes('--cors') ? process.argv[process.argv.indexOf('--cors') + 1] : null;
+
 const main = http
   .createServer((req, res) => {
+    if (CORS) {
+      const writeHead = res.writeHead.bind(res);
+      res.writeHead = (status, headers = {}) => {
+        const { 'Access-Control-Allow-Origin': _dropped, ...rest } = headers;
+        return writeHead(status, CORS === 'all' ? { ...rest, 'Access-Control-Allow-Origin': '*' } : rest);
+      };
+    }
     // Where a --redirect sent it: served as the address it came from.
     const token = /^\/token\/(\d+)\//.exec(req.url)?.[1] ?? null;
     const url = new URL(req.url.replace(/^\/(hop|token\/\d+)\//, '/'), `http://${req.headers.host}`);

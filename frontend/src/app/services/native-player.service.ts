@@ -14,6 +14,7 @@ import { SwitchAction, SwitchEvent, SwitchState, nextSwitch, startSwitching } fr
 import { ChannelBanner } from '../utils/player-banner.utils';
 import { DesktopVideoService, playingTarget } from './desktop-video.service';
 import { DesktopPlayerBridge, SwitchBridge, androidBridge, desktopBridge } from './native/switch-bridge';
+import { playOnVidaa, vidaaBridge } from './native/vidaaPlayer';
 import { tooBigToDecodeInSoftware } from '../utils/failure-messages.utils';
 import { AheadEpisode, EpisodesAhead, FilmPresentation, ShowSeasons } from '../utils/film-presentation.utils';
 import { currentLanguage, nativePlayerWords, t } from '../utils/i18n';
@@ -285,7 +286,7 @@ export class NativePlayerService {
           checkpoint.reached(itemId, event.positionSeconds, event.durationSeconds);
         }
       });
-    } else if (this.platform.platform !== 'electron') {
+    } else if (this.platform.platform === 'android') {
       const handle = await NativePlayer.addListener('progress', event =>
         checkpoint.reached(event.itemId, event.positionSeconds, event.durationSeconds)
       ).catch(() => null);
@@ -311,7 +312,7 @@ export class NativePlayerService {
    * is newer and stands.
    */
   async takeUnfinished(): Promise<RecoveredViewing[]> {
-    if (!this.available || this.platform.platform === 'electron') {
+    if (this.platform.platform !== 'android') {
       return [];
     }
     const unfinished = await NativePlayer.takeUnfinished().catch(() => null);
@@ -347,6 +348,11 @@ export class NativePlayerService {
     if (this.platform.platform === 'electron') {
       const played = await this.playOnDesktop(request);
       return this.remember(played ? this.switchedRequest(request, played) : request, played);
+    }
+
+    if (this.platform.platform === 'vidaa') {
+      const played = await this.playInTheTelevision(request);
+      return this.remember(this.switchedRequest(request, played), played);
     }
 
     const first = await this.playWith(request, 'media3');
@@ -541,6 +547,39 @@ export class NativePlayerService {
     } catch (error) {
       console.warn('Desktop player failed; using the web player', error);
       return null;
+    } finally {
+      stopListening?.();
+    }
+  }
+
+  /** On VIDAA: a `<video>` over the page, which is all such a television offers (vidaaPlayer.ts). */
+  private async playInTheTelevision(request: PlayRequest): Promise<NativePlayResult> {
+    this.lastEngine = 'vidaa';
+    const run = request.channelKeys ? request.channels : undefined;
+    const stopListening = run ? await this.listenForSwitching(run, vidaaBridge) : null;
+    try {
+      const playing = playOnVidaa({
+        url: request.url,
+        title: request.presentation
+          ? [request.presentation.heading, request.presentation.title].filter(Boolean).join(' · ')
+          : (run?.current.name ?? request.title),
+        startAtSeconds: Math.max(0, Math.floor(request.startAtSeconds)),
+        live: request.item?.type === 'live',
+        itemId: request.item?.id,
+        number: run?.current.number,
+        switching: !!run,
+        subtitles: this.tracksWanted(request).subtitlesEnabled ? request.subtitles : undefined,
+        onProgress: (positionSeconds, durationSeconds) => {
+          if (request.item) {
+            request.checkpoint?.reached(request.item.id, positionSeconds, durationSeconds);
+          }
+        }
+      });
+      if (run) {
+        void run.directory().then(directory => vidaaBridge.setChannels(directory), () => undefined);
+        void run.bannerFor(run.current.itemId).then(banner => vidaaBridge.updateBanner({ itemId: run.current.itemId, banner }), () => undefined);
+      }
+      return await playing;
     } finally {
       stopListening?.();
     }
