@@ -16,13 +16,18 @@ button{margin-top:.6rem;padding:.6rem 1.2rem;border:0;border-radius:.4rem;backgr
 </head>
 <body>
 <h1>Adresa za TV</h1>
-<p>Ovdje se podaci pretplate spoje u adresu koju Sidee stavi na TV, da se ništa ne tipka daljinskim. Ova stranica ništa ne šalje i ništa ne sprema.</p>
+<p>Ovdje se podaci pretplate spoje u adresu koju Sidee stavi na TV, da se ništa ne tipka daljinskim. Ništa ne ide na internet: podaci ostaju na ovom računalu i na TV-u.</p>
 <label>M3U link pretplate (ako ga imaš, ostalo se popuni samo)
 <input id="link" autocomplete="off" spellcheck="false" placeholder="http://.../get.php?username=...&password=..."></label>
 <label>Adresa servera <input id="server" autocomplete="off" spellcheck="false" placeholder="http://primjer.com:8080"></label>
 <label>Korisničko ime <input id="user" autocomplete="off" spellcheck="false"></label>
 <label>Lozinka <input id="pass" type="password" autocomplete="off"></label>
 <p id="said" class="quiet"></p>
+<div id="here" hidden>
+<button id="save">Spremi za TV</button> <span id="saved" class="quiet"></span>
+<label>PIN koji se pokaže na TV-u (tek kad ga TV pokaže) <input id="pin" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+<button id="sendpin">Potvrdi PIN</button> <span id="pinned" class="quiet"></span>
+</div>
 <div id="done" hidden>
 <label>1. Test (prvo ovo) <textarea id="test" readonly></textarea></label><button data-copy="test">Kopiraj</button>
 <label>2. Tvinto <textarea id="app" readonly></textarea></label><button data-copy="app">Kopiraj</button>
@@ -31,6 +36,24 @@ button{margin-top:.6rem;padding:.6rem 1.2rem;border:0;border-radius:.4rem;backgr
 <script>
 (function () {
   var get = function (id) { return document.getElementById(id); };
+  // Opened by tvinto-tv.exe: the television's address for this computer, and a place to keep things.
+  var tv = location.hostname === 'localhost' ? new URLSearchParams(location.search).get('tv') : null;
+  if (tv && !/^http:\/\/[\d.]+:\d+\/$/.test(tv)) tv = null;
+  get('here').hidden = !tv;
+  function keep(what, value, said) {
+    fetch('/keep/' + what, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) }).then(function (answer) {
+      get(said).textContent = answer.ok ? 'Spremljeno.' : 'Nije spremljeno.';
+    }, function () { get(said).textContent = 'Program tvinto-tv.exe ne radi.'; });
+  }
+  get('save').addEventListener('click', function () {
+    if (get('done').hidden) { get('saved').textContent = 'Prvo upiši podatke pretplate.'; return; }
+    keep('tiles', { test: get('test').value, app: get('app').value }, 'saved');
+  });
+  get('sendpin').addEventListener('click', function () {
+    var pin = get('pin').value.trim();
+    if (!/^\d{4}$/.test(pin)) { get('pinned').textContent = 'PIN ima četiri znamenke.'; return; }
+    keep('pin', { pin: pin }, 'pinned');
+  });
   function fromLink() {
     try {
       var url = new URL(get('link').value.trim());
@@ -50,7 +73,7 @@ button{margin-top:.6rem;padding:.6rem 1.2rem;border:0;border-radius:.4rem;backgr
     var bytes = new TextEncoder().encode(JSON.stringify([server, user, pass])), text = '';
     bytes.forEach(function (byte) { text += String.fromCharCode(byte); });
     var hash = '#setup=' + btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    var base = location.href.replace(/[^/]*([?#].*)?$/, '');
+    var base = tv || location.href.replace(/[^/]*([?#].*)?$/, '');
     get('test').value = base + 'test.html' + hash;
     get('app').value = base + hash;
   }

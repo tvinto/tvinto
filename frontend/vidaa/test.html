@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- What a VIDAA television can do, and whether it reaches the provider by
-     itself. Shows no address, username or password, and sends its findings
-     nowhere: the screen is photographed. Written for old Chromium. -->
+     itself. Shows no address, username or password. What the screen says goes
+     to the computer the page came from (serve/main.go), and nowhere else. Written for old Chromium. -->
 <html lang="hr">
 <head>
 <meta charset="utf-8">
@@ -35,7 +35,7 @@ button:focus{outline:0;border-color:#fff;background:#3b5a96}
 <script>
 (function () {
   var byId = function (id) { return document.getElementById(id); };
-  var hash = location.hash, setup = null, running = false;
+  var hash = location.hash, setup = null, running = false, seen = [];
   history.replaceState(null, '', location.pathname);
   try {
     var packed = /^#setup=(.+)$/.exec(hash)[1].replace(/-/g, '+').replace(/_/g, '/');
@@ -189,14 +189,23 @@ button:focus{outline:0;border-color:#fff;background:#3b5a96}
           verdict('NEMA VEZE: TV uopće ne može do providera s ove stranice. Slikaj ekran i pošalji Claudeu.');
         });
       });
-    }).then(function () { stop(); running = false; byId(/^RADI/.test(byId('verdict').textContent) ? 'app' : 'again').focus(); });
+    }).then(function () { stop(); running = false; tell(); byId(/^RADI/.test(byId('verdict').textContent) ? 'app' : 'again').focus(); });
   }
 
-  var buttons = [byId('again'), byId('app')], backs = 0, seen = [];
+  /** The screen's own words, for the computer beside the television. A public address has no such place, and is not asked. */
+  function tell() {
+    if (!/^(localhost|[\d.]+)$/.test(location.hostname)) return;
+    var rows = [].map.call(byId('rows').children, function (line) { return [line.children[0].textContent, line.children[1].textContent]; });
+    fetch('keep/result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ at: new Date().toISOString(), verdict: byId('verdict').textContent, rows: rows, keys: seen }) }).catch(function () { /* the screen says it too */ });
+  }
+
+  var buttons = [byId('again'), byId('app')], backs = 0, telling = 0;
   byId('again').onclick = run;
   byId('app').onclick = function () { stop(); location.href = './' + hash; };
   addEventListener('keydown', function (event) {
     var code = event.keyCode;
+    clearTimeout(telling);
+    telling = setTimeout(function () { if (!running) tell(); }, 1500);
     seen = seen.concat((event.key || '?') + '=' + code).slice(-12);
     byId('keys').textContent = 'Tipke: ' + seen.join('  ');
     if (code === 37 || code === 39) { event.preventDefault(); buttons[document.activeElement === buttons[0] ? 1 : 0].focus(); }
