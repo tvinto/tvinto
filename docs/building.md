@@ -151,6 +151,9 @@ to allow pages to read it (CORS). `test.html` in it says on the set whether
 both hold; `tile.html` makes the tile's address, with the provider after the
 `#`. `frontend/vidaa/serve` serves the folder on the home network for a trial.
 Without the television: `node tools/qa/fake-xtream.js --cors all` (or `none`).
+VIDAA 5 and 6 run Chromium 88, where a new browser API or CSS feature leaves a
+blank page or unreadable buttons: look at the build in that version too
+(snapshot 818858 of chromium-browser-snapshots; it has no H.264).
 
 ## Releasing
 
