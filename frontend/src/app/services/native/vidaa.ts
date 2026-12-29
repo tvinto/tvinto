@@ -66,20 +66,31 @@ export const remoteDigit = (event: Pick<KeyboardEvent, 'key'>): string | null =>
 
 const RECORDS_KEY = 'xtream_provider_records';
 const APPLIED_KEY = 'tvinto_vidaa_setup';
+/** Where account.service.ts and api-url.ts keep the session and the chosen sync service. */
+const SESSION_KEY = 'xtream_session_token';
+const SYNC_KEY = 'xtream_server_url';
+
+interface VidaaSetup {
+  serverUrl: string;
+  username: string;
+  password: string;
+  /** The sync service to sign in to, so its address is not typed with a remote either. */
+  sync?: string;
+}
 
 /** The provider a tile's address may carry, or null for anything else. */
-export const setupFromHash = (hash: string): { serverUrl: string; username: string; password: string } | null => {
+export const setupFromHash = (hash: string): VidaaSetup | null => {
   const packed = /^#setup=([A-Za-z0-9_-]+)$/.exec(hash)?.[1];
   if (!packed) {
     return null;
   }
   try {
     const bytes = Uint8Array.from(atob(packed.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
-    const [serverUrl, username, password] = JSON.parse(new TextDecoder().decode(bytes)) as unknown[];
+    const [serverUrl, username, password, sync] = JSON.parse(new TextDecoder().decode(bytes)) as unknown[];
     if (typeof serverUrl !== 'string' || !/^https?:\/\/\S+$/.test(serverUrl) || typeof username !== 'string' || !username || typeof password !== 'string' || !password) {
       return null;
     }
-    return { serverUrl, username, password };
+    return { serverUrl, username, password, ...(typeof sync === 'string' && /^https:\/\/\S+$/.test(sync) ? { sync } : {}) };
   } catch {
     return null;
   }
@@ -91,7 +102,8 @@ export const setupFromHash = (hash: string): { serverUrl: string; username: stri
  *
  * After the `#`, which a browser never sends to the server the page comes
  * from. The tile opens with it every time, so it is used once: a provider
- * changed or removed on the television since is not put back.
+ * changed or removed on the television since is not put back. Signed in, the
+ * account's own provider is the one that counts, and the address is left out.
  */
 export const takeVidaaSetup = (): void => {
   const { hash, pathname, search } = window.location;
@@ -102,12 +114,16 @@ export const takeVidaaSetup = (): void => {
   // Out of the address at once: the router and error reports read it.
   window.history.replaceState(null, '', pathname + search);
   try {
-    if (!setup || localStorage.getItem(APPLIED_KEY) === hash) {
+    if (!setup || localStorage.getItem(APPLIED_KEY) === hash || localStorage.getItem(SESSION_KEY)) {
       return;
     }
+    const { sync, ...provider } = setup;
+    if (sync && !localStorage.getItem(SYNC_KEY)) {
+      localStorage.setItem(SYNC_KEY, sync);
+    }
     const kept = JSON.parse(localStorage.getItem(RECORDS_KEY) ?? '[]') as { tag?: string }[];
-    const label = new URL(setup.serverUrl).hostname;
-    const record = { kind: 'xtream', tag: '', enabled: true, label, ...setup };
+    const label = new URL(provider.serverUrl).hostname;
+    const record = { kind: 'xtream', tag: '', enabled: true, label, ...provider };
     localStorage.setItem(RECORDS_KEY, JSON.stringify([record, ...kept.filter(one => one.tag !== '')]));
     localStorage.setItem(APPLIED_KEY, hash);
   } catch {

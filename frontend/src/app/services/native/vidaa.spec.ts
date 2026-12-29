@@ -63,6 +63,18 @@ describe("the provider in a tile's address", () => {
     open(hashOf(['http://new.example', 'walk', 'walk']));
     expect(stored().map(one => one.serverUrl)).toEqual(['http://new.example', 'http://b.example']);
   });
+
+  it('brings the sync service to sign in to, and not as part of the provider', () => {
+    open(hashOf(['http://tv.example', 'walk', 'walk', 'https://sync.example/api']));
+    expect(localStorage.getItem('xtream_server_url')).toBe('https://sync.example/api');
+    expect(JSON.stringify(stored())).not.toContain('sync.example');
+  });
+
+  it('leaves a signed-in television to its account', () => {
+    localStorage.setItem('xtream_session_token', 'token');
+    open(hashOf(['http://tv.example', 'walk', 'walk']));
+    expect(stored()).toEqual([]);
+  });
 });
 
 describe('ways to open a stream', () => {
