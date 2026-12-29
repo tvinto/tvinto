@@ -112,4 +112,39 @@ describe('IndexedDbCatalogueStore', () => {
     expect(await reopenedMine.readStreams(VOD, '1')).toEqual([]);
     expect(await reopenedOther.readStreams(VOD, '1')).toHaveLength(1);
   });
+
+  it('answers for a category before the rest of the library is read, and keeps a newer one over it', async () => {
+    const name = freshName();
+    const first = await open('line-a', name);
+    for (let at = 0; at < 20; at++) {
+      await first.writeStreams(VOD, String(at), [film(String(at), `Film ${at}`, at + 1)]);
+    }
+    first.close();
+
+    const second = await open('line-a', name);
+    const written = second.writeStreams(VOD, '19', [film('190', 'Noviji')]);
+    expect((await second.readStreams(VOD, '18'))[0].name).toBe('Film 18');
+    await written;
+    expect((await second.findStreams(VOD, ['film'], 100)).length).toBe(19);
+    expect(await second.findStreams(VOD, ['noviji'], 100)).toHaveLength(1);
+  });
+
+  it('finds a name whatever its accents, at either end of a category, and by any of several words once', async () => {
+    const store = await open('line-a', freshName());
+    await store.writeStreams(VOD, '1', [film('1', 'HR - Čuvar  Đerdapa'), film('2', ''), film('3', 'EN - X-Men'), film('4', 'Zadnji čuvar')]);
+    const ids = (found: Stream[]) => found.map(stream => stream.stream_id);
+
+    expect(ids(await store.findStreams(VOD, ['cuvar'], 9))).toEqual(['1', '4']);
+    expect(ids(await store.findStreams(VOD, ['cuvar', 'derdapa'], 9))).toEqual(['1']);
+    expect(ids(await store.findStreams(VOD, ['xmen'], 9, true))).toEqual(['3']);
+    expect(ids(await store.findStreamsWithAny(VOD, ['zadnji', 'cuvar', 'men'], 9))).toEqual(['1', '3', '4']);
+  });
+
+  it('works the newest out again once more are written', async () => {
+    const store = await open('line-a', freshName());
+    await store.writeStreams(VOD, '1', Array.from({ length: 300 }, (_, at) => film(String(at), `Film ${at}`, at + 1)));
+    expect((await store.recentlyAdded(VOD, 2)).map(stream => stream.stream_id)).toEqual(['299', '298']);
+    await store.writeStreams(VOD, '2', [film('900', 'Novo', 5000)]);
+    expect((await store.recentlyAdded(VOD, 2)).map(stream => stream.stream_id)).toEqual(['900', '299']);
+  });
 });

@@ -132,6 +132,18 @@ const withoutMixes = {
   }
 };
 
+/**
+ * No glass. Blurring what lies behind a button means drawing it again for
+ * every frame that moves under it, which these sets' graphics pay for in
+ * dropped frames; the buttons' own ground is enough to read them by.
+ */
+const withoutBlur = {
+  postcssPlugin: 'without-blur',
+  Once: root => {
+    root.walkDecls(/^(-webkit-)?backdrop-filter$/, decl => decl.remove());
+  }
+};
+
 /** The translate property as a transform, for Chromium before 104. */
 const withoutTranslate = {
   postcssPlugin: 'without-translate',
@@ -147,7 +159,7 @@ const withoutTranslate = {
 for (const name of readdirSync(out).filter(file => file.endsWith('.css'))) {
   // A television has no address bar that comes and goes, so dvh is vh.
   const css = readFileSync(join(out, name), 'utf8').replace(/(\d)(?:dvh|svh|lvh)\b/g, '$1vh');
-  const flat = await postcss([withoutLayers, withoutMixes, withoutTranslate]).process(css, { from: undefined });
+  const flat = await postcss([withoutLayers, withoutMixes, withoutTranslate, withoutBlur]).process(css, { from: undefined });
   const { code } = transform({ filename: name, code: Buffer.from(flat.css), minify: true, targets: { chrome: OLDEST << 16 } });
   writeFileSync(join(out, name), code);
 }

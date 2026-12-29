@@ -26,8 +26,8 @@ export function rememberPlayedTitle(...names: (string | null | undefined)[]): vo
 
 export const playedTitles = (): readonly string[] => titles;
 
-/** The most titles held at once: a whole library, and room for the guide on screen. */
-const HELD_MAX = 60_000;
+/** The most titles held at once: a large part of a library, and room for the guide on screen. */
+const HELD_MAX = 20_000;
 const held = new Set<string>();
 let filter: TitleFilter | null = null;
 
@@ -47,11 +47,7 @@ export function noteHeldTitles(read: unknown): void {
       if (typeof value !== 'string' || !value.trim() || held.has(value)) {
         continue;
       }
-      // As the provider names it ("EN - Never Surrender (2026)") and as the
-      // screen shows it ("Never Surrender"), which is the form an error quotes.
-      for (const form of [value, posterTitle(value).title, plainTitle(value)]) {
-        held.add(form);
-      }
+      held.add(value);
       added = true;
     }
   }
@@ -70,7 +66,11 @@ export function noteHeldTitles(read: unknown): void {
 
 /** Built when a report needs it, and kept until the next title arrives. */
 export function heldTitleFilter(): TitleFilter {
-  filter ??= titleFilter(held);
+  // As the provider names it ("EN - Never Surrender (2026)") and as the
+  // screen shows it ("Never Surrender"), which is the form an error quotes.
+  // Worked out here, for the rare report, and not for every title read:
+  // thousands of them at a time stood a television still.
+  filter ??= titleFilter(new Set([...held].flatMap(value => [value, posterTitle(value).title, plainTitle(value)])));
   return filter;
 }
 

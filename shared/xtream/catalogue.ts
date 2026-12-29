@@ -1,4 +1,5 @@
 import { Category, Stream, StreamType } from '../types';
+import { breather } from '../breathe';
 import { CatalogueSource } from './source';
 import { nameWords, nameWordsJoined } from './channelNames';
 import { foldText } from './guideSearch';
@@ -496,11 +497,14 @@ export class Catalogue {
       }
     }
 
-    const named = [...candidates.values()].map(stream => ({
-      stream,
-      words: nameWordsJoined(stream.name ?? ''),
-      together: nameWords(stream.name ?? '').join('')
-    }));
+    const breathe = breather();
+    const named: { stream: Stream; words: string[]; together: string }[] = [];
+    for (const stream of candidates.values()) {
+      named.push({ stream, words: nameWordsJoined(stream.name ?? ''), together: nameWords(stream.name ?? '').join('') });
+      if (named.length % 200 === 0) {
+        await breathe();
+      }
+    }
     for (const entry of wanted) {
       const together = entry.words.join('');
       found.set(
@@ -516,6 +520,7 @@ export class Catalogue {
           .slice(0, TITLE_COPIES)
           .map(candidate => candidate.stream)
       );
+      await breathe();
     }
     return found;
   }

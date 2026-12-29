@@ -1,7 +1,6 @@
 import { Category, Stream, StreamType } from '@shared/types';
 import { CatalogueStore } from '@shared/xtream/catalogue';
-import { searchable } from '@shared/xtream/channelNames';
-import { foldText } from '@shared/xtream/guideSearch';
+import { breather } from '@shared/breathe';
 
 /**
  * The desktop's catalogue, kept in IndexedDB.
@@ -21,8 +20,14 @@ import { foldText } from '@shared/xtream/guideSearch';
  *
  * Rows are kept per category, so indexing writes a few hundred small records
  * rather than one enormous one. A mirror of them is held in memory and read
- * from for searching, which keeps search exactly as quick as it was and is no
- * more memory than the memory store used after an index anyway.
+ * from for searching, which is no more memory than the memory store used after
+ * an index anyway.
+ *
+ * A VIDAA television keeps its catalogue here too, on a processor many times
+ * slower. So the mirror is filled behind the first screen rather than before
+ * it, everything that goes through a whole library stops to let the page
+ * answer (`breather`), and names are searched as one text per category, which
+ * the browser does at once, rather than one by one.
  */
 
 const DATABASE = 'iptv-catalogue';
@@ -108,6 +113,63 @@ const openCatalogueDatabase = (name: string): Promise<IDBDatabase> =>
     request.onerror = () => reject(request.error);
   });
 
+/** Rows of streams read in one go while the mirror is filled. */
+const ROWS_AT_ONCE = 3;
+
+/** How many of the newest are worked out at once: more than any row shows. */
+const NEWEST_KEPT = 200;
+
+/** A category's names as one text, a line each, to look for words in. */
+interface NameText {
+  /** The rows it was made of: others mean it is out of date. */
+  streams: Stream[];
+  /** Folded as `foldText` folds: no accents, lower case. */
+  text: string;
+  /** Where each name begins, and where the text ends. */
+  starts: Uint32Array;
+}
+
+const nameText = (streams: Stream[], joined: boolean): NameText => {
+  let text = streams.map(stream => (stream.name ?? '').replace(/\s+/g, ' ')).join('\n');
+  if (/[^\0-\x7f]/.test(text)) {
+    text = text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd');
+  }
+  text = text.toLowerCase();
+  if (joined) {
+    // As `searchable` writes a name.
+    text = text.replace(/[ \-:.'|_,/!&]/g, '');
+  }
+  const starts = new Uint32Array(streams.length + 1);
+  for (let line = 1, at = -1; line < streams.length; line++) {
+    at = text.indexOf('\n', at + 1);
+    starts[line] = at + 1;
+  }
+  starts[streams.length] = text.length + 1;
+  return { streams, text, starts };
+};
+
+/** The lines a word is on, in order. */
+const linesWith = ({ text, starts }: NameText, word: string): number[] => {
+  const lines: number[] = [];
+  let line = 0;
+  for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, starts[line + 1])) {
+    let above = starts.length - 1;
+    while (above - line > 1) {
+      const middle = (line + above) >> 1;
+      if (starts[middle] <= at) {
+        line = middle;
+      } else {
+        above = middle;
+      }
+    }
+    lines.push(line);
+    if (starts[line + 1] >= text.length) {
+      break;
+    }
+  }
+  return lines;
+};
+
 export class IndexedDbCatalogueStore implements CatalogueStore {
   private database: IDBDatabase | null = null;
 
@@ -115,6 +177,12 @@ export class IndexedDbCatalogueStore implements CatalogueStore {
   private readonly categories = new Map<StreamType, Category[]>();
   private readonly streams = new Map<string, Stream[]>();
   private readonly marks = new Map<string, string>();
+  private readonly names = new Map<string, NameText>();
+  private readonly newest = new Map<string, Stream[]>();
+  /** Settles once the mirror holds everything the database does. */
+  private filled: Promise<void> = Promise.resolve();
+  /** Counts clearings, so that rows read before one are not put back after it. */
+  private cleared = 0;
 
   constructor(
     /** Which subscription these rows belong to: two lines number films differently. */
@@ -122,25 +190,50 @@ export class IndexedDbCatalogueStore implements CatalogueStore {
     private readonly databaseName = DATABASE
   ) {}
 
-  /** Opens the database and reads this subscription's rows into memory. */
+  /** Opens the database. The streams follow in the background (`fill`). */
   async initialise(): Promise<void> {
     this.database = await openCatalogueDatabase(this.databaseName);
 
-    const transaction = this.database.transaction([CATEGORIES, STREAMS, MARKS], 'readonly');
-    const [categories, streams, marks] = await Promise.all([
+    const transaction = this.database.transaction([CATEGORIES, MARKS], 'readonly');
+    const [categories, marks] = await Promise.all([
       done(transaction.objectStore(CATEGORIES).getAll(wholeProvider(this.provider))),
-      done(transaction.objectStore(STREAMS).getAll(wholeProvider(this.provider))),
       done(transaction.objectStore(MARKS).getAll(wholeProvider(this.provider)))
     ]);
 
     for (const row of categories as CategoriesRow[]) {
       this.categories.set(row.type, row.categories ?? []);
     }
-    for (const row of streams as StreamsRow[]) {
-      this.streams.set(this.key(row.type, row.categoryId), row.streams ?? []);
-    }
     for (const row of marks as MarkRow[]) {
       this.marks.set(this.key(row.type, row.categoryId), row.at);
+    }
+    // Closed or refused half way: what was read is still right, and a category not among it is read when asked for.
+    this.filled = this.fill().catch(() => undefined);
+  }
+
+  /** The rows of streams into the mirror, a few at a time: taking a whole library over at once stood a television still. */
+  private async fill(): Promise<void> {
+    const cleared = this.cleared;
+    const rows = () => this.database?.transaction(STREAMS, 'readonly').objectStore(STREAMS);
+    const keys = await done(rows()?.getAllKeys(wholeProvider(this.provider)) as IDBRequest<IDBValidKey[]>);
+    for (let at = 0; at < keys.length; at += ROWS_AT_ONCE) {
+      const last = keys[Math.min(at + ROWS_AT_ONCE, keys.length) - 1];
+      const read = rows()?.getAll(IDBKeyRange.bound(keys[at], last));
+      if (!read) {
+        return;
+      }
+      const found = (await done(read)) as StreamsRow[];
+      if (cleared !== this.cleared) {
+        return;
+      }
+      found.forEach(row => this.hold(row));
+    }
+  }
+
+  /** A row from the database, unless a newer one has been written since. */
+  private hold(row: StreamsRow): void {
+    const key = this.key(row.type, row.categoryId);
+    if (!this.streams.has(key)) {
+      this.streams.set(key, row.streams ?? []);
     }
   }
 
@@ -154,11 +247,25 @@ export class IndexedDbCatalogueStore implements CatalogueStore {
   }
 
   async readStreams(type: StreamType, categoryId: string): Promise<Stream[]> {
-    return this.streams.get(this.key(type, categoryId)) ?? [];
+    const key = this.key(type, categoryId);
+    const held = this.streams.get(key);
+    if (held || !this.database) {
+      return held ?? [];
+    }
+    // Not reached by `fill` yet, perhaps.
+    const cleared = this.cleared;
+    const row = (await done(
+      this.database.transaction(STREAMS, 'readonly').objectStore(STREAMS).get([this.provider, type, categoryId])
+    ).catch(() => undefined)) as StreamsRow | undefined;
+    if (row && cleared === this.cleared) {
+      this.hold(row);
+    }
+    return this.streams.get(key) ?? [];
   }
 
   async writeStreams(type: StreamType, categoryId: string, streams: Stream[]): Promise<void> {
     this.streams.set(this.key(type, categoryId), streams);
+    this.newest.delete(type);
     await this.put<StreamsRow>(STREAMS, { provider: this.provider, type, categoryId, streams });
   }
 
@@ -172,75 +279,108 @@ export class IndexedDbCatalogueStore implements CatalogueStore {
   }
 
   /** Any of the words (Catalogue.findTitles). */
-  async findStreamsWithAny(type: StreamType, words: string[], limit: number): Promise<Stream[]> {
-    const found: Stream[] = [];
-    for (const [key, streams] of this.streams) {
-      if (!key.startsWith(`${type}:`)) {
-        continue;
-      }
-      for (const stream of streams) {
-        const name = (stream.name ?? '').toLowerCase();
-        if (words.some(word => name.includes(word))) {
-          found.push(stream);
-          if (found.length >= limit) {
-            return found;
-          }
-        }
-      }
-    }
-    return found;
+  findStreamsWithAny(type: StreamType, words: string[], limit: number): Promise<Stream[]> {
+    return this.find(type, limit, false, names => {
+      const lines = new Set(words.flatMap(word => linesWith(names, word)));
+      return [...lines].sort((a, b) => a - b);
+    });
   }
 
   /** The coarse filter the interface asks for, over the mirror. */
-  async findStreams(type: StreamType, words: string[], limit: number, joined = false): Promise<Stream[]> {
-    const found: Stream[] = [];
+  findStreams(type: StreamType, words: string[], limit: number, joined = false): Promise<Stream[]> {
+    // The longest is on the fewest names.
+    const [first, ...others] = [...words].sort((a, b) => b.length - a.length);
+    return this.find(type, limit, joined, names =>
+      first === undefined
+        ? names.streams.map((_stream, line) => line)
+        : linesWith(names, first).filter(line => {
+            const name = names.text.slice(names.starts[line], names.starts[line + 1] - 1);
+            return others.every(word => name.includes(word));
+          })
+    );
+  }
 
-    for (const [key, streams] of this.streams) {
-      if (!key.startsWith(`${type}:`)) {
+  private async find(type: StreamType, limit: number, joined: boolean, lines: (names: NameText) => number[]): Promise<Stream[]> {
+    await this.filled;
+    const breathe = breather();
+    const found: Stream[] = [];
+    for (const [key, streams] of this.ofType(type)) {
+      if (!streams.length) {
         continue;
       }
-      for (const stream of streams) {
-        const name = joined ? searchable(foldText(stream.name ?? '')) : foldText(stream.name ?? '');
-        if (words.every(word => name.includes(word))) {
-          found.push(stream);
-          if (found.length >= limit) {
-            return found;
-          }
+      const kept = joined ? `${key} joined` : key;
+      let names = this.names.get(kept);
+      if (names?.streams !== streams) {
+        names = nameText(streams, joined);
+        this.names.set(kept, names);
+      }
+      for (const line of lines(names)) {
+        found.push(streams[line]);
+        if (found.length >= limit) {
+          return found;
         }
       }
+      await breathe();
     }
-
     return found;
   }
 
   async allStreams(type: StreamType): Promise<Stream[]> {
+    await this.filled;
+    const breathe = breather();
     const all: Stream[] = [];
-    for (const [key, streams] of this.streams) {
-      if (key.startsWith(`${type}:`)) {
-        const categoryId = key.slice(type.length + 1);
-        all.push(...streams.map(stream => ({ ...stream, category_id: stream.category_id ?? categoryId })));
+    for (const [key, streams] of this.ofType(type)) {
+      const categoryId = key.slice(type.length + 1);
+      for (const stream of streams) {
+        all.push({ ...stream, category_id: stream.category_id ?? categoryId });
       }
+      await breathe();
     }
     return all;
   }
 
+  /** Worked out once, until streams of this type are written again. */
   async recentlyAdded(type: StreamType, limit: number): Promise<Stream[]> {
-    const all: Stream[] = [];
-
-    for (const [key, streams] of this.streams) {
-      if (!key.startsWith(`${type}:`)) {
-        continue;
-      }
-      const categoryId = key.slice(type.length + 1);
-      for (const stream of streams) {
-        all.push({ ...stream, category_id: categoryId } as Stream);
-      }
+    await this.filled;
+    const known = this.newest.get(type);
+    if (known && known.length >= limit) {
+      return known.slice(0, limit);
     }
 
-    return all
-      .filter(stream => Number(stream.added) > 0)
-      .sort((a, b) => Number(b.added) - Number(a.added))
-      .slice(0, limit);
+    const breathe = breather();
+    const cleared = this.cleared;
+    const wanted = Math.max(limit, NEWEST_KEPT);
+    const libraries = this.ofType(type);
+    let newest: { added: number; stream: Stream; categoryId: string }[] = [];
+    let oldest = 0;
+    const cut = () => {
+      newest = newest.sort((a, b) => b.added - a.added).slice(0, wanted);
+      oldest = newest.length === wanted ? newest[wanted - 1].added : 0;
+    };
+    for (const [key, streams] of libraries) {
+      const categoryId = key.slice(type.length + 1);
+      for (const stream of streams) {
+        const added = Number(stream.added);
+        if (added > oldest) {
+          newest.push({ added, stream, categoryId });
+          if (newest.length >= wanted * 4) {
+            cut();
+          }
+        }
+      }
+      await breathe();
+    }
+    cut();
+    const answer = newest.map(({ stream, categoryId }) => ({ ...stream, category_id: categoryId }) as Stream);
+    if (cleared === this.cleared && answer.length === wanted && libraries.every(([key, streams]) => this.streams.get(key) === streams)) {
+      this.newest.set(type, answer);
+    }
+    return answer.slice(0, limit);
+  }
+
+  /** The categories of a library, as they are now: work that stops half way goes on with these. */
+  private ofType(type: StreamType): [string, Stream[]][] {
+    return [...this.streams].filter(([key]) => key.startsWith(`${type}:`));
   }
 
   /** Forgets this subscription entirely, for a sign-out or a changed line. */
@@ -248,6 +388,9 @@ export class IndexedDbCatalogueStore implements CatalogueStore {
     this.categories.clear();
     this.streams.clear();
     this.marks.clear();
+    this.names.clear();
+    this.newest.clear();
+    this.cleared++;
 
     const database = this.database;
     if (!database) {
