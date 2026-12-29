@@ -48,6 +48,7 @@
     "clsx": "^2.1.1",
     "hls.js": "^1.5.15",
     "luxon": "^3.7.2",
+    "mediabunny": "1.66.8",
     "mpegts.js": "^1.8.2",
     "postcss": "^8.5.26",
     "qrcode-generator": "2.0.4",

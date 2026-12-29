@@ -17,6 +17,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist', 'vidaa');
 const require = createRequire(import.meta.url);
 const { transform } = require('lightningcss');
+const { build } = require('esbuild');
 const postcss = require('postcss');
 
 /** VIDAA 5 and 6 run Chromium 88, 7 to 9 run 100 to 111. */
@@ -181,6 +182,16 @@ for (const page of ['test.html', 'tile.html', 'film.html']) {
 }
 // The page a static host answers an address of the app's own with (surge.sh's name for it).
 copyFileSync(join(out, 'index.html'), join(out, '200.html'));
+// film.html tries the app's own way of playing a file the television does not take.
+await build({
+  stdin: { contents: "export { RemuxedFilm } from './vidaaRemux';", resolveDir: join(root, 'src', 'app', 'services', 'native') },
+  bundle: true,
+  format: 'iife',
+  globalName: 'Remux',
+  target: `chrome${OLDEST}`,
+  minify: true,
+  outfile: join(out, 'remux.js')
+});
 copyFileSync(join(root, 'node_modules', 'hls.js', 'dist', 'hls.min.js'), join(out, 'hls.min.js'));
 copyFileSync(join(root, 'node_modules', 'mpegts.js', 'dist', 'mpegts.js'), join(out, 'mpegts.js'));
 console.info('dist/vidaa: ready to serve over http');
