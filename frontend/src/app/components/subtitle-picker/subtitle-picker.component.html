@@ -48,6 +48,15 @@
           </div>
         }
 
+        @case ("elsewhere") {
+          <div class="flex flex-col gap-3" data-picker-state="elsewhere">
+            <h3 class="text-lg font-semibold">{{ 'os.addElsewhere' | t }}</h3>
+            <div>
+              <button hlmBtn variant="primary" type="button" data-focus-first (click)="close()">{{ 'picker.backToFilm' | t }}</button>
+            </div>
+          </div>
+        }
+
         @case ("no-allowance") {
           <div class="flex flex-col gap-3" data-picker-state="no-allowance">
             <h3 class="text-lg font-semibold">{{ 'picker.usedUp' | t }}</h3>

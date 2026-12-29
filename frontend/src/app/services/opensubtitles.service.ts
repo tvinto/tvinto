@@ -24,6 +24,7 @@ import { AccountKeysService } from './account-keys.service';
 import { AccountService } from './account.service';
 import { ServiceKindService } from './service-kind.service';
 import { hasKey, t } from '../utils/i18n';
+import { runsOnVidaa } from './native/vidaa';
 
 /**
  * - `checking`: not known yet.
@@ -124,6 +125,10 @@ export class OpenSubtitlesService {
    */
   async linkAccount(username: string, password: string): Promise<boolean> {
     this.error.set('');
+    if (runsOnVidaa()) {
+      this.error.set(t('os.addElsewhere'));
+      return false;
+    }
     if (!username.trim() || !password) {
       this.error.set(t('os.enterBoth'));
       return false;

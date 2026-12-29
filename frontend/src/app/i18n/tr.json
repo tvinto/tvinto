@@ -247,7 +247,7 @@
     "unreadable": "Kaydedilen OpenSubtitles girişi bu hesabın eski parolasıyla şifrelenmişti, bu yüzden artık okunamıyor. Hesabı yeniden bağlayın. Daha önce kaydedilen altyazılar çalışmaya devam eder.",
     "enterBoth": "OpenSubtitles kullanıcı adınızı ve parolanızı girin.",
     "useUsername": "Burada e-postanızı değil OpenSubtitles kullanıcı adınızı kullanın: uygulamalar yalnızca kullanıcı adıyla giriş yapabilir. Giriş yaptığınızda opensubtitles.com'da profilinizde görünür.",
-    "addElsewhere": "Eşitleme hizmetiniz güncellenene kadar bu televizyon altyazı indiremez. Altyazıyı telefonunuzda veya bilgisayarınızda ekleyin, burada görünür.",
+    "addElsewhere": "Bu televizyonda altyazı eklenemez. Altyazıları telefonunuzda veya bilgisayarınızda, bu hesapla girilmiş Tvinto'da ekleyin, burada görünür.",
     "usedUp": "Bugünün indirmeleri bitti. {{at}} saatinde, {{in}} sonra geri gelirler.",
     "serviceUnreachable": "Hesap hizmetine ulaşılamadı. Tekrar deneyin.",
     "serviceCouldNot": "Hesap hizmeti bunu yapamadı.",

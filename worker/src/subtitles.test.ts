@@ -63,7 +63,7 @@ describe('the OpenSubtitles key', () => {
     const response = await call('GET', '/api/subtitles/config', { token });
 
     expect(response.status).toBe(200);
-    expect(await data(response)).toEqual({ apiKey: KEY, files: true });
+    expect(await data(response)).toEqual({ apiKey: KEY });
   });
 
   it('is not handed to anybody else', async () => {
@@ -77,59 +77,7 @@ describe('the OpenSubtitles key', () => {
     env = { DB: db, ACCOUNT_SALT_SECRET: SALT_SECRET };
     const token = await signedIn();
 
-    expect(await data(await call('GET', '/api/subtitles/config', { token }))).toEqual({ apiKey: null, files: true });
-  });
-});
-
-describe('a downloaded file, for an app that is a web page', () => {
-  const LINK = 'https://www.opensubtitles.com/download/ABC/subfile/film.srt';
-  const outside = (answers: Record<string, () => Response>) =>
-    jest.spyOn(globalThis, 'fetch').mockImplementation(async input => answers[String(input)]?.() ?? new Response('', { status: 404 }));
-  const moved = (to: string) => () => new Response(null, { status: 302, headers: { Location: to } });
-
-  afterEach(() => jest.restoreAllMocks());
-
-  it('is fetched for it, redirects within OpenSubtitles included', async () => {
-    const token = await signedIn();
-    outside({ [LINK]: moved('https://dl.opensubtitles.com/x.srt'), 'https://dl.opensubtitles.com/x.srt': () => new Response('Žao mi je.') });
-    const response = await call('POST', '/api/subtitles/file', { token, body: { link: LINK } });
-
-    expect(response.status).toBe(200);
-    expect(await data(response)).toEqual({ text: 'Žao mi je.' });
-  });
-
-  it('is fetched for nobody without a session', async () => {
-    const fetched = outside({});
-    expect((await call('POST', '/api/subtitles/file', { body: { link: LINK } })).status).toBe(401);
-    expect(fetched).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    'http://www.opensubtitles.com/a',
-    'https://opensubtitles.com.example/a',
-    'https://notopensubtitles.com/a',
-    'https://www.opensubtitles.com:8443/a',
-    'https://me@www.opensubtitles.com/a',
-    'nothing',
-    undefined
-  ])('is not fetched from %s', async link => {
-    const token = await signedIn();
-    const fetched = outside({});
-    expect((await call('POST', '/api/subtitles/file', { token, body: { link } })).status).toBe(400);
-    expect(fetched).not.toHaveBeenCalled();
-  });
-
-  it('follows no redirect to anywhere else', async () => {
-    const token = await signedIn();
-    const fetched = outside({ [LINK]: moved('https://elsewhere.example/x') });
-    expect((await call('POST', '/api/subtitles/file', { token, body: { link: LINK } })).status).toBe(502);
-    expect(fetched).toHaveBeenCalledTimes(1);
-  });
-
-  it('stops at the size a subtitle may be', async () => {
-    const token = await signedIn();
-    outside({ [LINK]: () => new Response('x'.repeat(MAX_SUBTITLE_BYTES + 1)) });
-    expect((await call('POST', '/api/subtitles/file', { token, body: { link: LINK } })).status).toBe(413);
+    expect(await data(await call('GET', '/api/subtitles/config', { token }))).toEqual({ apiKey: null });
   });
 });
 

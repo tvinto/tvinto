@@ -250,7 +250,7 @@
     "unreadable": "Sačuvana OpenSubtitles prijava bila je šifrovana starom lozinkom ovog naloga, pa više ne može da se pročita. Ponovo povežite nalog. Već sačuvani titlovi i dalje rade.",
     "enterBoth": "Unesite svoje OpenSubtitles korisničko ime i lozinku.",
     "useUsername": "Ovde koristite OpenSubtitles korisničko ime, ne imejl: aplikacije mogu da se prijave samo korisničkim imenom. Vidi se na opensubtitles.com, na vašem profilu, kad ste prijavljeni.",
-    "addElsewhere": "Ovaj televizor ne može da preuzme titlove dok se vaš servis za sinhronizaciju ne ažurira. Dodajte titl na telefonu ili računaru i pojaviće se ovde.",
+    "addElsewhere": "Na ovom televizoru titlovi ne mogu da se dodaju. Dodajte ih u Tvintu na telefonu ili računaru, prijavljeni na ovaj nalog, i pojaviće se ovde.",
     "usedUp": "Današnja preuzimanja su potrošena. Vraćaju se u {{at}}, za {{in}}.",
     "serviceUnreachable": "Servis naloga nije dostupan. Pokušajte ponovo.",
     "serviceCouldNot": "Servis naloga to nije mogao da uradi.",

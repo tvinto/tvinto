@@ -119,25 +119,6 @@ describe('SubtitleLibraryService', () => {
     expect(refreshedAllowance).toBe(1);
   });
 
-  it('has the sync service fetch the file on a VIDAA television', async () => {
-    const library = build('vidaa', true);
-    http.get.mockReturnValue(of({ success: true, data: { files: true } }) as never);
-    http.post.mockImplementation(((url: string) => of({ success: true, data: url.endsWith('/file') ? { text: SRT } : { id: 'sub-1' } })) as never);
-
-    await library.add(IDENTITY, { type: 'vod', itemId: '4512' }, RESULT);
-
-    expect(http.post.mock.calls[0]).toEqual(['https://sync.example/api/subtitles/file', { link: 'https://www.opensubtitles.com/download/abc/subfile/x.srt' }]);
-    expect(http.post.mock.calls[1][1].text).toContain('Dobar dan.');
-  });
-
-  it('spends no download there when the service cannot fetch it', async () => {
-    const library = build('vidaa', true);
-    http.get.mockReturnValue(of({ success: true, data: { apiKey: 'k' } }) as never);
-
-    await expect(library.add(IDENTITY, { type: 'vod', itemId: '4512' }, RESULT)).rejects.toThrow();
-    expect(client.download).not.toHaveBeenCalled();
-  });
-
   it('keeps an episode with its show, season and episode', async () => {
     const library = build();
 

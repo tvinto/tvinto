@@ -253,7 +253,7 @@
     "unreadable": "Zapisane logowanie do OpenSubtitles zostało zaszyfrowane starym hasłem tego konta, więc nie da się go już odczytać. Połącz konto ponownie. Już zapisane napisy nadal działają.",
     "enterBoth": "Wpisz swoją nazwę użytkownika i hasło do OpenSubtitles.",
     "useUsername": "Użyj tu nazwy użytkownika OpenSubtitles, nie adresu e-mail: aplikacje mogą logować się tylko nazwą użytkownika. Widać ją na opensubtitles.com, w Twoim profilu, po zalogowaniu.",
-    "addElsewhere": "Ten telewizor nie może pobierać napisów, dopóki usługa synchronizacji nie zostanie zaktualizowana. Dodaj napisy na telefonie lub komputerze, a pojawią się tutaj.",
+    "addElsewhere": "Na tym telewizorze nie można dodawać napisów. Dodaj je w Tvinto na telefonie lub komputerze, na tym koncie, a pojawią się tutaj.",
     "usedUp": "Dzisiejsze pobrania wykorzystane. Wracają o {{at}}, za {{in}}.",
     "serviceUnreachable": "Nie można połączyć się z usługą konta. Spróbuj ponownie.",
     "serviceCouldNot": "Usługa konta nie mogła tego zrobić.",

@@ -247,7 +247,7 @@
     "unreadable": "Hyrja e ruajtur në OpenSubtitles u kriptua me fjalëkalimin e vjetër të kësaj llogarie, ndaj nuk mund të lexohet më. Lidhni llogarinë sërish. Titrat e ruajtura tashmë ende funksionojnë.",
     "enterBoth": "Shkruani emrin e përdoruesit dhe fjalëkalimin tuaj të OpenSubtitles.",
     "useUsername": "Këtu përdorni emrin e përdoruesit të OpenSubtitles, jo email-in: aplikacionet mund të hyjnë vetëm me emër përdoruesi. Duket në opensubtitles.com, në profilin tuaj, kur keni hyrë.",
-    "addElsewhere": "Ky televizor nuk mund të marrë titra derisa të përditësohet shërbimi juaj i sinkronizimit. Shtojini titrat në telefon ose kompjuter dhe do të shfaqen këtu.",
+    "addElsewhere": "Në këtë televizor nuk mund të shtohen titra. Shtojini në Tvinto në telefon ose kompjuter, të hyrë në këtë llogari, dhe do të shfaqen këtu.",
     "usedUp": "Shkarkimet e sotme u harxhuan. Kthehen në {{at}}, pas {{in}}.",
     "serviceUnreachable": "Shërbimi i llogarisë nuk u arrit. Provoni sërish.",
     "serviceCouldNot": "Shërbimi i llogarisë nuk mundi ta bëjë këtë.",

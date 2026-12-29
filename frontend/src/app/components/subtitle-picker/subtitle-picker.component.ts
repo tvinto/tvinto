@@ -17,6 +17,7 @@ import { FocusScopeDirective } from '../../directives/focus-scope.directive';
 import { OpenSubtitlesService } from '../../services/opensubtitles.service';
 import { PlayerPreferencesService } from '../../services/player-preferences.service';
 import { SubtitleIdentityService } from '../../services/subtitle-identity.service';
+import { runsOnVidaa } from '../../services/native/vidaa';
 import { SubtitleItem, SubtitleLibraryService } from '../../services/subtitle-library.service';
 import { t } from '../../utils/i18n';
 import { LANGUAGE_NAMES } from '../../utils/language-names';
@@ -25,7 +26,7 @@ import { TPipe } from '../../pipes/t.pipe';
 
 /** What the screen is doing, which is also what it is saying (ST-TV-2). */
 export type PickerPhase =
-  | 'searching'
+  | 'elsewhere' | 'searching'
   | 'results'
   | 'nothing-found'
   | 'not-linked'
@@ -180,6 +181,11 @@ export class SubtitlePickerComponent implements OnInit {
   }
 
   async start(): Promise<void> {
+    // The app there is a web page, and OpenSubtitles answers none (its preflight is a 403).
+    if (runsOnVidaa()) {
+      this.phase.set('elsewhere');
+      return;
+    }
     this.phase.set('searching');
     this.message.set('');
     await this.subtitles.load();

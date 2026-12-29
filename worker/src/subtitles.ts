@@ -16,14 +16,13 @@ import { now } from './clock';
  * Subtitles from OpenSubtitles: the application's key, and what each account
  * added.
  *
- * Not a proxy for the API. Devices call OpenSubtitles themselves, so an
+ * Deliberately not a proxy. Devices call OpenSubtitles themselves, so an
  * account's OpenSubtitles password and token never pass through here, and each
  * home is its own IP against their per-IP limits rather than every account
  * sharing Cloudflare's. What is left for this service is the two things a
  * device cannot keep on its own: the key, which belongs in no file, and the
  * files already downloaded, which the account's other devices should not have
- * to spend a download on again. The one exception is a downloaded file for an
- * app that is a web page (`subtitleFile`).
+ * to spend a download on again.
  */
 
 /** Subtitle ids are ours, made here; nothing else is accepted in a path. */
@@ -42,81 +41,7 @@ const COLUMNS = `id, type, item_id, series_id, season, episode_num, name, langua
  * leaks -- expects exactly that.
  */
 export const subtitlesConfig = async (env: Env): Promise<Response> =>
-  // `files`: this service has `subtitleFile`, which one from before it does not.
-  ok({ apiKey: env.OPENSUBTITLES_API_KEY?.trim() || null, files: true });
-
-const fromOpenSubtitles = (link: unknown, base?: string): URL | null => {
-  try {
-    const url = new URL(String(link), base);
-    const known = url.hostname === 'opensubtitles.com' || url.hostname.endsWith('.opensubtitles.com');
-    return url.protocol === 'https:' && !url.port && !url.username && known ? url : null;
-  } catch {
-    return null;
-  }
-};
-
-/**
- * A subtitle file somebody just spent a download on, for a VIDAA television.
- *
- * The app there is a web page, and OpenSubtitles does not let pages read its
- * files; every other app fetches them itself. Only from OpenSubtitles' own
- * addresses, redirects included, and no larger than a subtitle may be.
- */
-export const subtitleFile = async (request: Request): Promise<Response> => {
-  const { link } = await readJson<{ link?: unknown }>(request);
-  let url = fromOpenSubtitles(link);
-  if (!url) {
-    throw new HttpError('That is not a file from OpenSubtitles', 400);
-  }
-
-  for (let hops = 0; hops < 4; hops += 1) {
-    let response: Response;
-    try {
-      response = await fetch(url.toString(), { redirect: 'manual', headers: { Accept: 'text/plain, */*', 'User-Agent': 'Tvinto' } });
-    } catch {
-      break;
-    }
-    if (response.status >= 300 && response.status < 400) {
-      url = fromOpenSubtitles(response.headers.get('Location') ?? '', url.toString());
-      if (!url) {
-        break;
-      }
-      continue;
-    }
-    if (!response.ok) {
-      break;
-    }
-    const file = await readUpTo(response, MAX_SUBTITLE_BYTES);
-    if (file === null) {
-      throw new HttpError('That file is larger than a subtitle should be', 413);
-    }
-    return ok({ text: file });
-  }
-  throw new HttpError('OpenSubtitles did not give the file. Try again.', 502);
-};
-
-/** The body as text, or null once it passes the limit. */
-const readUpTo = async (response: Response, limit: number): Promise<string | null> => {
-  const reader = response.body?.getReader();
-  if (!reader) {
-    return '';
-  }
-  const decoder = new TextDecoder();
-  let read = 0;
-  let out = '';
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) {
-      return out + decoder.decode();
-    }
-    read += value.byteLength;
-    if (read > limit) {
-      await reader.cancel();
-      return null;
-    }
-    out += decoder.decode(value, { stream: true });
-  }
-};
+  ok({ apiKey: env.OPENSUBTITLES_API_KEY?.trim() || null });
 
 /**
  * The account's OpenSubtitles login, sealed, or null when none is linked.

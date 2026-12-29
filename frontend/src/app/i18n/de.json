@@ -247,7 +247,7 @@
     "unreadable": "Die gespeicherte OpenSubtitles-Anmeldung wurde mit dem alten Passwort dieses Kontos verschlüsselt und kann nicht mehr gelesen werden. Verknüpfe das Konto erneut. Bereits gespeicherte Untertitel funktionieren weiter.",
     "enterBoth": "Gib deinen OpenSubtitles-Benutzernamen und dein Passwort ein.",
     "useUsername": "Verwende hier deinen OpenSubtitles-Benutzernamen, nicht deine E-Mail: Apps können sich nur mit dem Benutzernamen anmelden. Er steht auf opensubtitles.com in deinem Profil, wenn du angemeldet bist.",
-    "addElsewhere": "Dieser Fernseher kann keine Untertitel laden, bis dein Synchronisierungsdienst aktualisiert ist. Füge den Untertitel am Handy oder Computer hinzu, dann erscheint er hier.",
+    "addElsewhere": "Auf diesem Fernseher lassen sich keine Untertitel hinzufügen. Füge sie in Tvinto am Handy oder Computer mit diesem Konto hinzu, dann erscheinen sie hier.",
     "usedUp": "Die heutigen Downloads sind aufgebraucht. Sie kommen um {{at}} zurück, in {{in}}.",
     "serviceUnreachable": "Der Kontodienst war nicht erreichbar. Versuch es noch einmal.",
     "serviceCouldNot": "Der Kontodienst konnte das nicht tun.",

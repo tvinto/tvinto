@@ -253,7 +253,7 @@
     "unreadable": "Shranjena prijava v OpenSubtitles je bila šifrirana s starim geslom tega računa, zato je ni več mogoče prebrati. Znova povežite račun. Že shranjeni podnapisi še delujejo.",
     "enterBoth": "Vpišite svoje uporabniško ime in geslo za OpenSubtitles.",
     "useUsername": "Tukaj uporabite uporabniško ime za OpenSubtitles, ne e-naslova: aplikacije se lahko prijavijo le z uporabniškim imenom. Vidno je na opensubtitles.com, v vašem profilu, ko ste prijavljeni.",
-    "addElsewhere": "Ta televizor ne more prenesti podnapisov, dokler vaša storitev za sinhronizacijo ni posodobljena. Dodajte podnapis v telefonu ali računalniku in pojavil se bo tukaj.",
+    "addElsewhere": "Na tem televizorju podnapisov ni mogoče dodati. Dodajte jih v Tvintu v telefonu ali računalniku, prijavljeni v ta račun, in pojavili se bodo tukaj.",
     "usedUp": "Današnji prenosi so porabljeni. Vrnejo se ob {{at}}, čez {{in}}.",
     "serviceUnreachable": "Storitev računa ni dosegljiva. Poskusite znova.",
     "serviceCouldNot": "Storitev računa tega ni mogla narediti.",

@@ -247,7 +247,7 @@
     "unreadable": "Le credenziali OpenSubtitles salvate erano cifrate con la vecchia password di questo account, quindi non si possono più leggere. Collega di nuovo l'account. I sottotitoli già salvati funzionano ancora.",
     "enterBoth": "Inserisci nome utente e password di OpenSubtitles.",
     "useUsername": "Usa qui il tuo nome utente OpenSubtitles, non la tua email: le app possono accedere solo con il nome utente. Lo trovi su opensubtitles.com, nel tuo profilo, quando hai effettuato l'accesso.",
-    "addElsewhere": "Questo televisore non può scaricare sottotitoli finché il tuo servizio di sincronizzazione non viene aggiornato. Aggiungi il sottotitolo dal telefono o dal computer e comparirà qui.",
+    "addElsewhere": "Su questo televisore non si possono aggiungere sottotitoli. Aggiungili in Tvinto dal telefono o dal computer, con questo account, e compariranno qui.",
     "usedUp": "I download di oggi sono esauriti. Tornano alle {{at}}, tra {{in}}.",
     "serviceUnreachable": "Il servizio account non è raggiungibile. Riprova.",
     "serviceCouldNot": "Il servizio account non è riuscito a farlo.",

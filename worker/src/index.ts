@@ -54,7 +54,6 @@ import {
   getSubtitleAccount,
   removeSubtitle,
   saveSubtitleAccount,
-  subtitleFile,
   subtitlesConfig,
   updateSubtitle
 } from './subtitles';
@@ -101,7 +100,6 @@ const ACCOUNT_ROUTES = new Set([
   'GET /api/devices/settings',
   'POST /api/devices/settings',
   'GET /api/subtitles/config',
-  'POST /api/subtitles/file',
   'GET /api/tmdb/config',
   'GET /api/tmdb/key',
   'POST /api/tmdb/key',
@@ -165,7 +163,6 @@ const KID_REFUSED = new Set([
 ]);
 
 const SETUP_REFUSED = new Set([
-  'POST /api/subtitles/file',
   'POST /api/accounts/keys',
   'GET /api/accounts/invites',
   'POST /api/accounts/invites',
@@ -182,7 +179,6 @@ const SETUP_REFUSED = new Set([
  * (`touchesLock`) and its changes are counted.
  */
 const TOOL_REFUSED = new Set([
-  'POST /api/subtitles/file',
   'POST /api/accounts/keys',
   'POST /api/family/key',
   'POST /api/family/managed-keys',
@@ -423,8 +419,6 @@ const handle = async (request: Request, env: Env): Promise<Response> => {
       return forgetTmdbKey(env, userId);
     case 'GET /api/subtitles/config':
       return subtitlesConfig(env);
-    case 'POST /api/subtitles/file':
-      return subtitleFile(request);
     case 'GET /api/subtitles/account':
       return getSubtitleAccount(env, userId);
     case 'POST /api/subtitles/account':
