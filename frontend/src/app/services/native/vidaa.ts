@@ -50,7 +50,7 @@ export type RemoteKey =
   | 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'
   | 'channelUp' | 'channelDown'
   | 'playPause' | 'play' | 'pause' | 'stop' | 'forward' | 'rewind'
-  | 'info';
+  | 'info' | 'subtitles';
 
 /**
  * By number, because a key's name is missing or differs between sets. Back is
@@ -62,7 +62,7 @@ const BY_CODE: Record<number, RemoteKey> = {
   8: 'back', 27: 'back', 461: 'back', 10009: 'back',
   427: 'channelUp', 428: 'channelDown', 33: 'channelUp', 34: 'channelDown',
   179: 'playPause', 415: 'play', 19: 'pause', 413: 'stop', 417: 'forward', 412: 'rewind',
-  457: 'info'
+  457: 'info', 460: 'subtitles'
 };
 
 const BY_NAME: Record<string, RemoteKey> = {

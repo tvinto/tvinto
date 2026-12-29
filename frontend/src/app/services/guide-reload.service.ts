@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { decideGuideReload } from '@shared/xtream/guideReload';
 import { GuideService } from './guide.service';
+import { runsOnVidaa } from './native/vidaa';
 import { isShortGuide, rememberLoadedHere, shortGuides, wasLoadedHere } from './guide-loaded-here';
 import { GuideSourcesService } from './guide-sources.service';
 import { GuideSource } from '@shared/xtream/guideSources';
@@ -90,6 +91,7 @@ export class GuideReloadService {
         // while the previous one was downloading. Smallest first, so the
         // first guide too big to load beside a stream ends the pass.
         if (this.standingAside(programmes)) {
+          this.askAgainSoon();
           return;
         }
 
@@ -109,7 +111,8 @@ export class GuideReloadService {
         // a guide loaded or tried within the day.
         const state = {
           loadedAt,
-          loadedHereBefore: loadedAt !== null || wasLoadedHere(source.id),
+          // On a VIDAA television a first load may have failed, and nobody finds the Guides page with a remote.
+          loadedHereBefore: loadedAt !== null || wasLoadedHere(source.id) || runsOnVidaa(),
           runsOutAt: Infinity,
           lastAttemptAt: this.readAttempt(source.id)
         };
@@ -182,6 +185,18 @@ export class GuideReloadService {
       (programmes > SMALL_ENOUGH_TO_LOAD_WHILE_PLAYING && this.someoneIsWatching())
     );
   }
+
+  /**
+   * On a VIDAA television a channel is often on within the first minute, and
+   * the next regular check is hours away: asked again until nothing plays.
+   */
+  private askAgainSoon(): void {
+    if (runsOnVidaa()) {
+      clearTimeout(this.again);
+      this.again = setTimeout(() => void this.check(), FIRST_CHECK_AFTER_MS);
+    }
+  }
+  private again: ReturnType<typeof setTimeout> | undefined;
 
   private someoneIsWatching(): boolean {
     if (this.nativePlayer.active()) {

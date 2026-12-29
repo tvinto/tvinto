@@ -19,6 +19,8 @@ import { DeviceDatabaseService } from './device-database.service';
 import { PlatformService } from './platform.service';
 import { CapacitorGuideStore } from './native/capacitorGuideStore';
 import { IndexedDbGuideStore } from './native/indexedDbGuideStore';
+import { guideAddressForPage } from '@shared/xtream/guideRelay';
+import { chosenServer } from './api-url';
 import { capacitorGuideBytes, fetchGuideBytes } from './native/guideBytesSource';
 import { DownloadedFile, downloadedFileAddress, downloadedFileBytes, guideDownloadPlugin } from './native/guideDownload';
 import { noteHeldTitles } from '../utils/held-titles';
@@ -190,7 +192,8 @@ export class GuideService {
         },
         parse: this.parser(source.address),
         signal,
-        until: short ? Date.now() + SHORT_GUIDE_DAYS * 24 * 60 * 60 * 1000 : undefined
+        // A VIDAA television writes slowly: the next days only, and those again tomorrow.
+        until: short || this.platform.platform === 'vidaa' ? Date.now() + SHORT_GUIDE_DAYS * 24 * 60 * 60 * 1000 : undefined
       });
       markShortGuide(sourceId, short);
 
@@ -308,7 +311,9 @@ export class GuideService {
   private async bytesFrom(url: string, signal: AbortSignal): Promise<GuideBytes> {
     const nothingToClean = async () => undefined;
     if (this.platform.usesWebStack) {
-      return { bytes: fetchGuideBytes(url, signal), address: null, done: nothingToClean };
+      // A VIDAA television's page is held to what guide servers let pages read; the desktop's is not.
+      const address = this.platform.platform === 'vidaa' ? guideAddressForPage(url, chosenServer()) : url;
+      return { bytes: fetchGuideBytes(address, signal), address: null, done: nothingToClean };
     }
 
     const plugin = guideDownloadPlugin();

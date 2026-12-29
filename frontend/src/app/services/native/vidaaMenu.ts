@@ -4,8 +4,8 @@ import { AddedSubtitle } from './nativePlayer';
 import { linesAt } from './vidaaCues';
 
 /**
- * The menu over a film on a VIDAA television: subtitles, sound, speed and
- * picture, changed while it plays.
+ * The menu over a film or a channel on a VIDAA television: subtitles, sound,
+ * picture and a film's speed, changed while it plays.
  *
  * Subtitles added to the account are drawn here: that way its size, colour and
  * background apply, and they can be moved in time. Those inside the file the
@@ -101,7 +101,7 @@ export class VidaaFilmMenu {
     private readonly added: AddedSubtitle[],
     private readonly wanted: FilmTracksWanted,
     private readonly look: SubtitleLook,
-    private readonly before: TrackPlace | null = null
+    private readonly more: { before?: TrackPlace | null; live?: boolean } = {}
   ) {
     this.scale = look.subtitleScale;
     const style = document.createElement('style');
@@ -116,18 +116,21 @@ export class VidaaFilmMenu {
   /** The film has a picture: its tracks are known, and what was wanted is chosen. */
   started(video: HTMLVideoElement): void {
     this.video = video;
+    this.changed = false;
     const subtitles = this.subtitles();
     const named = (track: { language: string; label: string }) => ({ language: track.language, title: track.label, track });
     this.chosenSubtitle = this.wanted.subtitlesEnabled
-      ? ((this.before?.among === this.amongFile() ? this.fileTracks()[this.before.at] : undefined) ??
+      ? ((this.more.before?.among === this.amongFile() ? this.fileTracks()[this.more.before.at] : undefined) ??
         (matchTrack(subtitles.map(named), { language: this.wanted.subtitleLanguage, title: this.wanted.subtitleTitle })?.track as TextTrack | undefined) ??
         // Added by hand for this very film: wanted, whatever language it says.
         subtitles.find(track => !this.inFile(track)) ??
         // The set says "und" for languages it has no name for, Croatian among them.
-        subtitles.find(track => !track.language || track.language === 'und') ??
+        // Not on a channel, where they are as likely for the hard of hearing.
+        (this.more.live ? undefined : subtitles.find(track => !track.language || track.language === 'und')) ??
         null)
       : null;
     this.showChosen();
+    video.style.objectFit = PICTURES[this.picture].fit;
     const audio = matchTrack(this.audio().map(named), { language: this.wanted.audioLanguage, title: this.wanted.audioTitle });
     if (audio) {
       this.hear(audio.track as AudioTrackLike);
@@ -236,7 +239,7 @@ export class VidaaFilmMenu {
       label: t('nativePlayer.film.subtitlesTitle'),
       value: () =>
         !subtitles.length
-          ? t('nativePlayer.film.noSubtitlesFilm')
+          ? t(this.more.live ? 'nativePlayer.live.noSubtitles' : 'nativePlayer.film.noSubtitlesFilm')
           : at < 0
             ? t('nativePlayer.track.off')
             : this.nameOf(subtitles[at], t('nativePlayer.track.subtitlesNumber').replace('{0}', String(at + 1))),
@@ -280,8 +283,8 @@ export class VidaaFilmMenu {
         }
       }
     });
-    rows.push(
-      {
+    if (!this.more.live) {
+      rows.push({
         label: t('nativePlayer.film.speed'),
         value: () => `${this.speed}x`,
         change: step => {
@@ -290,18 +293,18 @@ export class VidaaFilmMenu {
             this.video.playbackRate = this.speed;
           }
         }
-      },
-      {
-        label: t('nativePlayer.film.pictureLine'),
-        value: () => t(`nativePlayer.picture.${PICTURES[this.picture].word}`),
-        change: step => {
-          this.picture = stepped(PICTURES.length, this.picture, step);
-          if (this.video) {
-            this.video.style.objectFit = PICTURES[this.picture].fit;
-          }
+      });
+    }
+    rows.push({
+      label: t('nativePlayer.film.pictureLine'),
+      value: () => t(`nativePlayer.picture.${PICTURES[this.picture].word}`),
+      change: step => {
+        this.picture = stepped(PICTURES.length, this.picture, step);
+        if (this.video) {
+          this.video.style.objectFit = PICTURES[this.picture].fit;
         }
       }
-    );
+    });
     return rows;
   }
 

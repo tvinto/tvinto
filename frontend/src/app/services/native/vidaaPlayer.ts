@@ -6,6 +6,7 @@ import { formatTimecode } from '../../utils/progress.utils';
 import { osdGaveUp, osdSwitching } from '../../utils/mpv-osd.utils';
 import { AheadEpisode, EpisodesAhead } from '../../utils/film-presentation.utils';
 import { t } from '../../utils/i18n';
+import { VidaaMiniGuide } from './vidaaMiniGuide';
 import { NextCard } from './vidaaNextCard';
 import { AddedSubtitle, ChannelDirectory, NativePlayResult, SwitchStreamRequest } from './nativePlayer';
 import { SwitchBridge, SwitchHandlers } from './switch-bridge';
@@ -79,6 +80,10 @@ const MOST_RECONNECTS = 3;
 const RECONNECT_WINDOW_MS = 10 * 60_000;
 const PANEL_MS = 4000;
 const DIGITS_MS = 1500;
+/** After the last press of skipping: presses made one by one belong together. */
+const SEEK_AFTER_MS = 900;
+/** How long the place skipped to is shown without the picture getting there. */
+const ARRIVAL_LIMIT_MS = 20_000;
 const PROGRESS_MS = 60_000;
 /** The next episode is offered in the last of this one, or from its credits on. */
 const CARD_BEFORE_END_SECONDS = 30;
@@ -158,11 +163,12 @@ class Session {
   private readonly meter: HTMLElement;
   private readonly note: HTMLElement;
   private readonly digits: HTMLElement;
-  /** Subtitles, sound, speed and picture: for a film. */
+  /** Subtitles, sound and picture, and a film's speed. */
   private menu: VidaaFilmMenu | null = null;
   /** Chosen in an episode before this one. */
   private chosenBefore: FilmTracksChosen = null;
 
+  private readonly guide: VidaaMiniGuide;
   private readonly card: NextCard;
   private ahead: EpisodesAhead | null = null;
   /** Offered for this episode already, and answered. */
@@ -215,6 +221,7 @@ class Session {
     this.digits.hidden = true;
     this.creditsStartMs = request.creditsStartMs ?? 0;
     this.card = new NextCard(this.root);
+    this.guide = new VidaaMiniGuide(this.root);
     document.body.appendChild(this.root);
 
     // On the window and captured: ahead of the page's own arrow keys and Back.
@@ -233,7 +240,7 @@ class Session {
     if (this.closed) {
       return;
     }
-    this.menu = !live && tracks && look ? new VidaaFilmMenu(this.root, this.added, tracks, look) : null;
+    this.menu = tracks && look ? new VidaaFilmMenu(this.root, this.added, tracks, look, { live }) : null;
     void this.open(Math.max(0, letGoAt + LET_GO_MS - performance.now()));
   }
 
@@ -300,6 +307,7 @@ class Session {
     this.played = false;
     this.cardDone = false;
     this.seekTo = null;
+    this.arriving = null;
     clearTimeout(this.timers.get('seek'));
     this.startAt = 0;
     this.url = coming.url;
@@ -316,7 +324,7 @@ class Session {
       return;
     }
     if (tracks && look) {
-      this.menu = new VidaaFilmMenu(this.root, this.added, { ...tracks, ...this.chosenBefore }, look, before?.place);
+      this.menu = new VidaaFilmMenu(this.root, this.added, { ...tracks, ...this.chosenBefore }, look, { before: before?.place });
     }
     void this.open(0);
   }
@@ -643,8 +651,9 @@ class Session {
     this.heading.textContent = [this.current.number, this.current.name].filter(Boolean).join('  ');
     if (!this.request.live) {
       const duration = this.duration();
-      this.line.textContent = [formatTimecode(this.video.currentTime || this.startAt), duration ? formatTimecode(duration) : ''].filter(Boolean).join(' / ') + (this.started && this.video.paused ? `   ${t('nativePlayer.film.paused')}` : '');
-      this.meter.style.width = `${duration ? (100 * this.video.currentTime) / duration : 0}%`;
+      const at = this.shownAt();
+      this.line.textContent = [formatTimecode(at || this.startAt), duration ? formatTimecode(duration) : ''].filter(Boolean).join(' / ') + (this.started && this.video.paused ? `   ${t('nativePlayer.film.paused')}` : '');
+      this.meter.style.width = `${duration ? (100 * at) / duration : 0}%`;
       bar.hidden = !duration;
       return;
     }
@@ -654,7 +663,10 @@ class Session {
     this.line.textContent = [
       on ? [on.title, `${clockTime(on.startMs)}-${clockTime(on.stopMs)}`, minutesLeft(on.stopMs, now)].filter(Boolean).join('   ') : '',
       banner?.next ? t('osd.next', { time: clockTime(banner.next.startMs), title: banner.next.title }) : '',
-      banner && !banner.hasGuide ? t('osd.noGuide') : ''
+      banner && !banner.hasGuide ? t('osd.noGuide') : '',
+      this.started
+        ? [this.directory?.channels.length ? `\u25b6 ${t('nativePlayer.banner.guide')}` : '', this.menu ? `OK ${t('nativePlayer.film.audioSubtitles')}` : ''].filter(Boolean).join('      ')
+        : ''
     ]
       .filter(Boolean)
       .join('\n');
@@ -686,6 +698,8 @@ class Session {
       }
       if (this.typed) {
         this.clearDigits();
+      } else if (key === 'back' && this.guide.open) {
+        this.guide.close();
       } else if (key === 'back' && this.card.open) {
         this.answerCard(false);
       } else if (key === 'back' && this.menu?.open) {
@@ -698,6 +712,22 @@ class Session {
       return;
     }
     if (this.request.live) {
+      if (this.guide.open && (key === 'up' || key === 'down' || key === 'ok' || key === 'left' || key === 'right')) {
+        if (key === 'up' || key === 'down') {
+          this.guide.move(key === 'up' ? -1 : 1);
+        } else if (key === 'ok' && !repeat) {
+          this.jumpTo(this.guide.choose());
+        } else if (key === 'left') {
+          this.guide.close();
+        }
+        return;
+      }
+      if (this.menu?.open && (key === 'up' || key === 'down' || key === 'left' || key === 'right' || key === 'ok')) {
+        this.menu.press(key);
+        return;
+      }
+      this.guide.close();
+      this.menu?.hide();
       switch (key) {
         case 'channelUp':
         case 'up':
@@ -707,9 +737,19 @@ class Session {
           return this.ask('previous');
         case 'left':
           return repeat ? undefined : this.ask('last');
+        case 'right':
+          if (this.request.switching && this.guide.show(this.current.itemId)) {
+            this.panel.hidden = this.started;
+          }
+          return;
+        case 'subtitles':
+          return this.showMenu();
         default:
           if (this.typed) {
             this.jump();
+          } else if (key === 'ok' && !repeat && !this.panel.hidden && this.started && this.menu) {
+            // A second OK, as on Android, where it brings the banner's actions.
+            this.showMenu();
           } else if (this.panel.hidden) {
             this.showPanel();
           } else if (this.started) {
@@ -737,8 +777,8 @@ class Session {
       case 'up':
       case 'down':
       case 'info':
-        this.menu?.show();
-        return;
+      case 'subtitles':
+        return this.showMenu();
       case 'ok':
       case 'playPause':
         if (!repeat) {
@@ -751,12 +791,21 @@ class Session {
         return this.setPaused(true);
       case 'left':
       case 'rewind':
-        return this.seekBy(repeat ? -30 : -10);
+        return this.seekBy(-this.skipStep(repeat));
       case 'right':
       case 'forward':
-        return this.seekBy(repeat ? 30 : 10);
+        return this.seekBy(this.skipStep(repeat));
       default:
         this.showPanel();
+    }
+  }
+
+  private showMenu(): void {
+    if (this.started && this.menu) {
+      this.menu.show();
+      if (this.request.live) {
+        this.panel.hidden = true;
+      }
     }
   }
 
@@ -769,20 +818,48 @@ class Session {
     this.showPanel();
   }
 
+  /** A key held down goes further the longer it is held. */
+  private skipStep(held: boolean): number {
+    this.heldFor = held ? this.heldFor + 1 : 0;
+    return !held ? 10 : this.heldFor < 15 ? 30 : 60;
+  }
+  private heldFor = 0;
+
   /** Presses gathered into one seek: each is a new request to the provider. */
   private seekBy(seconds: number): void {
     const duration = this.duration();
-    const from = this.seekTo ?? this.video.currentTime;
+    const from = this.shownAt();
     this.seekTo = Math.max(0, duration ? Math.min(duration - 5, from + seconds) : from + seconds);
     this.showPanel();
-    this.line.textContent = [formatTimecode(this.seekTo), duration ? formatTimecode(duration) : ''].filter(Boolean).join(' / ');
-    this.later('seek', 500, () => {
+    this.later('seek', SEEK_AFTER_MS, () => {
       if (this.seekTo !== null) {
         this.video.currentTime = this.seekTo;
+        this.arriving = { at: this.seekTo, since: Date.now() };
         this.seekTo = null;
       }
     });
   }
+
+  /**
+   * Where the film is, for the viewer: the place being skipped to, until the
+   * picture is there. The set goes on saying the old one for some seconds.
+   */
+  private shownAt(): number {
+    const now = this.video.currentTime;
+    if (this.seekTo !== null) {
+      return this.seekTo;
+    }
+    if (this.arriving) {
+      const { at, since } = this.arriving;
+      const waited = Date.now() - since;
+      if (waited < ARRIVAL_LIMIT_MS && (this.video.seeking || now < at - 5 || now > at + waited / 1000 + 5)) {
+        return at;
+      }
+      this.arriving = null;
+    }
+    return now;
+  }
+  private arriving: { at: number; since: number } | null = null;
   private seekTo: number | null = null;
 
   private ask(step: 'next' | 'previous' | 'last' | 'cancel'): void {
@@ -811,8 +888,12 @@ class Session {
     const wanted = Number(this.typed);
     this.clearDigits();
     const to = this.directory?.channels.find(channel => channel.number !== '' && Number(channel.number) === wanted);
+    this.jumpTo(to?.itemId ?? null);
+  }
+
+  private jumpTo(to: string | null): void {
     if (to && this.current.itemId) {
-      this.handlers()?.requested({ step: 'jump', to: to.itemId, itemId: this.current.itemId, started: this.started });
+      this.handlers()?.requested({ step: 'jump', to, itemId: this.current.itemId, started: this.started });
     }
   }
 
@@ -820,6 +901,7 @@ class Session {
 
   switchTo(request: SwitchStreamRequest): void {
     this.switched = true;
+    this.menu?.hide();
     this.reconnects = [];
     this.url = request.url;
     this.startAt = 0;
@@ -838,6 +920,7 @@ class Session {
 
   setChannels(directory: ChannelDirectory): void {
     this.directory = directory;
+    this.guide.setDirectory(directory);
   }
 
   giveUp(backTo: string): void {
@@ -861,11 +944,12 @@ class Session {
     if (this.closed) {
       return;
     }
-    const positionSeconds = this.request.live ? 0 : this.started ? this.video.currentTime : this.startAt;
+    const positionSeconds = this.request.live ? 0 : this.started ? this.shownAt() : this.startAt;
     const durationSeconds = this.request.live ? 0 : this.duration();
     this.closed = true;
     const chosen = this.menu?.chosen ?? this.chosenBefore;
     this.menu?.close();
+    this.guide.close();
     this.release();
     clearInterval(this.ticking);
     this.timers.forEach(timer => clearTimeout(timer));
