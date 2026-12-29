@@ -70,15 +70,15 @@ describe('ways to open a stream', () => {
 
   it('tries an Xtream channel as HLS and as MPEG-TS, read by the page and by the television', () => {
     expect(waysToPlay(live, true)).toEqual([
-      { way: 'hls', url: live },
-      { way: 'mpegts', url: 'http://tv.example/live/walk/walk/7.ts' },
+      { way: 'native', url: 'http://tv.example/live/walk/walk/7.ts' },
       { way: 'native-hls', url: live },
-      { way: 'native', url: 'http://tv.example/live/walk/walk/7.ts' }
+      { way: 'hls', url: live },
+      { way: 'mpegts', url: 'http://tv.example/live/walk/walk/7.ts' }
     ]);
   });
 
   it('starts with what worked last time', () => {
-    expect(waysToPlay(live, true, 'native').map(one => one.way)).toEqual(['native', 'hls', 'mpegts', 'native-hls']);
+    expect(waysToPlay(live, true, 'hls').map(one => one.way)).toEqual(['hls', 'native', 'native-hls', 'mpegts']);
   });
 
   it('gives a film to the television', () => {
@@ -86,6 +86,6 @@ describe('ways to open a stream', () => {
   });
 
   it('does not make up an MPEG-TS address for a playlist channel', () => {
-    expect(waysToPlay('http://tv.example/a/index.m3u8?token=1', true).map(one => one.way)).toEqual(['hls', 'native-hls']);
+    expect(waysToPlay('http://tv.example/a/index.m3u8?token=1', true).map(one => one.way)).toEqual(['native-hls', 'hls']);
   });
 });

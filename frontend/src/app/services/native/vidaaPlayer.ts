@@ -17,7 +17,9 @@ import { RemoteKey, remoteDigit, remoteKey } from './vidaa';
  * There is no player to hand a stream to, and what the television's own
  * `<video>` takes differs by set and is not documented. So a stream has
  * several ways to be opened (`waysToPlay`), tried in turn; the one that worked
- * for a kind of stream is tried first the next time.
+ * for a kind of stream is tried first the next time. The television's own
+ * player comes first: on a Hisense 55A6K (VIDAA U9, Chrome 111) it had a
+ * picture in two to three seconds, where hls.js had none and mpegts.js threw.
  */
 
 /** hls.js and mpegts.js read the stream themselves, which the provider has to allow (CORS); `native` does not. */
@@ -62,15 +64,15 @@ export const waysToPlay = (url: string, live: boolean, worked: string | null = n
   const isTs = /\.ts(?=$|[?#])/i.test(url);
   const ways: { way: Way; url: string }[] = xtreamLive
     ? [
-        { way: 'hls', url: withEnding(url, 'm3u8') },
-        { way: 'mpegts', url: withEnding(url, 'ts') },
+        { way: 'native', url: withEnding(url, 'ts') },
         { way: 'native-hls', url: withEnding(url, 'm3u8') },
-        { way: 'native', url: withEnding(url, 'ts') }
+        { way: 'hls', url: withEnding(url, 'm3u8') },
+        { way: 'mpegts', url: withEnding(url, 'ts') }
       ]
     : isHls
-      ? [{ way: 'hls', url }, { way: 'native-hls', url }]
+      ? [{ way: 'native-hls', url }, { way: 'hls', url }]
       : isTs || live
-        ? [{ way: 'mpegts', url }, { way: 'native', url }]
+        ? [{ way: 'native', url }, { way: 'mpegts', url }]
         : [{ way: 'native', url }];
   return [...ways.filter(one => one.way === worked), ...ways.filter(one => one.way !== worked)];
 };

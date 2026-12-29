@@ -144,7 +144,7 @@ change the database schema, also add the next numbered file in
 ## VIDAA televisions (Hisense, Toshiba)
 
 `cd frontend && npm run build:vidaa` writes `dist/vidaa`: the web app for a
-VIDAA television, experimental and never tried on a real set yet. Such a set
+VIDAA television, experimental, tried on one set (Hisense 55A6K, VIDAA U9). Such a set
 opens web addresses from tiles, so the folder has to be served over plain
 http (an https page may not load from an http provider), and the provider has
 to allow pages to read it (CORS). `test.html` in it says on the set whether
