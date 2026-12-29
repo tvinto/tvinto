@@ -94,8 +94,8 @@ describe('ways to open a stream', () => {
     expect(waysToPlay(live, true, 'hls').map(one => one.way)).toEqual(['hls', 'native', 'native-hls', 'mpegts']);
   });
 
-  it('gives a film to the television', () => {
-    expect(waysToPlay('http://tv.example/movie/walk/walk/7.mkv', false, 'hls')).toEqual([{ way: 'native', url: 'http://tv.example/movie/walk/walk/7.mkv' }]);
+  it('asks the television for a film, and once more', () => {
+    expect(waysToPlay('http://tv.example/movie/walk/walk/7.mkv', false, 'hls').map(one => one.way)).toEqual(['native', 'native']);
   });
 
   it('does not make up an MPEG-TS address for a playlist channel', () => {

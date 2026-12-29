@@ -49,6 +49,8 @@ const START_LIMIT_MS = 15_000;
 const PLAYLIST_LIMIT_MS = 6000;
 /** Between closing one connection to the provider and opening the next: it allows one. */
 const REOPEN_PAUSE_MS = 1500;
+/** The same before a film's file is asked for again. */
+const FILM_REOPEN_PAUSE_MS = 4000;
 /** A live channel standing still this long is opened again. */
 const STALL_MS = 15_000;
 /** How often a live channel that played is opened again, in RECONNECT_WINDOW_MS, before giving up. */
@@ -77,7 +79,9 @@ export const waysToPlay = (url: string, live: boolean, worked: string | null = n
       ? [{ way: 'native-hls', url }, { way: 'hls', url }]
       : isTs || live
         ? [{ way: 'native', url }, { way: 'mpegts', url }]
-        : [{ way: 'native', url }];
+        : // Twice: a provider still counting the last connection refuses the first,
+          // and the set reports that as a file it does not support.
+          [{ way: 'native', url }, { way: 'native', url }];
   return [...ways.filter(one => one.way === worked), ...ways.filter(one => one.way !== worked)];
 };
 
@@ -246,7 +250,7 @@ class Session {
         return;
       }
       if (at > 0) {
-        await this.pause(REOPEN_PAUSE_MS);
+        await this.pause(this.request.live ? REOPEN_PAUSE_MS : FILM_REOPEN_PAUSE_MS);
         if (gone()) {
           return;
         }

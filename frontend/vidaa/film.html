@@ -22,7 +22,6 @@ video{position:fixed;top:0;left:0;width:100%;height:100%}
 <body>
 <div id="panel"><p id="verdict">Provjeravam...</p><div id="rows"></div></div>
 <div id="own"></div>
-<script src="remux.js"></script>
 <script>
 (function () {
   var byId = function (id) { return document.getElementById(id); };
@@ -97,37 +96,12 @@ video{position:fixed;top:0;left:0;width:100%;height:100%}
       return answer.arrayBuffer().then(function (data) { row(kind + ' čitanje', 'HTTP ' + answer.status + ', ' + data.byteLength + ' B za ' + (Date.now() - from) + ' ms, ' + answer.headers.get('content-type')); });
     }).catch(function (error) { row(kind + ' čitanje', 'NE: ' + said(error)); }).then(function () { stopper.abort(); return wait(2000); });
   }
-  function wrapped(kind, one) {
-    var v = fresh(), broke = '', film = new Remux.RemuxedFilm(v, function (code) { broke = code; }), from = Date.now();
-    v.onerror = function () { broke = 'greška ' + (v.error ? v.error.code + ' ' + said(v.error) : '?'); };
-    film.open(address(one, one.container_extension), 0).catch(function (error) { broke = said(error); });
-    v.play().catch(function () { /* the wait says */ });
-    var plays = function () { return broke || (v.currentTime > 0.5 && v.readyState >= 2 && !v.seeking); };
-    return until(plays, 30000).then(function (took) {
-      if (broke || took < 0) { row(kind + ' preko Tvinta', broke || 'ništa u 30 s'); return; }
-      row(kind + ' preko Tvinta', 'IDE ' + v.videoWidth + 'x' + v.videoHeight + ' za ' + ((Date.now() - from) / 1000).toFixed(1) + ' s, zvukova: ' + (film.sounds.map(function (x) { return x.language || '?'; }).join(' ') || 'nijedan'));
-      byId('own').textContent = 'TITL OD TVINTA';
-      var at = v.currentTime, clock = Date.now();
-      return wait(15000).then(function () {
-        row(kind + ' tijek', broke || ((v.currentTime - at) / ((Date.now() - clock) / 1000)).toFixed(2) + 'x, ispušteno ' + (v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().droppedVideoFrames : '?'));
-        if (film.sounds.length < 2) return;
-        film.hear(1); at = v.currentTime;
-        return until(function () { return broke || v.currentTime > at + 1.5; }, 20000).then(function (ms) { row(kind + ' drugi zvuk', broke || (ms < 0 ? 'ne ide' : 'ide, ' + (ms / 1000).toFixed(1) + ' s')); return wait(4000); });
-      }).then(function () {
-        if (broke) return;
-        var to = Math.min(900, v.duration / 2);
-        v.currentTime = to;
-        return until(function () { return broke || (!v.seeking && v.currentTime > to + 0.5); }, 30000).then(function (ms) { row(kind + ' skok', broke || (ms < 0 ? 'ne ide' : (ms / 1000).toFixed(1) + ' s')); return wait(3000); });
-      });
-    }).then(function () { film.close(); stop(); return wait(3000); });
-  }
   function film(kind, one) {
     verdict('Isprobavam ' + kind + '...');
     return alone(kind, one, one.container_extension)
       .then(function () { return alone(kind, one, one.container_extension === 'mp4' ? 'mkv' : 'mp4'); })
       .then(function () { return alone(kind, one, 'm3u8'); })
       .then(function () { return read(kind, one); })
-      .then(function () { return wrapped(kind, one); })
       .catch(function (error) { row(kind, 'greška: ' + said(error)); stop(); })
       .then(tell);
   }
