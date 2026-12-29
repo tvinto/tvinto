@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tvinto na Hisense TV</title>
+<style>
+body{margin:0 auto;max-width:36rem;padding:2.5rem 1.25rem;background:#081425;color:#e8eefc;font:1.125rem/1.55 system-ui,sans-serif}
+h1{margin:0 0 .5rem;font-size:1.75rem;line-height:1.2}h2{margin:0 0 .5rem;font-size:1.35rem;line-height:1.3}
+label{display:block;margin-top:1rem}
+input{box-sizing:border-box;width:100%;margin-top:.3rem;padding:.7rem;border:1px solid #6d7f9f;border-radius:.4rem;background:#111f36;color:inherit;font:inherit}
+#pin{width:9rem;font-size:2rem;letter-spacing:.35em;text-align:center}
+button{margin:1rem .6rem 0 0;padding:.7rem 1.4rem;border:1px solid #e8eefc;border-radius:.4rem;background:#e8eefc;color:#081425;font:600 1.05rem system-ui,sans-serif;cursor:pointer}
+button.second{background:transparent;color:#e8eefc}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
+.quiet{color:#aab6cf}summary{margin-top:1rem;cursor:pointer}
+#problem{margin:1.5rem 0;padding:1rem 1.25rem;border-radius:.4rem;background:#3a1a24}
+#problem p{margin:0}#report{margin-top:.6rem!important;color:#e2c5cd;font-size:.95rem;word-break:break-word}
+section{margin-top:1.75rem}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>Tvinto na Hisense TV</h1>
+<p id="where" class="quiet" aria-live="polite"></p>
+<div id="problem" role="alert" hidden><p id="words"></p><p id="report"></p><button id="copy" class="second">Kopiraj za Marija</button></div>
+
+<section id="subscription" hidden>
+<h2>Tvoja pretplata</h2>
+<p>Zalijepi M3U link koji si dobila od svog providera. Prvo ću provjeriti može li ta pretplata raditi na TV-u.</p>
+<form id="give">
+<label>M3U link <input id="link" autocomplete="off" spellcheck="false" placeholder="http://.../get.php?username=...&amp;password=..."></label>
+<details id="byhand"><summary>Nemam link, imam korisničko ime i lozinku</summary>
+<label>Adresa servera <input id="server" autocomplete="off" spellcheck="false" placeholder="http://primjer.com:8080"></label>
+<label>Korisničko ime <input id="user" autocomplete="off" spellcheck="false"></label>
+<label>Lozinka <input id="password" type="password" autocomplete="off"></label>
+</details>
+<button>Provjeri pretplatu</button>
+</form>
+<p class="quiet">Podaci idu samo tvom provideru i na tvoj TV. Mario ih ne vidi.</p>
+</section>
+
+<section id="tv" hidden>
+<h2>Tvoj TV</h2>
+<p>Pretplata može raditi na TV-u. Upali TV i pripremi se: na njemu će se pokazati PIN od četiri broja.</p>
+<div id="tvs"></div>
+<button id="find" class="second">Traži ponovno</button>
+<details><summary>TV nije na popisu</summary>
+<p>TV i ovaj laptop moraju biti na istoj kućnoj mreži. IP adresu TV-a nađeš na TV-u, u postavkama mreže.</p>
+<form id="manual"><label>IP adresa TV-a <input id="host" autocomplete="off" placeholder="192.168.1.20"></label><button class="second">Spoji</button></form>
+</details>
+</section>
+
+<section id="pinned" hidden>
+<h2>PIN s TV-a</h2>
+<p>Upiši četiri broja koja vidiš na TV-u. Vrijede oko minutu.</p>
+<form id="givepin"><label>PIN<br><input id="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required autocomplete="off"></label>
+<button>Potvrdi</button><button id="cancel" type="button" class="second">Odustani</button></form>
+</section>
+
+<section id="done" hidden>
+<h2>Tvinto je na TV-u</h2>
+<p>Trebao bi se upravo otvoriti na TV-u. Prvo učitavanje popisa može potrajati koju minutu. Ubuduće ga otvaraš pločicom <b>Tvinto</b> na početnom ekranu TV-a, a laptop ti više ne treba.</p>
+<button id="quit">Završi</button><button id="open" class="second">Otvori ponovno na TV-u</button>
+<details><summary>Kanal ne radi</summary>
+<p>Na TV-u izađi iz Tvinta, pa ovdje pokreni provjeru. Traje oko dvije minute. Kad na TV-u piše rezultat, slikaj ekran i pošalji Mariju. Dok traje, neka nitko drugi ne gleda na tvojoj pretplati.</p>
+<button id="test" class="second">Pokreni provjeru na TV-u</button></details>
+</section>
+
+<section id="over" hidden><h2>Gotovo</h2><p>Program je ugašen i možeš zatvoriti ovu stranicu. Datoteku koju si preuzela možeš obrisati.</p></section>
+
+<script>
+(function () {
+  var get = function (id) { return document.getElementById(id); };
+  var key = location.hash.slice(1), over = false, missed = 0, shown = '', drawn = '';
+  history.replaceState(null, '', '/');
+  // A refreshed page still knows its key.
+  try { key = key || sessionStorage.getItem('key') || ''; sessionStorage.setItem('key', key); } catch (_) { /* it lives until a refresh */ }
+
+  var BUSY = {
+    checking: 'Provjeravam pretplatu...', finding: 'Tražim TV na tvojoj mreži. Može potrajati do pola minute...',
+    asking: 'Spajam se na TV...', pin: '', adding: 'Stavljam Tvinto na TV...', opening: 'Otvaram na TV-u...'
+  };
+  var PROBLEMS = {
+    not_a_link: 'Ovo nije link pretplate koji Tvinto može koristiti. U njemu mora pisati username i password. Ako imaš korisničko ime i lozinku, upiši ih ručno.',
+    incomplete: 'Upiši M3U link, ili adresu servera, korisničko ime i lozinku.',
+    too_long: 'Podaci pretplate su predugi za pločicu na TV-u. Pošalji Mariju ovu poruku.',
+    unreachable: 'Ne mogu doći do tvog providera. Provjeri link i internet. Ako koristiš VPN, isključi ga i pokušaj ponovno.',
+    login: 'Provider ne prihvaća korisničko ime ili lozinku. Provjeri podatke.',
+    inactive: 'Provider kaže da pretplata nije aktivna. Provjeri je li istekla.',
+    odd_answer: 'Provider nije odgovorio kako Tvinto očekuje. Provjeri link, a ako je točan, pošalji Mariju ovu poruku.',
+    blocked: 'Podaci su točni, ali tvoj provider ne dopušta gledanje kroz Tvinto na ovakvom TV-u. Ništa nije stavljeno na TV. Pošalji Mariju ovu poruku.',
+    no_tv: 'Ne vidim TV. Provjeri da je upaljen i na istoj kućnoj mreži kao laptop. Ako je na laptopu uključen VPN, isključi ga. Zatim traži ponovno.',
+    tv_closed: 'TV se ne javlja, ili ova verzija TV-a ne dopušta spajanje. Provjeri da je upaljen i pokušaj još jednom. Ako opet ne ide, pošalji Mariju ovu poruku.',
+    tv_refused: 'TV je odbio spajanje. Moguće je da je njegova verzija prestara ili prenova za ovo. Pošalji Mariju ovu poruku.',
+    no_pin: 'TV nije pokazao PIN. Ugasi i upali TV pa pokušaj još jednom. Ako opet ne ide, pošalji Mariju ovu poruku.',
+    pin_wrong: 'PIN nije točan ili je istekao. Klikni TV ponovno za novi PIN.',
+    pin_late: 'Vrijeme za PIN je isteklo. Klikni TV ponovno za novi PIN.',
+    tile_refused: 'TV je prihvatio PIN, ali nije potvrdio pločicu. Pogledaj ima li na početnom ekranu pločice Tvinto. Ako je nema, pošalji Mariju ovu poruku.',
+    unexpected: 'Nešto nije uspjelo. Pokušaj još jednom. Ako opet ne ide, pošalji Mariju ovu poruku.'
+  };
+
+  function ask(name, told) {
+    return fetch('/' + name, told ? { method: 'POST', headers: { 'X-Key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(told) } : { headers: { 'X-Key': key } })
+      .then(function (answer) { if (!answer.ok) throw new Error(String(answer.status)); return answer.json(); });
+  }
+  function act(name, told) { return ask(name, told || {}).then(draw, function () { return look(); }); }
+
+  function draw(state) {
+    if (over || !state.step) return;
+    missed = 0;
+    var section = state.busy === 'pin' ? 'pinned' : state.step;
+    ['subscription', 'tv', 'pinned', 'done'].forEach(function (id) { get(id).hidden = id !== section; });
+    get('where').textContent = BUSY[state.busy] || '';
+    var working = !!state.busy && state.busy !== 'pin';
+    document.querySelectorAll('section button').forEach(function (button) { button.disabled = working; });
+    get('problem').hidden = !state.problem;
+    var words = state.problem ? (PROBLEMS[state.problem] || PROBLEMS.unexpected) : '';
+    if (get('words').textContent !== words) get('words').textContent = words;
+    get('report').textContent = state.report;
+    var list = JSON.stringify(state.tvs);
+    if (list !== drawn) {
+      drawn = list;
+      get('tvs').textContent = '';
+      state.tvs.forEach(function (tv) {
+        var button = document.createElement('button');
+        button.textContent = 'Spoji ' + tv.name + ' (' + tv.host + ')';
+        button.disabled = working;
+        button.onclick = function () { act('pair', { host: tv.host }); };
+        get('tvs').append(button);
+      });
+    }
+    if (section !== shown) {
+      shown = section;
+      if (section === 'pinned') { get('pin').value = ''; get('pin').focus(); }
+      if (section === 'subscription') get('link').focus();
+    }
+  }
+  function look() {
+    return ask('state').then(draw).catch(function () {
+      if (over || ++missed < 3) return;
+      get('where').textContent = 'Program više ne radi. Pokreni ga ponovno.';
+      document.querySelectorAll('button').forEach(function (button) { button.disabled = true; });
+    });
+  }
+  function on(id, name, told) {
+    get(id).addEventListener(get(id).tagName === 'FORM' ? 'submit' : 'click', function (event) { event.preventDefault(); act(name, told && told()); });
+  }
+  on('give', 'check', function () { return { link: get('link').value, server: get('server').value, user: get('user').value, password: get('password').value }; });
+  on('find', 'find');
+  on('manual', 'pair', function () { return { host: get('host').value.trim() }; });
+  on('givepin', 'pin', function () { return { pin: get('pin').value }; });
+  on('cancel', 'cancel'); on('open', 'open'); on('test', 'test');
+  get('quit').onclick = function () {
+    ask('quit', {}).catch(function () { /* it is gone, which was the point */ });
+    over = true;
+    ['done', 'problem'].forEach(function (id) { get(id).hidden = true; });
+    get('where').textContent = '';
+    get('over').hidden = false;
+  };
+  get('copy').onclick = function () {
+    navigator.clipboard.writeText(get('words').textContent + '\n' + get('report').textContent).then(function () { get('copy').textContent = 'Kopirano'; setTimeout(function () { get('copy').textContent = 'Kopiraj za Marija'; }, 2000); });
+  };
+  look();
+  setInterval(function () { if (!over) look(); }, 1000);
+})();
+</script>
+</body>
+</html>

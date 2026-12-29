@@ -1,0 +1,38 @@
+# Builds the program that puts Tvinto on a VIDAA television and runs it, on
+# Windows, against the stand-in television and provider.
+name: VIDAA setup program
+
+on:
+  push:
+    paths: ['tools/vidaa-setup/**', '.github/workflows/vidaa-setup.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tools/vidaa-setup
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: python build.py --app && python -m unittest -v test_setup.ProviderTest
+      - name: The page the tile opens is there, over plain http
+        run: |
+          for page in "" test.html; do
+            curl -sS -o /dev/null -w '%{http_code} %{num_redirects}\n' "http://tvinto-tv.surge.sh/$page" | grep '^200 0$'
+          done
+      # Beside dist/app, which the stand-in television borrows Sidee from.
+      - run: mv dist/app app-kept && python build.py && mv app-kept dist/app
+      - run: python -m unittest -v test_setup.ProgramTest
+        env:
+          TVINTO_EXE: dist/Tvinto-na-TV.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tvinto-na-TV
+          path: tools/vidaa-setup/dist/Tvinto-na-TV.exe
+          if-no-files-found: error
