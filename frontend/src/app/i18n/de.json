@@ -1639,7 +1639,8 @@
       "earlier": "Früher",
       "later": "Später",
       "noSubtitlesEpisode": "Diese Folge hat keine Untertitel",
-      "noSubtitlesFilm": "Dieser Film hat keine Untertitel"
+      "noSubtitlesFilm": "Dieser Film hat keine Untertitel",
+      "subtitlesTvSetting": "Untertitel auch in den Einstellungen des Fernsehers einschalten, sonst zeigt er sie nicht an"
     },
     "picture": {
       "original": "Original",

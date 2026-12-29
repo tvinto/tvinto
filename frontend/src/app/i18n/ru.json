@@ -1713,7 +1713,8 @@
       "earlier": "Раньше",
       "later": "Позже",
       "noSubtitlesEpisode": "У этой серии нет субтитров",
-      "noSubtitlesFilm": "У этого фильма нет субтитров"
+      "noSubtitlesFilm": "У этого фильма нет субтитров",
+      "subtitlesTvSetting": "Включите субтитры и в настройках телевизора, иначе он их не покажет"
     },
     "picture": {
       "original": "Оригинал",

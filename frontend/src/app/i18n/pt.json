@@ -1639,7 +1639,8 @@
       "earlier": "Antes",
       "later": "Depois",
       "noSubtitlesEpisode": "Este episódio não tem legendas",
-      "noSubtitlesFilm": "Este filme não tem legendas"
+      "noSubtitlesFilm": "Este filme não tem legendas",
+      "subtitlesTvSetting": "Ative também as legendas nas definições da TV, senão ela não as mostra"
     },
     "picture": {
       "original": "Original",

@@ -1676,7 +1676,8 @@
       "earlier": "Ranije",
       "later": "Kasnije",
       "noSubtitlesEpisode": "Ova epizoda nema titlove",
-      "noSubtitlesFilm": "Ovaj film nema titlove"
+      "noSubtitlesFilm": "Ovaj film nema titlove",
+      "subtitlesTvSetting": "Uključi titlove i u podešavanjima televizora, inače ih ne prikazuje"
     },
     "picture": {
       "original": "Originalno",

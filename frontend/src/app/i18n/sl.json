@@ -1713,7 +1713,8 @@
       "earlier": "Prej",
       "later": "Pozneje",
       "noSubtitlesEpisode": "Ta epizoda nima podnapisov",
-      "noSubtitlesFilm": "Ta film nima podnapisov"
+      "noSubtitlesFilm": "Ta film nima podnapisov",
+      "subtitlesTvSetting": "Vklopi podnapise tudi v nastavitvah televizorja, sicer jih ne prikaže"
     },
     "picture": {
       "original": "Izvirno",

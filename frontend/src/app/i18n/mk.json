@@ -1639,7 +1639,8 @@
       "earlier": "Порано",
       "later": "Подоцна",
       "noSubtitlesEpisode": "Оваа епизода нема титлови",
-      "noSubtitlesFilm": "Овој филм нема титлови"
+      "noSubtitlesFilm": "Овој филм нема титлови",
+      "subtitlesTvSetting": "Вклучи ги титловите и во поставките на телевизорот, инаку не ги прикажува"
     },
     "picture": {
       "original": "Оригинал",

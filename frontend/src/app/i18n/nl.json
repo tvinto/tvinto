@@ -1639,7 +1639,8 @@
       "earlier": "Eerder",
       "later": "Later",
       "noSubtitlesEpisode": "Deze aflevering heeft geen ondertitels",
-      "noSubtitlesFilm": "Deze film heeft geen ondertitels"
+      "noSubtitlesFilm": "Deze film heeft geen ondertitels",
+      "subtitlesTvSetting": "Zet ondertiteling ook aan in de instellingen van de tv, anders toont hij die niet"
     },
     "picture": {
       "original": "Origineel",

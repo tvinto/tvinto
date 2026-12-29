@@ -1639,7 +1639,8 @@
       "earlier": "Më herët",
       "later": "Më vonë",
       "noSubtitlesEpisode": "Ky episod nuk ka titra",
-      "noSubtitlesFilm": "Ky film nuk ka titra"
+      "noSubtitlesFilm": "Ky film nuk ka titra",
+      "subtitlesTvSetting": "Aktivizo titrat edhe te cilësimet e televizorit, përndryshe nuk i shfaq"
     },
     "picture": {
       "original": "Origjinale",

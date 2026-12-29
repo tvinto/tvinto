@@ -1612,7 +1612,8 @@
       "earlier": "Earlier",
       "later": "Later",
       "noSubtitlesEpisode": "This episode has no subtitles",
-      "noSubtitlesFilm": "This film has no subtitles"
+      "noSubtitlesFilm": "This film has no subtitles",
+      "subtitlesTvSetting": "Turn subtitles on in the TV's own settings too, or it will not show them"
     },
     "picture": {
       "original": "Original",

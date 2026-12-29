@@ -60,6 +60,7 @@ const STYLE = `
 .vidaa-menu div{display:flex;justify-content:space-between;gap:2vw;padding:.9vw 1.2vw;border-radius:.6vw}
 .vidaa-menu div.on{background:#e6eefc;color:#081425}
 .vidaa-menu span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vidaa-menu p{margin:.6vw 1.2vw 0;font-size:1.6vw;color:#ffd479}
 .vidaa-menu div.on span:last-child::before{content:'\\2039\\00a0\\00a0'}
 .vidaa-menu div.on span:last-child::after{content:'\\00a0\\00a0\\203a'}
 `;
@@ -276,6 +277,15 @@ export class VidaaFilmMenu {
     return rows;
   }
 
+  /** The set draws a film's own subtitles only where its own setting, usually "when muted", is on. */
+  private setHidesSubtitles(): boolean {
+    try {
+      return /mute|off/i.test(String((window as unknown as { Hisense_GetSubtitleStatus?: () => unknown }).Hisense_GetSubtitleStatus?.() ?? ''));
+    } catch {
+      return false;
+    }
+  }
+
   private draw(): void {
     this.box.textContent = '';
     this.rows().forEach((row, index) => {
@@ -286,6 +296,9 @@ export class VidaaFilmMenu {
       }
       this.box.appendChild(line);
     });
+    if (this.chosenSubtitle && this.inFile(this.chosenSubtitle) && this.setHidesSubtitles()) {
+      this.box.appendChild(document.createElement('p')).textContent = t('nativePlayer.film.subtitlesTvSetting');
+    }
   }
 
   private drawSubtitle(): void {

@@ -155,6 +155,10 @@ VIDAA 5 and 6 run Chromium 88, where a new browser API or CSS feature leaves a
 blank page or unreadable buttons: look at the build in that version too
 (snapshot 818858 of chromium-browser-snapshots; it has no H.264).
 
+A film's own subtitles are drawn by the set: it lists them in `textTracks` with
+an empty `kind` and gives no text. It draws them only with subtitles switched on
+in the TV's own settings (`Hisense_GetSubtitleStatus()`; "onWhenMute" as sold).
+
 ## Releasing
 
 Releases are built and published by `.github/workflows/release.yml` on

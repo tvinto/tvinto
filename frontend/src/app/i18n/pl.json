@@ -1713,7 +1713,8 @@
       "earlier": "Wcześniej",
       "later": "Później",
       "noSubtitlesEpisode": "Ten odcinek nie ma napisów",
-      "noSubtitlesFilm": "Ten film nie ma napisów"
+      "noSubtitlesFilm": "Ten film nie ma napisów",
+      "subtitlesTvSetting": "Włącz napisy także w ustawieniach telewizora, inaczej ich nie pokaże"
     },
     "picture": {
       "original": "Oryginalny",

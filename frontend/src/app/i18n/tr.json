@@ -1639,7 +1639,8 @@
       "earlier": "Daha erken",
       "later": "Daha geç",
       "noSubtitlesEpisode": "Bu bölümün altyazısı yok",
-      "noSubtitlesFilm": "Bu filmin altyazısı yok"
+      "noSubtitlesFilm": "Bu filmin altyazısı yok",
+      "subtitlesTvSetting": "Altyazıları televizyonun kendi ayarlarında da açın, yoksa göstermez"
     },
     "picture": {
       "original": "Orijinal",

@@ -1639,7 +1639,8 @@
       "earlier": "Plus tôt",
       "later": "Plus tard",
       "noSubtitlesEpisode": "Cet épisode n'a pas de sous-titres",
-      "noSubtitlesFilm": "Ce film n'a pas de sous-titres"
+      "noSubtitlesFilm": "Ce film n'a pas de sous-titres",
+      "subtitlesTvSetting": "Activez aussi les sous-titres dans les réglages du téléviseur, sinon il ne les affiche pas"
     },
     "picture": {
       "original": "Originale",

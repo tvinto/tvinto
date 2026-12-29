@@ -49,4 +49,18 @@ describe("a film's own subtitles on a VIDAA television", () => {
     menu.press('right');
     expect(menu.chosen).toMatchObject({ subtitlesEnabled: true, subtitleLanguage: 'hr' });
   });
+
+  it('says when the set itself would not draw them', () => {
+    const set = window as unknown as { Hisense_GetSubtitleStatus?: () => string };
+    const said = () => document.querySelectorAll('.vidaa-menu p').length;
+    document.body.textContent = '';
+    set.Hisense_GetSubtitleStatus = () => 'onWhenMute';
+    const menu = menuFor(film().video);
+    menu.show();
+    expect(said()).toBe(1);
+    set.Hisense_GetSubtitleStatus = () => 'on';
+    menu.show();
+    expect(said()).toBe(0);
+    delete set.Hisense_GetSubtitleStatus;
+  });
 });
