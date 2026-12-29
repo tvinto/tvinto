@@ -291,6 +291,7 @@
     "shadow": "Sombra"
   },
   "common": {
+    "backAgain": "Pressione Voltar de novo para sair do Tvinto",
     "back": "Voltar",
     "close": "Fechar",
     "search": "Buscar",

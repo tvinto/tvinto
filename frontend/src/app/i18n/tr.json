@@ -291,6 +291,7 @@
     "shadow": "Gölge"
   },
   "common": {
+    "backAgain": "Tvinto'dan çıkmak için bir kez daha Geri'ye basın",
     "back": "Geri",
     "close": "Kapat",
     "search": "Ara",

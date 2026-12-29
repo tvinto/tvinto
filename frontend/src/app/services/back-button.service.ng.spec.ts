@@ -2,6 +2,8 @@ import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { App } from '@capacitor/app';
 import { BackButtonService } from './back-button.service';
+import { playerClosed } from './native/vidaa';
+import { ToastService } from './toast.service';
 
 /**
  * Android's Back, once nothing is open: where it goes, and when it leaves.
@@ -88,5 +90,41 @@ describe('BackButtonService', () => {
 
     expect(close).toHaveBeenCalled();
     expect(App.exitApp).not.toHaveBeenCalled();
+  });
+
+  it('leaves on a VIDAA television only when Back is pressed twice, and never for a press meant for the player', () => {
+    const tv = window as unknown as { __TVINTO_PLATFORM__?: string; Hisense_Exit?: jest.Mock };
+    tv.__TVINTO_PLATFORM__ = 'vidaa';
+    tv.Hisense_Exit = jest.fn();
+    const back = () => window.dispatchEvent(Object.defineProperty(new KeyboardEvent('keydown', { keyCode: 461, cancelable: true } as KeyboardEventInit), 'timeStamp', { value: performance.now() }));
+    const clock = jest.spyOn(performance, 'now');
+    try {
+      const now = performance.now();
+      const clockAt = (ms: number) => clock.mockReturnValue(now + ms);
+      at('/for-you');
+      const toasts = TestBed.inject(ToastService).toasts;
+
+      clockAt(0);
+      playerClosed();
+      clockAt(300);
+      back();
+      expect(toasts()).toHaveLength(0);
+
+      clockAt(2000);
+      back();
+      // The same press under another number.
+      clockAt(2020);
+      back();
+      expect(toasts()).toHaveLength(1);
+      expect(tv.Hisense_Exit).not.toHaveBeenCalled();
+
+      clockAt(3000);
+      back();
+      expect(tv.Hisense_Exit).toHaveBeenCalledTimes(1);
+    } finally {
+      clock.mockRestore();
+      delete tv.__TVINTO_PLATFORM__;
+      delete tv.Hisense_Exit;
+    }
   });
 });

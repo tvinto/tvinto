@@ -291,6 +291,7 @@
     "shadow": "Ombra"
   },
   "common": {
+    "backAgain": "Premi di nuovo Indietro per uscire da Tvinto",
     "back": "Indietro",
     "close": "Chiudi",
     "search": "Cerca",

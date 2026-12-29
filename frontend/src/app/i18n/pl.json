@@ -297,6 +297,7 @@
     "shadow": "Cień"
   },
   "common": {
+    "backAgain": "Naciśnij Wstecz jeszcze raz, aby wyjść z Tvinto",
     "back": "Wstecz",
     "close": "Zamknij",
     "search": "Szukaj",

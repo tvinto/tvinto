@@ -341,6 +341,12 @@ export class NativePlayerService {
   closedOutOfSightAt: number | null = null;
 
   private async playAndReturn(request: PlayRequest): Promise<NativePlayResult | null> {
+    if (this.platform.platform === 'vidaa') {
+      // Before anything is waited for: until the player is there, Back belongs to the page.
+      const played = await this.playInTheTelevision(request);
+      return this.remember(this.switchedRequest(request, played), played);
+    }
+
     request = { ...request, subtitles: request.subtitles ?? (await this.addedSubtitles(request)) };
 
     // On the desktop there is one player and it plays everything, so there is
@@ -349,11 +355,6 @@ export class NativePlayerService {
     if (this.platform.platform === 'electron') {
       const played = await this.playOnDesktop(request);
       return this.remember(played ? this.switchedRequest(request, played) : request, played);
-    }
-
-    if (this.platform.platform === 'vidaa') {
-      const played = await this.playInTheTelevision(request);
-      return this.remember(this.switchedRequest(request, played), played);
     }
 
     const first = await this.playWith(request, 'media3');
@@ -569,7 +570,7 @@ export class NativePlayerService {
         itemId: request.item?.id,
         number: run?.current.number,
         switching: !!run,
-        subtitles: request.subtitles,
+        subtitles: request.subtitles ?? this.addedSubtitles(request),
         tracks: this.tracksWanted(request),
         look: { ...this.preferences.preferences(), languageName: languageNames() },
         onProgress: (positionSeconds, durationSeconds) => {

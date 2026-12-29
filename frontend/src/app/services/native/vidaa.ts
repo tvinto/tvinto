@@ -31,6 +31,21 @@ export const leaveVidaa = (): void => {
   }
 };
 
+let closedAt = -Infinity;
+
+/** The player over the page has just closed (vidaaPlayer.ts). */
+export const playerClosed = (): void => {
+  closedAt = performance.now();
+};
+
+/**
+ * Whether this Back was meant for the player that has just closed: pressed
+ * while it was closing and the television stood still, or the same press sent
+ * a second time under its other number. The page must not act on it too, or
+ * one Back closes the player and the next page with it.
+ */
+export const meantForPlayer = (event: KeyboardEvent): boolean => event.repeat || Math.min(event.timeStamp, performance.now()) < closedAt + 700;
+
 export type RemoteKey =
   | 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'
   | 'channelUp' | 'channelDown'

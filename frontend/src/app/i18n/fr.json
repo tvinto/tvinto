@@ -291,6 +291,7 @@
     "shadow": "Ombre"
   },
   "common": {
+    "backAgain": "Appuie encore sur Retour pour quitter Tvinto",
     "back": "Retour",
     "close": "Fermer",
     "search": "Rechercher",

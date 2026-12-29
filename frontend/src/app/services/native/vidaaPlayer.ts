@@ -8,7 +8,7 @@ import { t } from '../../utils/i18n';
 import { AddedSubtitle, ChannelDirectory, NativePlayResult, SwitchStreamRequest } from './nativePlayer';
 import { SwitchBridge, SwitchHandlers } from './switch-bridge';
 import { FilmTracksWanted, SubtitleLook, VidaaFilmMenu } from './vidaaMenu';
-import { RemoteKey, remoteDigit, remoteKey } from './vidaa';
+import { RemoteKey, playerClosed, remoteDigit, remoteKey } from './vidaa';
 
 /**
  * The full-screen player on a VIDAA television: a `<video>` over the page,
@@ -36,7 +36,8 @@ export interface VidaaPlayRequest {
   banner?: ChannelBanner;
   /** Whether Up, Down and the channel keys change channel. */
   switching: boolean;
-  subtitles?: AddedSubtitle[];
+  /** Still on their way from the sync service, perhaps: the player is there, and Back closes it, meanwhile. */
+  subtitles?: AddedSubtitle[] | Promise<AddedSubtitle[]>;
   /** What to open a film with, and how its subtitles look. Absent for a channel. */
   tracks?: FilmTracksWanted;
   look?: SubtitleLook;
@@ -45,12 +46,18 @@ export interface VidaaPlayRequest {
 
 /** How long a way of opening a stream has to show a picture. */
 const START_LIMIT_MS = 15_000;
+/** The same for a film, which may be large, and may open somewhere in its middle. */
+const FILM_START_LIMIT_MS = 20_000;
+/** How long a film may run without having reached the place asked for: this set, or this file, cannot jump. */
+const JUMP_LIMIT_MS = 6000;
 /** How long a playlist has to arrive: a provider without HLS may answer with the channel itself, which never ends. */
 const PLAYLIST_LIMIT_MS = 6000;
 /** Between closing one connection to the provider and opening the next: it allows one. */
 const REOPEN_PAUSE_MS = 1500;
 /** The same before a film's file is asked for again. */
 const FILM_REOPEN_PAUSE_MS = 4000;
+/** Between closing one stream and opening the next, whatever they are: the provider counts the first a little longer. */
+const LET_GO_MS = 2000;
 /** A live channel standing still this long is opened again. */
 const STALL_MS = 15_000;
 /** How often a live channel that played is opened again, in RECONNECT_WINDOW_MS, before giving up. */
@@ -119,6 +126,9 @@ interface Current {
   banner: ChannelBanner | null;
 }
 
+/** When this television last let go of a stream that had played. */
+let letGoAt = -LET_GO_MS;
+
 /** One opening of the player, from Play to the viewer coming back. */
 class Session {
   readonly result: Promise<NativePlayResult>;
@@ -133,7 +143,7 @@ class Session {
   private readonly note: HTMLElement;
   private readonly digits: HTMLElement;
   /** Subtitles, sound, speed and picture: for a film. */
-  private readonly menu: VidaaFilmMenu | null;
+  private menu: VidaaFilmMenu | null = null;
 
   private hls: Hls | null = null;
   private mpegts: Mpegts.Player | null = null;
@@ -150,6 +160,7 @@ class Session {
   private switched = false;
   private gaveUp = false;
   private lastFailure: string | null = null;
+  private added: AddedSubtitle[] = [];
   private reconnects: number[] = [];
   private lastTime = 0;
   private lastMovedAt = 0;
@@ -178,8 +189,6 @@ class Session {
     this.note = element('div', 'vidaa-note', this.root);
     this.digits = element('div', 'vidaa-digits', this.root);
     this.digits.hidden = true;
-    const { tracks, look } = request;
-    this.menu = !request.live && tracks && look ? new VidaaFilmMenu(this.root, request.subtitles ?? [], tracks, look) : null;
     document.body.appendChild(this.root);
 
     // On the window and captured: ahead of the page's own arrow keys and Back.
@@ -188,7 +197,17 @@ class Session {
     window.addEventListener('pagehide', this.onHidden);
     this.ticking = setInterval(() => this.tick(), 1000);
     this.showPanel(true);
-    void this.open(0);
+    void this.begin();
+  }
+
+  private async begin(): Promise<void> {
+    this.added = (await this.request.subtitles) ?? [];
+    if (this.closed) {
+      return;
+    }
+    const { live, tracks, look } = this.request;
+    this.menu = !live && tracks && look ? new VidaaFilmMenu(this.root, this.added, tracks, look) : null;
+    void this.open(Math.max(0, letGoAt + LET_GO_MS - performance.now()));
   }
 
   // --- Opening a stream --------------------------------------------------
@@ -200,7 +219,7 @@ class Session {
     video.autoplay = true;
     this.root.insertBefore(video, this.root.firstChild);
     this.video = video;
-    for (const one of this.request.subtitles ?? []) {
+    for (const one of this.added) {
       const track = document.createElement('track');
       track.kind = 'subtitles';
       track.srclang = one.language;
@@ -215,6 +234,9 @@ class Session {
   /** Lets go of the provider's connection. */
   private release(): void {
     this.opening++;
+    if (this.started) {
+      letGoAt = performance.now();
+    }
     this.hls?.destroy();
     this.hls = null;
     this.mpegts?.destroy();
@@ -250,6 +272,9 @@ class Session {
         return;
       }
       if (at > 0) {
+        if (!this.request.live) {
+          this.say(t('nativePlayer.film.reconnecting'));
+        }
         await this.pause(this.request.live ? REOPEN_PAUSE_MS : FILM_REOPEN_PAUSE_MS);
         if (gone()) {
           return;
@@ -316,13 +341,20 @@ class Session {
           resolve(answer);
         }
       };
-      const limit = setTimeout(() => settle('START_TIMEOUT'), START_LIMIT_MS);
+      const limit = setTimeout(() => settle('START_TIMEOUT'), this.request.live ? START_LIMIT_MS : FILM_START_LIMIT_MS);
       let seekWanted = this.startAt > 0;
+      let runningSince = 0;
       const watch = setInterval(() => {
         if (gone()) {
           settle('left');
         } else if (video.readyState >= 2 && !video.paused && video.currentTime > (seekWanted ? this.startAt : 0)) {
           settle(null);
+        } else if (seekWanted && video.readyState >= 2 && !video.paused && !video.seeking && video.currentTime > 0) {
+          runningSince ||= Date.now();
+          if (Date.now() - runningSince > JUMP_LIMIT_MS) {
+            // From the beginning rather than not at all.
+            seekWanted = false;
+          }
         }
       }, 200);
 
@@ -708,6 +740,7 @@ class Session {
     clearInterval(this.ticking);
     this.timers.forEach(timer => clearTimeout(timer));
     window.removeEventListener('keydown', this.onKey, true);
+    playerClosed();
     document.removeEventListener('visibilitychange', this.onHidden);
     window.removeEventListener('pagehide', this.onHidden);
     this.root.querySelectorAll('track').forEach(track => URL.revokeObjectURL(track.src));

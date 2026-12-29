@@ -291,6 +291,7 @@
     "shadow": "Schatten"
   },
   "common": {
+    "backAgain": "Drücke noch einmal Zurück, um Tvinto zu verlassen",
     "back": "Zurück",
     "close": "Schließen",
     "search": "Suchen",

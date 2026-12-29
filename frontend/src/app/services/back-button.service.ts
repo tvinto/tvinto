@@ -1,8 +1,16 @@
 import { Injectable, Signal, effect, inject, untracked } from '@angular/core';
 import { Location } from '@angular/common';
+import { Router } from '@angular/router';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
-import { leaveVidaa, remoteKey, runsOnVidaa } from './native/vidaa';
+import { t } from '../utils/i18n';
+import { ToastService } from './toast.service';
+import { leaveVidaa, meantForPlayer, remoteKey, runsOnVidaa } from './native/vidaa';
+
+/** How soon the second Back must follow to leave the app on a VIDAA television. */
+const LEAVE_WITHIN_MS = 5000;
+
+const SAME_PRESS_MS = 200;
 
 /** Undoes one thing. Returned by `whileOpen` so it can be taken back. */
 type Dismiss = () => void;
@@ -27,15 +35,21 @@ type Dismiss = () => void;
 @Injectable({ providedIn: 'root' })
 export class BackButtonService {
   private readonly location = inject(Location);
+  private readonly toasts = inject(ToastService);
+  private readonly router = inject(Router);
 
   /** Newest last. */
   private readonly layers: Dismiss[] = [];
 
   private installed = false;
+  private leaveAskedAt = -Infinity;
+  private lastKeyAt = -Infinity;
+  private startedAtLength = 1;
 
   install(): void {
     if (!this.installed && runsOnVidaa()) {
       this.installed = true;
+      this.startedAtLength = window.history.length;
       window.addEventListener('keydown', this.onVidaaKey);
       return;
     }
@@ -61,7 +75,18 @@ export class BackButtonService {
       return;
     }
     event.preventDefault();
-    this.onBack(window.history.length > 1);
+    // Some sets send one press under two numbers, one after the other.
+    const again = performance.now() - this.lastKeyAt < SAME_PRESS_MS;
+    this.lastKeyAt = performance.now();
+    if (again || meantForPlayer(event)) {
+      return;
+    }
+    // Pages of its own only: the television's own page may be under the first of them.
+    if (this.nothingToUndo() && !this.onFirstScreen() && (window.history.length <= this.startedAtLength || !this.hasOwnHistory())) {
+      void this.router.navigateByUrl('/for-you', { replaceUrl: true });
+      return;
+    }
+    this.onBack(true);
   };
 
   /**
@@ -118,6 +143,10 @@ export class BackButtonService {
     });
   }
 
+  private nothingToUndo(): boolean {
+    return !document.fullscreenElement && this.layers.length === 0;
+  }
+
   /** For You, the screen the app opens on, or the sign-in form before it. */
   private onFirstScreen(): boolean {
     const path = this.location.path().split(/[?#]/)[0];
@@ -165,7 +194,14 @@ export class BackButtonService {
     // Nothing left to undo. Only here does back mean what Capacitor assumed it
     // always meant.
     if (runsOnVidaa()) {
-      leaveVidaa();
+      // Asked for twice: the app is slow to start here, and one press too many
+      // after the player had closed left it (29 December).
+      if (performance.now() - this.leaveAskedAt < LEAVE_WITHIN_MS) {
+        leaveVidaa();
+      } else {
+        this.leaveAskedAt = performance.now();
+        this.toasts.info(t('common.backAgain'));
+      }
       return;
     }
     void App.exitApp();
