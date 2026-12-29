@@ -4,8 +4,10 @@ import { appConfig } from "./app/app.config";
 import { AppComponent } from "./app/app.component";
 import { moveServerToHttps } from "./app/services/api-url";
 import { runsOnVidaa, takeVidaaSetup } from "./app/services/native/vidaa";
+import { offerWebCrypto } from "./app/services/native/vidaaCrypto";
 
 if (runsOnVidaa()) {
+  offerWebCrypto();
   takeVidaaSetup();
 }
 void moveServerToHttps();
