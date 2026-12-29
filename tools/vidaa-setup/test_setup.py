@@ -106,9 +106,18 @@ class ProgramTest(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         places = dict.fromkeys(("TMPDIR", "TEMP", "TMP"), self.temp.name)
         self.program = subprocess.Popen(run, env={**os.environ, **places, "TVINTO_SETUP_KEY": KEY, "TVINTO_SETUP_PORT": str(PORT)})
-        self.addCleanup(self.program.wait, 10)
-        self.addCleanup(self.program.terminate)
+        self.addCleanup(self.leave)
         self.wait(lambda state: True, 60)
+
+    def leave(self):
+        """Asked, not killed: killing the launcher would leave the program it started."""
+        if self.program.poll() is None:
+            try:
+                self.ask("quit", {})
+                self.program.wait(20)
+            finally:
+                self.program.kill()
+                self.program.wait()
 
     def ask(self, name, told=None, key=KEY, host=None):
         headers = {"X-Key": key, "Content-Type": "application/json", **({"Host": host} if host else {})}
