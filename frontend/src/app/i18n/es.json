@@ -247,6 +247,7 @@
     "unreadable": "El acceso de OpenSubtitles guardado se cifró con la contraseña antigua de esta cuenta, así que ya no se puede leer. Vuelve a vincular la cuenta. Los subtítulos ya guardados siguen funcionando.",
     "enterBoth": "Escribe tu usuario y tu contraseña de OpenSubtitles.",
     "useUsername": "Usa aquí tu nombre de usuario de OpenSubtitles, no tu correo: las apps solo pueden iniciar sesión con el nombre de usuario. Aparece en opensubtitles.com, en tu perfil, cuando has iniciado sesión.",
+    "addElsewhere": "Este televisor no puede descargar subtítulos hasta que se actualice tu servicio de sincronización. Añade el subtítulo en el móvil o el ordenador y aparecerá aquí.",
     "usedUp": "Las descargas de hoy se han agotado. Vuelven a las {{at}}, dentro de {{in}}.",
     "serviceUnreachable": "No se pudo contactar con el servicio de cuentas. Inténtalo de nuevo.",
     "serviceCouldNot": "El servicio de cuentas no pudo hacerlo.",

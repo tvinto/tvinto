@@ -247,6 +247,7 @@
     "unreadable": "L'identifiant OpenSubtitles enregistré a été chiffré avec l'ancien mot de passe de ce compte et ne peut plus être lu. Associe à nouveau le compte. Les sous-titres déjà enregistrés fonctionnent toujours.",
     "enterBoth": "Saisis ton nom d'utilisateur et ton mot de passe OpenSubtitles.",
     "useUsername": "Utilise ici ton nom d'utilisateur OpenSubtitles, pas ton e-mail : les applications ne peuvent se connecter qu'avec le nom d'utilisateur. Il apparaît sur opensubtitles.com, dans ton profil, quand tu es connecté.",
+    "addElsewhere": "Ce téléviseur ne peut pas récupérer de sous-titres tant que ton service de synchronisation n'est pas à jour. Ajoute le sous-titre sur ton téléphone ou ton ordinateur et il apparaîtra ici.",
     "usedUp": "Les téléchargements du jour sont épuisés. Ils reviennent à {{at}}, dans {{in}}.",
     "serviceUnreachable": "Le service de compte est injoignable. Réessaie.",
     "serviceCouldNot": "Le service de compte n'a pas pu le faire.",

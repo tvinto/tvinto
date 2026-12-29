@@ -247,6 +247,7 @@
     "unreadable": "De opgeslagen OpenSubtitles-inlog was versleuteld met het oude wachtwoord van dit account en kan niet meer worden gelezen. Koppel het account opnieuw. Al opgeslagen ondertitels blijven werken.",
     "enterBoth": "Vul je gebruikersnaam en wachtwoord van OpenSubtitles in.",
     "useUsername": "Gebruik hier je OpenSubtitles-gebruikersnaam, niet je e-mail: apps kunnen alleen met de gebruikersnaam aanmelden. Je ziet hem op opensubtitles.com bij je profiel als je bent aangemeld.",
+    "addElsewhere": "Deze televisie kan geen ondertitels ophalen tot je synchronisatiedienst is bijgewerkt. Voeg de ondertitel toe op je telefoon of computer en hij verschijnt hier.",
     "usedUp": "De downloads van vandaag zijn op. Ze komen terug om {{at}}, over {{in}}.",
     "serviceUnreachable": "De accountdienst was niet bereikbaar. Probeer het opnieuw.",
     "serviceCouldNot": "De accountdienst kon dat niet doen.",

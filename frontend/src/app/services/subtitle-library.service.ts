@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { SubtitleResult, SubtitleSearch } from '@shared/opensubtitles/client';
 import { SubtitleIdentity, searchFor } from '@shared/opensubtitles/identify';
 import { toWebVtt } from '@shared/opensubtitles/vtt';
+import { t } from '../utils/i18n';
 import { NewSubtitle, SavedSubtitle, SavedSubtitleWithText, SubtitleItemType } from '@shared/subtitles';
 import { API_URL } from './api-url';
 import { OpenSubtitlesService } from './opensubtitles.service';
@@ -39,7 +40,8 @@ interface Envelope<T> {
  * requests; the temporary link it answers with does not, so a `fetch` from the
  * page is refused by the browser engine with no way round from inside it.
  * Android asks CapacitorHttp and the desktop asks its main process, both of
- * which make the request outside the page.
+ * which make the request outside the page. A VIDAA television has nothing
+ * outside the page, so there the sync service fetches it (worker/src/subtitles.ts).
  */
 @Injectable({ providedIn: 'root' })
 export class SubtitleLibraryService {
@@ -94,6 +96,13 @@ export class SubtitleLibraryService {
    * hours and a retry costs nothing more.
    */
   async add(identity: SubtitleIdentity, item: SubtitleItem, result: SubtitleResult): Promise<SavedSubtitle> {
+    // Asked before a download is spent: an older service has no way to fetch the file.
+    if (this.platform.platform === 'vidaa') {
+      const config = await firstValueFrom(this.http.get<Envelope<{ files?: boolean }>>(`${this.apiUrl}/subtitles/config`));
+      if (!config.data?.files) {
+        throw new Error(t('os.addElsewhere'));
+      }
+    }
     const download = await this.subtitles.withSession((client, token) => client.download(result.fileId, token));
     this.lastRemaining.set(download.remaining);
     void this.subtitles.refreshAllowance();
@@ -160,6 +169,11 @@ export class SubtitleLibraryService {
         throw new Error('This version of the desktop app cannot fetch subtitle files. Update it first.');
       }
       return desktop.subtitles.fetchText(link, userAgent);
+    }
+
+    if (this.platform.platform === 'vidaa') {
+      const response = await firstValueFrom(this.http.post<Envelope<{ text: string }>>(`${this.apiUrl}/subtitles/file`, { link }));
+      return response.data.text;
     }
 
     throw new Error('Adding subtitles needs the phone, television or desktop app.');

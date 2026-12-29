@@ -250,6 +250,7 @@
     "unreadable": "Spremljena OpenSubtitles prijava bila je šifrovana starom lozinkom ovog računa, pa se više ne može pročitati. Ponovo povežite račun. Već spremljeni titlovi i dalje rade.",
     "enterBoth": "Upišite svoje OpenSubtitles korisničko ime i lozinku.",
     "useUsername": "Ovdje koristite OpenSubtitles korisničko ime, ne e-mail: aplikacije se mogu prijaviti samo korisničkim imenom. Vidi se na opensubtitles.com, na vašem profilu, kad ste prijavljeni.",
+    "addElsewhere": "Ovaj televizor ne može preuzeti titlove dok se vaš servis za sinhronizaciju ne ažurira. Dodajte titl na telefonu ili računaru i pojavit će se ovdje.",
     "usedUp": "Današnja preuzimanja su potrošena. Vraćaju se u {{at}}, za {{in}}.",
     "serviceUnreachable": "Servis računa nije dostupan. Pokušajte ponovo.",
     "serviceCouldNot": "Servis računa to nije mogao uraditi.",

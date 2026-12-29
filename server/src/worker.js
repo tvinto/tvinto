@@ -2170,7 +2170,71 @@ var isWebVtt = (text2) => /^﻿?WEBVTT(?:[ \t]|\r?\n|$)/.test(text2);
 var SUBTITLE_ROUTE = /^(GET|POST|DELETE) \/api\/subtitles\/([A-Za-z0-9-]{8,64})$/;
 var COLUMNS = `id, type, item_id, series_id, season, episode_num, name, language, release,
   file_id, hearing_impaired, offset_ms, created_at, updated_at`;
-var subtitlesConfig = async (env) => ok({ apiKey: env.OPENSUBTITLES_API_KEY?.trim() || null });
+var subtitlesConfig = async (env) => (
+  // `files`: this service has `subtitleFile`, which one from before it does not.
+  ok({ apiKey: env.OPENSUBTITLES_API_KEY?.trim() || null, files: true })
+);
+var fromOpenSubtitles = (link, base) => {
+  try {
+    const url = new URL(String(link), base);
+    const known = url.hostname === "opensubtitles.com" || url.hostname.endsWith(".opensubtitles.com");
+    return url.protocol === "https:" && !url.port && !url.username && known ? url : null;
+  } catch {
+    return null;
+  }
+};
+var subtitleFile = async (request) => {
+  const { link } = await readJson(request);
+  let url = fromOpenSubtitles(link);
+  if (!url) {
+    throw new HttpError("That is not a file from OpenSubtitles", 400);
+  }
+  for (let hops = 0; hops < 4; hops += 1) {
+    let response;
+    try {
+      response = await fetch(url.toString(), { redirect: "manual", headers: { Accept: "text/plain, */*", "User-Agent": "Tvinto" } });
+    } catch {
+      break;
+    }
+    if (response.status >= 300 && response.status < 400) {
+      url = fromOpenSubtitles(response.headers.get("Location") ?? "", url.toString());
+      if (!url) {
+        break;
+      }
+      continue;
+    }
+    if (!response.ok) {
+      break;
+    }
+    const file = await readUpTo(response, MAX_SUBTITLE_BYTES);
+    if (file === null) {
+      throw new HttpError("That file is larger than a subtitle should be", 413);
+    }
+    return ok({ text: file });
+  }
+  throw new HttpError("OpenSubtitles did not give the file. Try again.", 502);
+};
+var readUpTo = async (response, limit) => {
+  const reader = response.body?.getReader();
+  if (!reader) {
+    return "";
+  }
+  const decoder2 = new TextDecoder();
+  let read = 0;
+  let out = "";
+  for (; ; ) {
+    const { done, value } = await reader.read();
+    if (done) {
+      return out + decoder2.decode();
+    }
+    read += value.byteLength;
+    if (read > limit) {
+      await reader.cancel();
+      return null;
+    }
+    out += decoder2.decode(value, { stream: true });
+  }
+};
 var getSubtitleAccount = async (env, userId) => {
   const row = await env.DB.prepare("SELECT payload, updated_at FROM subtitle_accounts WHERE user_id = ?").bind(userId).first();
   return ok(row ? { payload: text(row["payload"]), updatedAt: text(row["updated_at"]) } : null);
@@ -2975,6 +3039,7 @@ var ACCOUNT_ROUTES = /* @__PURE__ */ new Set([
   "GET /api/devices/settings",
   "POST /api/devices/settings",
   "GET /api/subtitles/config",
+  "POST /api/subtitles/file",
   "GET /api/tmdb/config",
   "GET /api/tmdb/key",
   "POST /api/tmdb/key",
@@ -3013,6 +3078,7 @@ var KID_REFUSED = /* @__PURE__ */ new Set([
   "DELETE /api/tmdb/key"
 ]);
 var SETUP_REFUSED = /* @__PURE__ */ new Set([
+  "POST /api/subtitles/file",
   "POST /api/accounts/keys",
   "GET /api/accounts/invites",
   "POST /api/accounts/invites",
@@ -3020,6 +3086,7 @@ var SETUP_REFUSED = /* @__PURE__ */ new Set([
   "POST /api/subtitles"
 ]);
 var TOOL_REFUSED = /* @__PURE__ */ new Set([
+  "POST /api/subtitles/file",
   "POST /api/accounts/keys",
   "POST /api/family/key",
   "POST /api/family/managed-keys",
@@ -3177,6 +3244,8 @@ var handle = async (request, env) => {
       return forgetTmdbKey(env, userId);
     case "GET /api/subtitles/config":
       return subtitlesConfig(env);
+    case "POST /api/subtitles/file":
+      return subtitleFile(request);
     case "GET /api/subtitles/account":
       return getSubtitleAccount(env, userId);
     case "POST /api/subtitles/account":

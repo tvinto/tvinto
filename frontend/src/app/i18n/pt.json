@@ -247,6 +247,7 @@
     "unreadable": "O login salvo do OpenSubtitles foi criptografado com a senha antiga desta conta, então não pode mais ser lido. Vincule a conta de novo. As legendas já salvas continuam funcionando.",
     "enterBoth": "Digite seu nome de usuário e senha do OpenSubtitles.",
     "useUsername": "Use aqui seu nome de usuário do OpenSubtitles, não o e-mail: apps só conseguem entrar com o nome de usuário. Ele aparece em opensubtitles.com, no seu perfil, quando você está conectado.",
+    "addElsewhere": "Esta TV não consegue buscar legendas até que o seu serviço de sincronização seja atualizado. Adicione a legenda no celular ou no computador e ela aparecerá aqui.",
     "usedUp": "Os downloads de hoje acabaram. Voltam às {{at}}, em {{in}}.",
     "serviceUnreachable": "Não foi possível acessar o serviço de conta. Tente de novo.",
     "serviceCouldNot": "O serviço de conta não conseguiu fazer isso.",

@@ -247,6 +247,7 @@
     "unreadable": "The saved OpenSubtitles login was encrypted with this account's old password, so it cannot be read any more. Link the account again. Subtitles already saved still work.",
     "enterBoth": "Enter your OpenSubtitles username and password.",
     "useUsername": "Use your OpenSubtitles username here, not your email: apps can only sign in with the username. It is shown on opensubtitles.com when you are signed in, under your profile.",
+    "addElsewhere": "This television cannot fetch subtitle files until your sync service is updated. Add the subtitle on your phone or computer and it appears here.",
     "usedUp": "Today's downloads are used up. They come back at {{at}}, in {{in}}.",
     "serviceUnreachable": "The account service could not be reached. Try again.",
     "serviceCouldNot": "The account service could not do that.",
