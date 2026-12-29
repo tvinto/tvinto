@@ -62,8 +62,8 @@ class Setup:
                 self.problem, self.detail = error.kind, error.detail
             except television.client.PairingCancelled:
                 pass
-            except Exception as error:  # its words may hold an address, its kind doesn't
-                self.problem, self.detail = "unexpected", type(error).__name__
+            except Exception as error:
+                self.problem, self.detail = "unexpected", television.where(error)
             finally:
                 self.busy = ""
 

@@ -6,9 +6,11 @@ done on; build.py fetches the same release and this only calls it.
 import base64
 import hashlib
 import json
+import os
 import re
 import socket
 import ssl
+import traceback
 from concurrent.futures import ThreadPoolExecutor
 
 from core import client
@@ -19,6 +21,12 @@ NAME = "Tvinto"
 # What Sidee itself allows a tile's address.
 MOST_LETTERS = 300
 PIN_SECONDS = 90
+
+
+def where(error):
+    """An error's kind and the line it came from: its own words may hold an address."""
+    lines = [f"{os.path.basename(at.filename)}:{at.lineno}" for at in traceback.extract_tb(error.__traceback__)]
+    return " ".join([type(error).__name__, *lines[-3:]])
 
 
 class Failed(Exception):
@@ -106,7 +114,7 @@ def pair(host, wait_for_pin):
     except ValueError as error:
         raise Failed("pin_wrong" if "incorrect" in str(error) else "tv_refused", "") from None
     except OSError as error:
-        raise Failed("tv_closed", type(error).__name__) from None
+        raise Failed("tv_closed", where(error)) from None
 
 
 def add(address):
