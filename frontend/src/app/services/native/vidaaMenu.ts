@@ -7,10 +7,10 @@ import { linesAt } from './vidaaCues';
  * The menu over a film on a VIDAA television: subtitles, sound, speed and
  * picture, changed while it plays.
  *
- * Subtitles are drawn here, not by the television: that way the account's
- * size, colour and background apply, and they can be moved in time. The ones
- * added from OpenSubtitles always work. Those inside the file, and a second
- * sound track, are offered only where the television tells the page of them.
+ * Subtitles added to the account are drawn here: that way its size, colour and
+ * background apply, and they can be moved in time. Those inside the file the
+ * page can only switch on: the television names them, without a kind and often
+ * without a language, keeps their text to itself and draws them its own way.
  */
 
 export interface FilmTracksWanted {
@@ -108,14 +108,16 @@ export class VidaaFilmMenu {
   started(video: HTMLVideoElement): void {
     this.video = video;
     const subtitles = this.subtitles();
-    subtitles.forEach(track => (track.mode = 'hidden'));
     const named = (track: { language: string; label: string }) => ({ language: track.language, title: track.label, track });
     this.chosenSubtitle = this.wanted.subtitlesEnabled
       ? ((matchTrack(subtitles.map(named), { language: this.wanted.subtitleLanguage, title: this.wanted.subtitleTitle })?.track as TextTrack | undefined) ??
         // Added by hand for this very film: wanted, whatever language it says.
-        subtitles.find(track => this.added.some(one => one.label === track.label)) ??
+        subtitles.find(track => !this.inFile(track)) ??
+        // The set says "und" for languages it has no name for, Croatian among them.
+        subtitles.find(track => !track.language || track.language === 'und') ??
         null)
       : null;
+    this.showChosen();
     const audio = matchTrack(this.audio().map(named), { language: this.wanted.audioLanguage, title: this.wanted.audioTitle });
     if (audio) {
       this.hear(audio.track as AudioTrackLike);
@@ -154,7 +156,7 @@ export class VidaaFilmMenu {
     const heard = this.audio().find(track => track.enabled);
     return {
       subtitlesEnabled: this.chosenSubtitle !== null,
-      subtitleLanguage: this.chosenSubtitle?.language || this.wanted.subtitleLanguage,
+      subtitleLanguage: this.chosenSubtitle?.language.replace(/^und$/, '') || this.wanted.subtitleLanguage,
       subtitleTitle: this.chosenSubtitle?.label ?? '',
       audioLanguage: heard?.language || this.wanted.audioLanguage,
       audioTitle: heard?.label ?? this.wanted.audioTitle
@@ -166,7 +168,20 @@ export class VidaaFilmMenu {
   }
 
   private subtitles(): TextTrack[] {
-    return Array.from(this.video?.textTracks ?? []).filter(track => track.kind === 'subtitles' || track.kind === 'captions');
+    // The television leaves the kind of a track inside the file empty.
+    return Array.from(this.video?.textTracks ?? []).filter(track => !['metadata', 'chapters', 'descriptions'].includes(track.kind));
+  }
+
+  /** Inside the film's file, not one the player put beside it. */
+  private inFile(track: TextTrack): boolean {
+    return !Array.from(this.video?.querySelectorAll('track') ?? []).some(one => one.track === track);
+  }
+
+  private showChosen(): void {
+    for (const track of this.subtitles()) {
+      const wanted = track === this.chosenSubtitle;
+      track.mode = !this.inFile(track) ? 'hidden' : wanted ? 'showing' : 'disabled';
+    }
   }
 
   private audio(): AudioTrackLike[] {
@@ -200,11 +215,12 @@ export class VidaaFilmMenu {
         if (subtitles.length) {
           const next = stepped(subtitles.length + 1, at + 1, step) - 1;
           this.chosenSubtitle = next < 0 ? null : subtitles[next];
+          this.showChosen();
           this.changed = true;
         }
       }
     });
-    if (this.chosenSubtitle) {
+    if (this.chosenSubtitle && !this.inFile(this.chosenSubtitle)) {
       rows.push(
         {
           label: t('nativePlayer.film.timingLine'),
@@ -273,7 +289,7 @@ export class VidaaFilmMenu {
   }
 
   private drawSubtitle(): void {
-    const text = this.video && this.chosenSubtitle ? linesAt(this.chosenSubtitle.cues as unknown as ArrayLike<VTTCue> | null, this.video.currentTime - this.offset) : '';
+    const text = this.video && this.chosenSubtitle && !this.inFile(this.chosenSubtitle) ? linesAt(this.chosenSubtitle.cues as unknown as ArrayLike<VTTCue> | null, this.video.currentTime - this.offset) : '';
     const size = `${(2.6 * this.scale) / 100}vw`;
     if (this.subtitle.textContent === text && this.subtitle.style.fontSize === size) {
       return;
