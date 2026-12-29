@@ -1680,6 +1680,7 @@
       "speedNow": "Hitrost {0}",
       "speedTitle": "HITROST PREDVAJANJA",
       "normal": "{0} (običajno)",
+      "audioNoChoice": "TV ne ponuja izbire",
       "audioTitle": "Zvok",
       "subtitlesTitle": "Podnapisi",
       "pictureLine": "Slika",

@@ -1606,6 +1606,7 @@
       "speedNow": "Geschwindigkeit {0}",
       "speedTitle": "WIEDERGABEGESCHWINDIGKEIT",
       "normal": "{0} (normal)",
+      "audioNoChoice": "Dieser Fernseher bietet keine Auswahl",
       "audioTitle": "Audio",
       "subtitlesTitle": "Untertitel",
       "pictureLine": "Bild",

@@ -1680,6 +1680,7 @@
       "speedNow": "Скорость {0}",
       "speedTitle": "СКОРОСТЬ ВОСПРОИЗВЕДЕНИЯ",
       "normal": "{0} (обычная)",
+      "audioNoChoice": "Телевизор не даёт выбора",
       "audioTitle": "Звук",
       "subtitlesTitle": "Субтитры",
       "pictureLine": "Изображение",

@@ -1643,6 +1643,7 @@
       "speedNow": "Brzina {0}",
       "speedTitle": "BRZINA REPRODUKCIJE",
       "normal": "{0} (normalno)",
+      "audioNoChoice": "TV ne nudi izbor",
       "audioTitle": "Zvuk",
       "subtitlesTitle": "Titlovi",
       "pictureLine": "Slika",

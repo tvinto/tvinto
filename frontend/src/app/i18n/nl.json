@@ -1606,6 +1606,7 @@
       "speedNow": "Snelheid {0}",
       "speedTitle": "AFSPEELSNELHEID",
       "normal": "{0} (normaal)",
+      "audioNoChoice": "Deze tv biedt geen keuze",
       "audioTitle": "Geluid",
       "subtitlesTitle": "Ondertitels",
       "pictureLine": "Beeld",

@@ -1579,6 +1579,7 @@
       "speedNow": "Speed {0}",
       "speedTitle": "PLAYBACK SPEED",
       "normal": "{0} (normal)",
+      "audioNoChoice": "This TV offers no choice",
       "audioTitle": "Audio",
       "subtitlesTitle": "Subtitles",
       "pictureLine": "Picture",

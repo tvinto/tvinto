@@ -1606,6 +1606,7 @@
       "speedNow": "Hız {0}",
       "speedTitle": "OYNATMA HIZI",
       "normal": "{0} (normal)",
+      "audioNoChoice": "Bu televizyon seçenek sunmuyor",
       "audioTitle": "Ses",
       "subtitlesTitle": "Altyazılar",
       "pictureLine": "Görüntü",

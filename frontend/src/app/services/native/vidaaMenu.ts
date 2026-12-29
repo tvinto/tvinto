@@ -218,18 +218,23 @@ export class VidaaFilmMenu {
         }
       );
     }
+    // Always there, with how many the set knows of: it names none inside an
+    // MKV, and a missing row would not say whether it is the film or the set.
     const audio = this.audio();
-    if (audio.length > 1) {
-      const heard = Math.max(0, audio.findIndex(track => track.enabled));
-      rows.push({
-        label: t('nativePlayer.film.audioTitle'),
-        value: () => this.nameOf(audio[heard], t('nativePlayer.track.audioNumber').replace('{0}', String(heard + 1))),
-        change: step => {
+    const heard = Math.max(0, audio.findIndex(track => track.enabled));
+    rows.push({
+      label: t('nativePlayer.film.audioTitle'),
+      value: () =>
+        audio.length
+          ? `${this.nameOf(audio[heard], t('nativePlayer.track.audioNumber').replace('{0}', String(heard + 1)))} (${heard + 1}/${audio.length})`
+          : t('nativePlayer.film.audioNoChoice'),
+      change: step => {
+        if (audio.length > 1) {
           this.hear(audio[stepped(audio.length, heard, step)]);
           this.changed = true;
         }
-      });
-    }
+      }
+    });
     rows.push(
       {
         label: t('nativePlayer.film.speed'),

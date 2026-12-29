@@ -1606,6 +1606,7 @@
       "speedNow": "Брзина {0}",
       "speedTitle": "БРЗИНА НА РЕПРОДУКЦИЈА",
       "normal": "{0} (нормално)",
+      "audioNoChoice": "Телевизорот не нуди избор",
       "audioTitle": "Звук",
       "subtitlesTitle": "Титлови",
       "pictureLine": "Слика",

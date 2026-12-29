@@ -1606,6 +1606,7 @@
       "speedNow": "Velocidad {0}",
       "speedTitle": "VELOCIDAD DE REPRODUCCIÓN",
       "normal": "{0} (normal)",
+      "audioNoChoice": "Este televisor no ofrece opciones",
       "audioTitle": "Audio",
       "subtitlesTitle": "Subtítulos",
       "pictureLine": "Imagen",
