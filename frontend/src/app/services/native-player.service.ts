@@ -568,7 +568,9 @@ export class NativePlayerService {
         itemId: request.item?.id,
         number: run?.current.number,
         switching: !!run,
-        subtitles: this.tracksWanted(request).subtitlesEnabled ? request.subtitles : undefined,
+        subtitles: request.subtitles,
+        tracks: this.tracksWanted(request),
+        look: this.preferences.preferences(),
         onProgress: (positionSeconds, durationSeconds) => {
           if (request.item) {
             request.checkpoint?.reached(request.item.id, positionSeconds, durationSeconds);

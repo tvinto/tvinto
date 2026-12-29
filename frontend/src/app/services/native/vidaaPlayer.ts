@@ -7,6 +7,7 @@ import { osdGaveUp, osdSwitching } from '../../utils/mpv-osd.utils';
 import { t } from '../../utils/i18n';
 import { AddedSubtitle, ChannelDirectory, NativePlayResult, SwitchStreamRequest } from './nativePlayer';
 import { SwitchBridge, SwitchHandlers } from './switch-bridge';
+import { FilmTracksWanted, SubtitleLook, VidaaFilmMenu } from './vidaaMenu';
 import { RemoteKey, remoteDigit, remoteKey } from './vidaa';
 
 /**
@@ -36,6 +37,9 @@ export interface VidaaPlayRequest {
   /** Whether Up, Down and the channel keys change channel. */
   switching: boolean;
   subtitles?: AddedSubtitle[];
+  /** What to open a film with, and how its subtitles look. Absent for a channel. */
+  tracks?: FilmTracksWanted;
+  look?: SubtitleLook;
   onProgress?: (positionSeconds: number, durationSeconds: number) => void;
 }
 
@@ -124,6 +128,8 @@ class Session {
   private readonly meter: HTMLElement;
   private readonly note: HTMLElement;
   private readonly digits: HTMLElement;
+  /** Subtitles, sound, speed and picture: for a film. */
+  private readonly menu: VidaaFilmMenu | null;
 
   private hls: Hls | null = null;
   private mpegts: Mpegts.Player | null = null;
@@ -168,6 +174,8 @@ class Session {
     this.note = element('div', 'vidaa-note', this.root);
     this.digits = element('div', 'vidaa-digits', this.root);
     this.digits.hidden = true;
+    const { tracks, look } = request;
+    this.menu = !request.live && tracks && look ? new VidaaFilmMenu(this.root, request.subtitles ?? [], tracks, look) : null;
     document.body.appendChild(this.root);
 
     // On the window and captured: ahead of the page's own arrow keys and Back.
@@ -194,8 +202,9 @@ class Session {
       track.srclang = one.language;
       track.label = one.label;
       track.src = URL.createObjectURL(new Blob([one.text], { type: 'text/vtt' }));
-      track.default = video.textTracks.length === 0;
       video.appendChild(track);
+      // Read, and drawn by the menu.
+      track.track.mode = 'hidden';
     }
   }
 
@@ -382,6 +391,7 @@ class Session {
     this.note.hidden = true;
     this.lastTime = this.video.currentTime;
     this.lastMovedAt = Date.now();
+    this.menu?.started(this.video);
     this.showPanel();
     if (this.request.switching) {
       this.handlers()?.started();
@@ -520,6 +530,8 @@ class Session {
       }
       if (this.typed) {
         this.clearDigits();
+      } else if (key === 'back' && this.menu?.open) {
+        this.menu.hide();
       } else if (key === 'back' && this.request.switching && this.switched && !this.started) {
         this.ask('cancel');
       } else {
@@ -551,7 +563,16 @@ class Session {
     if (!this.started) {
       return;
     }
+    if (this.menu?.open && (key === 'up' || key === 'down' || key === 'left' || key === 'right' || key === 'ok')) {
+      this.menu.press(key);
+      return;
+    }
     switch (key) {
+      case 'up':
+      case 'down':
+      case 'info':
+        this.menu?.show();
+        return;
       case 'ok':
       case 'playPause':
         if (!repeat) {
@@ -677,6 +698,8 @@ class Session {
     const positionSeconds = this.request.live ? 0 : this.started ? this.video.currentTime : this.startAt;
     const durationSeconds = this.request.live ? 0 : this.duration();
     this.closed = true;
+    const chosen = this.menu?.chosen;
+    this.menu?.close();
     this.release();
     clearInterval(this.ticking);
     this.timers.forEach(timer => clearTimeout(timer));
@@ -691,7 +714,8 @@ class Session {
       played: this.played && !this.gaveUp,
       errorCode,
       itemId: this.current.itemId,
-      closedOutOfSightAt
+      closedOutOfSightAt,
+      ...chosen
     });
   }
 

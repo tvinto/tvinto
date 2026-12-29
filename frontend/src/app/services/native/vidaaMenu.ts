@@ -1,0 +1,286 @@
+import { SUBTITLE_SCALES, SubtitleBackground, SubtitleEdge, matchTrack } from '@shared/player';
+import { languageNames } from '../../utils/languages';
+import { t } from '../../utils/i18n';
+import { AddedSubtitle } from './nativePlayer';
+import { linesAt } from './vidaaCues';
+
+/**
+ * The menu over a film on a VIDAA television: subtitles, sound, speed and
+ * picture, changed while it plays.
+ *
+ * Subtitles are drawn here, not by the television: that way the account's
+ * size, colour and background apply, and they can be moved in time. The ones
+ * added from OpenSubtitles always work. Those inside the file, and a second
+ * sound track, are offered only where the television tells the page of them.
+ */
+
+export interface FilmTracksWanted {
+  subtitlesEnabled: boolean;
+  subtitleLanguage: string;
+  subtitleTitle: string;
+  audioLanguage: string;
+  audioTitle: string;
+}
+
+export interface SubtitleLook {
+  subtitleScale: number;
+  subtitleColour: string;
+  subtitleBackground: SubtitleBackground;
+  subtitleEdge: SubtitleEdge;
+}
+
+/** What the viewer chose, for next time; null when nothing was changed. */
+export type FilmTracksChosen = FilmTracksWanted | null;
+
+interface AudioTrackLike {
+  enabled: boolean;
+  language: string;
+  label: string;
+}
+
+interface Row {
+  label: string;
+  value: () => string;
+  change: (step: 1 | -1) => void;
+}
+
+const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+const PICTURES = [
+  { fit: 'contain', word: 'original' },
+  { fit: 'cover', word: 'fill' },
+  { fit: 'fill', word: 'stretch' }
+] as const;
+const TIMING_STEP = 0.5;
+
+const STYLE = `
+.vidaa-subtitle{position:absolute;left:8vw;right:8vw;bottom:5vw;text-align:center;line-height:1.3;white-space:pre-line;pointer-events:none}
+.vidaa-subtitle span{padding:.1em .4em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.vidaa-menu{position:absolute;top:4vw;right:4vw;width:42vw;padding:1.4vw;border-radius:1vw;background:rgba(8,20,37,.94);font-size:1.9vw}
+.vidaa-menu div{display:flex;justify-content:space-between;gap:2vw;padding:.9vw 1.2vw;border-radius:.6vw}
+.vidaa-menu div.on{background:#e6eefc;color:#081425}
+.vidaa-menu span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vidaa-menu div.on span:last-child::before{content:'\\2039\\00a0\\00a0'}
+.vidaa-menu div.on span:last-child::after{content:'\\00a0\\00a0\\203a'}
+`;
+
+const EDGES: Record<SubtitleEdge, string> = {
+  none: 'none',
+  outline: '0 0 .12em #000, .05em .05em 0 #000, -.05em -.05em 0 #000, .05em -.05em 0 #000, -.05em .05em 0 #000',
+  shadow: '.08em .08em .12em #000'
+};
+const GROUNDS: Record<SubtitleBackground, string> = { none: 'transparent', translucent: 'rgba(0,0,0,.55)', solid: '#000' };
+
+/** The next of a list, round the end. */
+const stepped = (length: number, at: number, step: 1 | -1): number => (at + step + length) % length;
+
+export class VidaaFilmMenu {
+  private readonly box = document.createElement('div');
+  private readonly subtitle = document.createElement('div');
+  private readonly names = languageNames();
+  private readonly drawing: ReturnType<typeof setInterval>;
+  private video: HTMLVideoElement | null = null;
+  private row = 0;
+
+  private chosenSubtitle: TextTrack | null = null;
+  private offset = 0;
+  private scale: number;
+  private speed = 1;
+  private picture = 0;
+  private changed = false;
+
+  constructor(
+    root: HTMLElement,
+    private readonly added: AddedSubtitle[],
+    private readonly wanted: FilmTracksWanted,
+    private readonly look: SubtitleLook
+  ) {
+    this.scale = look.subtitleScale;
+    const style = document.createElement('style');
+    style.textContent = STYLE;
+    this.subtitle.className = 'vidaa-subtitle';
+    this.box.className = 'vidaa-menu';
+    this.box.hidden = true;
+    root.append(style, this.subtitle, this.box);
+    this.drawing = setInterval(() => this.drawSubtitle(), 150);
+  }
+
+  /** The film has a picture: its tracks are known, and what was wanted is chosen. */
+  started(video: HTMLVideoElement): void {
+    this.video = video;
+    const subtitles = this.subtitles();
+    subtitles.forEach(track => (track.mode = 'hidden'));
+    const named = (track: { language: string; label: string }) => ({ language: track.language, title: track.label, track });
+    this.chosenSubtitle = this.wanted.subtitlesEnabled
+      ? ((matchTrack(subtitles.map(named), { language: this.wanted.subtitleLanguage, title: this.wanted.subtitleTitle })?.track as TextTrack | undefined) ??
+        // Added by hand for this very film: wanted, whatever language it says.
+        subtitles.find(track => this.added.some(one => one.label === track.label)) ??
+        null)
+      : null;
+    const audio = matchTrack(this.audio().map(named), { language: this.wanted.audioLanguage, title: this.wanted.audioTitle });
+    if (audio) {
+      this.hear(audio.track as AudioTrackLike);
+    }
+  }
+
+  get open(): boolean {
+    return !this.box.hidden;
+  }
+
+  show(): void {
+    this.row = 0;
+    this.box.hidden = false;
+    this.draw();
+  }
+
+  hide(): void {
+    this.box.hidden = true;
+  }
+
+  press(key: 'up' | 'down' | 'left' | 'right' | 'ok'): void {
+    const rows = this.rows();
+    if (key === 'up' || key === 'down') {
+      this.row = stepped(rows.length, this.row, key === 'down' ? 1 : -1);
+    } else {
+      rows[this.row]?.change(key === 'left' ? -1 : 1);
+    }
+    this.draw();
+  }
+
+  /** The tracks in use, once the viewer has changed one of them. */
+  get chosen(): FilmTracksChosen {
+    if (!this.changed) {
+      return null;
+    }
+    const heard = this.audio().find(track => track.enabled);
+    return {
+      subtitlesEnabled: this.chosenSubtitle !== null,
+      subtitleLanguage: this.chosenSubtitle?.language || this.wanted.subtitleLanguage,
+      subtitleTitle: this.chosenSubtitle?.label ?? '',
+      audioLanguage: heard?.language || this.wanted.audioLanguage,
+      audioTitle: heard?.label ?? this.wanted.audioTitle
+    };
+  }
+
+  close(): void {
+    clearInterval(this.drawing);
+  }
+
+  private subtitles(): TextTrack[] {
+    return Array.from(this.video?.textTracks ?? []).filter(track => track.kind === 'subtitles' || track.kind === 'captions');
+  }
+
+  private audio(): AudioTrackLike[] {
+    const tracks = (this.video as unknown as { audioTracks?: ArrayLike<AudioTrackLike> } | null)?.audioTracks;
+    return tracks ? Array.from(tracks) : [];
+  }
+
+  private hear(wanted: AudioTrackLike): void {
+    for (const track of this.audio()) {
+      track.enabled = track === wanted;
+    }
+  }
+
+  private nameOf(track: { language: string; label: string }, fallback: string): string {
+    return track.label || (track.language && track.language !== 'und' ? this.names(track.language) : '') || fallback;
+  }
+
+  private rows(): Row[] {
+    const rows: Row[] = [];
+    const subtitles = this.subtitles();
+    const at = this.chosenSubtitle ? subtitles.indexOf(this.chosenSubtitle) : -1;
+    rows.push({
+      label: t('nativePlayer.film.subtitlesTitle'),
+      value: () =>
+        !subtitles.length
+          ? t('nativePlayer.film.noSubtitlesFilm')
+          : at < 0
+            ? t('nativePlayer.track.off')
+            : this.nameOf(subtitles[at], t('nativePlayer.track.subtitlesNumber').replace('{0}', String(at + 1))),
+      change: step => {
+        if (subtitles.length) {
+          const next = stepped(subtitles.length + 1, at + 1, step) - 1;
+          this.chosenSubtitle = next < 0 ? null : subtitles[next];
+          this.changed = true;
+        }
+      }
+    });
+    if (this.chosenSubtitle) {
+      rows.push(
+        {
+          label: t('nativePlayer.film.timingLine'),
+          value: () => `${this.offset > 0 ? '+' : ''}${this.offset.toFixed(1)} s`,
+          change: step => (this.offset += step * TIMING_STEP)
+        },
+        {
+          label: t('subs.sizeGroup'),
+          value: () => `${this.scale}%`,
+          change: step => (this.scale = SUBTITLE_SCALES[Math.min(SUBTITLE_SCALES.length - 1, Math.max(0, SUBTITLE_SCALES.indexOf(this.scale) + step))])
+        }
+      );
+    }
+    const audio = this.audio();
+    if (audio.length > 1) {
+      const heard = Math.max(0, audio.findIndex(track => track.enabled));
+      rows.push({
+        label: t('nativePlayer.film.audioTitle'),
+        value: () => this.nameOf(audio[heard], t('nativePlayer.track.audioNumber').replace('{0}', String(heard + 1))),
+        change: step => {
+          this.hear(audio[stepped(audio.length, heard, step)]);
+          this.changed = true;
+        }
+      });
+    }
+    rows.push(
+      {
+        label: t('nativePlayer.film.speed'),
+        value: () => `${this.speed}x`,
+        change: step => {
+          this.speed = SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, SPEEDS.indexOf(this.speed) + step))];
+          if (this.video) {
+            this.video.playbackRate = this.speed;
+          }
+        }
+      },
+      {
+        label: t('nativePlayer.film.pictureLine'),
+        value: () => t(`nativePlayer.picture.${PICTURES[this.picture].word}`),
+        change: step => {
+          this.picture = stepped(PICTURES.length, this.picture, step);
+          if (this.video) {
+            this.video.style.objectFit = PICTURES[this.picture].fit;
+          }
+        }
+      }
+    );
+    return rows;
+  }
+
+  private draw(): void {
+    this.box.textContent = '';
+    this.rows().forEach((row, index) => {
+      const line = document.createElement('div');
+      line.classList.toggle('on', index === this.row);
+      for (const text of [row.label, row.value()]) {
+        line.appendChild(document.createElement('span')).textContent = text;
+      }
+      this.box.appendChild(line);
+    });
+  }
+
+  private drawSubtitle(): void {
+    const text = this.video && this.chosenSubtitle ? linesAt(this.chosenSubtitle.cues as unknown as ArrayLike<VTTCue> | null, this.video.currentTime - this.offset) : '';
+    const size = `${(2.6 * this.scale) / 100}vw`;
+    if (this.subtitle.textContent === text && this.subtitle.style.fontSize === size) {
+      return;
+    }
+    this.subtitle.textContent = '';
+    this.subtitle.style.fontSize = size;
+    if (text) {
+      const line = this.subtitle.appendChild(document.createElement('span'));
+      line.textContent = text;
+      line.style.color = this.look.subtitleColour;
+      line.style.background = GROUNDS[this.look.subtitleBackground];
+      line.style.textShadow = EDGES[this.look.subtitleEdge];
+    }
+  }
+}

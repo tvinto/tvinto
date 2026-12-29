@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { TextDecoder } from 'node:util';
 import { remoteKey, setupFromHash, takeVidaaSetup } from './vidaa';
+import { linesAt } from './vidaaCues';
 import { waysToPlay } from './vidaaPlayer';
 
 // Every Chromium has it; jsdom does not.
@@ -99,5 +100,22 @@ describe('ways to open a stream', () => {
 
   it('does not make up an MPEG-TS address for a playlist channel', () => {
     expect(waysToPlay('http://tv.example/a/index.m3u8?token=1', true).map(one => one.way)).toEqual(['native-hls', 'hls']);
+  });
+});
+
+describe('subtitles drawn over a film', () => {
+  const cues = [
+    { startTime: 1, endTime: 3, text: '<i>Dobro jutro.</i>' },
+    { startTime: 2, endTime: 4, text: '{\\an8}Gore' }
+  ];
+
+  it('shows what is said now, without its markup', () => {
+    expect(linesAt(cues, 2.5)).toBe('Dobro jutro.\nGore');
+    expect(linesAt(cues, 3.5)).toBe('Gore');
+  });
+
+  it('shows nothing between lines, or before a track is read', () => {
+    expect(linesAt(cues, 4)).toBe('');
+    expect(linesAt(null, 2)).toBe('');
   });
 });
