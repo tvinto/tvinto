@@ -1,0 +1,154 @@
+<!doctype html>
+<!-- What a VIDAA television's own player tells a page about a film: sound
+     tracks, subtitles inside the file, subtitles beside it, speed. Plays two
+     films for a short while each, one connection at a time. Shows no address,
+     username or password; what the screen says goes to the computer the page
+     came from (serve/main.go), and nowhere else. Written for old Chromium. -->
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tvinto test filma</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#e8eefc;font:1.4vw/1.4 sans-serif}
+video{position:fixed;top:0;left:0;width:100%;height:100%}
+#panel{position:fixed;left:2vw;top:2vw;width:52vw;padding:1.2vw 1.6vw;border-radius:.6vw;background:rgba(8,20,37,.85)}
+#verdict{margin:0 0 .6vw;font-size:1.9vw}
+#rows div{display:flex;border-top:1px solid #33456a;padding:.15vw 0}
+#rows span:first-child{flex:0 0 16vw;color:#aab6cf}
+#own{position:fixed;left:0;right:0;bottom:4vw;text-align:center;color:#ffe14d;font-size:3vw;text-shadow:0 0 .4vw #000}
+</style>
+</head>
+<body>
+<div id="panel"><p id="verdict">Provjeravam...</p><div id="rows"></div></div>
+<div id="own"></div>
+<script>
+(function () {
+  var byId = function (id) { return document.getElementById(id); };
+  var hash = location.hash, setup = null, video = null, lines = [];
+  history.replaceState(null, '', location.pathname);
+  try {
+    var packed = /^#setup=(.+)$/.exec(hash)[1].replace(/-/g, '+').replace(/_/g, '/');
+    setup = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(packed), function (c) { return c.charCodeAt(0); })));
+  } catch (_) { /* said below */ }
+
+  function row(name, value) {
+    var line = document.createElement('div'), label = document.createElement('span'), text = document.createElement('span');
+    label.textContent = name; text.textContent = value;
+    line.appendChild(label); line.appendChild(text); byId('rows').appendChild(line);
+    lines.push([name, value]);
+  }
+  function verdict(text) { byId('verdict').textContent = text; }
+  function wait(ms) { return new Promise(function (done) { setTimeout(done, ms); }); }
+  function until(test, ms) {
+    var from = Date.now();
+    return new Promise(function (done) {
+      var look = setInterval(function () {
+        var yes = false;
+        try { yes = test(); } catch (_) { /* not yet */ }
+        if (yes || Date.now() - from > ms) { clearInterval(look); done(yes ? Date.now() - from : -1); }
+      }, 100);
+    });
+  }
+  function api(action, extra) {
+    return Promise.race([
+      fetch(setup[0] + '/player_api.php?username=' + encodeURIComponent(setup[1]) + '&password=' + encodeURIComponent(setup[2]) + '&action=' + action + (extra || '')).then(function (answer) {
+        if (!answer.ok) throw new Error('HTTP ' + answer.status);
+        return answer.json();
+      }),
+      wait(30000).then(function () { throw new Error('nema odgovora'); })
+    ]);
+  }
+  function stop() {
+    if (video) { video.removeAttribute('src'); video.load(); video.remove(); video = null; }
+    byId('own').textContent = '';
+  }
+  function list(tracks, describe) {
+    if (!tracks) return 'TV ih ne daje stranici';
+    var all = [];
+    for (var i = 0; i < tracks.length; i++) all.push(describe(tracks[i]));
+    return tracks.length + (all.length ? ': ' + all.join(', ') : '');
+  }
+
+  function film(kind, one) {
+    verdict('Puštam jedan ' + kind + ' film, oko pola minute...');
+    video = document.createElement('video');
+    video.autoplay = true;
+    document.body.insertBefore(video, document.body.firstChild);
+    video.src = setup[0] + '/movie/' + encodeURIComponent(setup[1]) + '/' + encodeURIComponent(setup[2]) + '/' + one.stream_id + '.' + one.container_extension;
+    video.play().catch(function (error) { if (error.name === 'NotAllowedError') verdict('Pritisni OK na daljinskom.'); });
+    var beside = null;
+    return until(function () { return video.currentTime > 0.5 && video.readyState >= 2; }, 25000).then(function (took) {
+      if (took < 0) { row(kind, 'ne pušta (greška ' + (video.error ? video.error.code : 'nema') + ')'); return; }
+      row(kind, video.videoWidth + 'x' + video.videoHeight + ' za ' + (took / 1000).toFixed(1) + ' s, trajanje ' + Math.round(video.duration) + ' s');
+      row(kind + ' zvuk', list(video.audioTracks, function (t) { return (t.language || '?') + (t.enabled ? '*' : ''); }));
+      row(kind + ' titlovi u filmu', list(video.textTracks, function (t) { return (t.language || '?') + ' ' + t.kind; }));
+      var inside = [];
+      for (var i = 0; i < video.textTracks.length; i++) { video.textTracks[i].mode = 'hidden'; inside.push(video.textTracks[i]); }
+      // Subtitles beside the film: read by the page, drawn by the page.
+      var start = Math.floor(video.currentTime);
+      var two = function (n) { return (n < 10 ? '0' : '') + n; };
+      var stamp = function (s) { return two(Math.floor(s / 3600)) + ':' + two(Math.floor(s / 60) % 60) + ':' + two(s % 60) + '.000'; };
+      beside = document.createElement('track');
+      beside.kind = 'subtitles';
+      beside.src = URL.createObjectURL(new Blob(['WEBVTT\n\n' + stamp(start) + ' --> ' + stamp(start + 600) + '\nTITL OD PREGLEDNIKA\n'], { type: 'text/vtt' }));
+      video.appendChild(beside);
+      beside.track.mode = 'showing';
+      byId('own').textContent = 'TITL OD TVINTA';
+      return wait(8000).then(function () {
+        row(kind + ' titl uz film', beside.track.cues ? beside.track.cues.length + ' učitan, ' + (beside.track.activeCues && beside.track.activeCues.length ? 'aktivan' : 'nije aktivan') : 'nije učitan');
+        if (inside.length) row(kind + ' titl iz filma', inside.map(function (t) { return t.cues ? t.cues.length : 'ne'; }).join(' / ') + ' redaka');
+        var tracks = video.audioTracks;
+        if (!tracks || tracks.length < 2) return;
+        var at = video.currentTime;
+        tracks[0].enabled = false; tracks[1].enabled = true;
+        return wait(5000).then(function () { row(kind + ' drugi zvuk', (tracks[1].enabled ? 'prihvaćen' : 'odbijen') + ', film ' + (video && video.currentTime > at + 1 ? 'ide dalje' : 'stoji')); });
+      }).then(function () {
+        var to = Math.min(600, video.duration / 2);
+        video.currentTime = to;
+        return until(function () { return !video.seeking && video.currentTime > to + 0.5; }, 15000).then(function (ms) { row(kind + ' skok', ms < 0 ? 'ne ide' : (ms / 1000).toFixed(1) + ' s'); });
+      }).then(function () {
+        video.playbackRate = 1.5;
+        var from = video.currentTime;
+        return wait(4000).then(function () { row(kind + ' brzina 1,5', ((video.currentTime - from) / 4).toFixed(2) + 'x'); });
+      });
+    }).catch(function (error) { row(kind, 'greška: ' + error.name); }).then(function () {
+      stop();
+      // One connection is allowed, and a closed one counts for a moment longer.
+      return wait(3000);
+    });
+  }
+
+  function tell() {
+    if (!/^(localhost|[\d.]+)$/.test(location.hostname)) return;
+    fetch('keep/result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ at: new Date().toISOString(), verdict: 'FILM', rows: lines, keys: [] }) }).catch(function () { /* the screen says it too */ });
+  }
+
+  function find(categories, at, found) {
+    if (at >= Math.min(categories.length, 8) || (found.mkv && found.mp4)) return Promise.resolve(found);
+    return api('get_vod_streams', '&category_id=' + encodeURIComponent(categories[at].category_id)).then(function (films) {
+      (Array.isArray(films) ? films : []).forEach(function (one) {
+        var ending = String(one.container_extension).toLowerCase();
+        if ((ending === 'mkv' || ending === 'mp4') && !found[ending]) found[ending] = one;
+      });
+      return find(categories, at + 1, found);
+    });
+  }
+
+  addEventListener('keydown', function (event) {
+    if (event.keyCode === 13 && video && video.paused) video.play().catch(function () { /* the wait says */ });
+    if ([8, 27, 461, 10009].indexOf(event.keyCode) >= 0) { event.preventDefault(); stop(); location.href = './' + hash; }
+  });
+  if (!setup) { verdict('Adresa je bez podataka pretplate.'); return; }
+  api('get_vod_categories').then(function (categories) {
+    if (!Array.isArray(categories) || !categories.length) throw new Error('nema filmova');
+    var multi = function (one) { return /multi|ex.?yu|hrvat|netflix/i.test(one.category_name) ? 0 : 1; };
+    return find(categories.sort(function (a, b) { return multi(a) - multi(b); }), 0, {});
+  }).then(function (found) {
+    if (!found.mkv && !found.mp4) throw new Error('nema mkv ni mp4 filma');
+    return (found.mkv ? film('MKV', found.mkv) : Promise.resolve()).then(function () { return found.mp4 ? film('MP4', found.mp4) : null; });
+  }).then(function () { verdict('Gotovo. Natrag otvara Tvinto.'); }, function (error) { row('Greška', error.message); verdict('Nije uspjelo.'); }).then(tell);
+})();
+</script>
+</body>
+</html>

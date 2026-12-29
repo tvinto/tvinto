@@ -2,7 +2,7 @@
 //
 // The same web app, in dist/vidaa, with three differences: config.js says what
 // it runs on (services/native/vidaa.ts), scripts and styles are written for
-// the older Chromium in these sets, and two pages come with it -- test.html,
+// the older Chromium in these sets, and pages come with it -- test.html,
 // which says what a set can do, and tile.html, which makes a tile's address.
 //
 // It has to be served over plain http: a page from https may not load from an
@@ -176,7 +176,7 @@ AbortSignal.timeout = AbortSignal.timeout || function (ms) {
 `
 );
 
-for (const page of ['test.html', 'tile.html']) {
+for (const page of ['test.html', 'tile.html', 'film.html']) {
   copyFileSync(join(root, 'vidaa', page), join(out, page));
 }
 // The page a static host answers an address of the app's own with (surge.sh's name for it).
