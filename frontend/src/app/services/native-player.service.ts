@@ -344,7 +344,8 @@ export class NativePlayerService {
     if (this.platform.platform === 'vidaa') {
       // Before anything is waited for: until the player is there, Back belongs to the page.
       const played = await this.playInTheTelevision(request);
-      return this.remember(this.switchedRequest(request, played), played);
+      request = this.episodeRequest(this.switchedRequest(request, played), played);
+      return this.remember(request, played);
     }
 
     request = { ...request, subtitles: request.subtitles ?? (await this.addedSubtitles(request)) };
@@ -559,6 +560,8 @@ export class NativePlayerService {
     this.lastEngine = 'vidaa';
     const run = request.channelKeys ? request.channels : undefined;
     const stopListening = run ? await this.listenForSwitching(run, vidaaBridge) : null;
+    const episodes = request.presentation?.kind === 'episode' && request.item ? request.episodes : undefined;
+    this.episodeOpened = null;
     try {
       const playing = playOnVidaa({
         url: request.url,
@@ -573,10 +576,19 @@ export class NativePlayerService {
         subtitles: request.subtitles ?? this.addedSubtitles(request),
         tracks: this.tracksWanted(request),
         look: { ...this.preferences.preferences(), languageName: languageNames() },
-        onProgress: (positionSeconds, durationSeconds) => {
-          if (request.item) {
-            request.checkpoint?.reached(request.item.id, positionSeconds, durationSeconds);
+        onProgress: (itemId, positionSeconds, durationSeconds) => {
+          if (itemId) {
+            request.checkpoint?.reached(itemId, positionSeconds, durationSeconds);
           }
+        },
+        creditsStartMs: request.skips?.find(one => one.kind === 'credits')?.startMs,
+        episodes: episodes && {
+          ahead: itemId => episodes.ahead(itemId),
+          left: (itemId, positionSeconds, durationSeconds, to) => {
+            episodes.left(itemId, positionSeconds, durationSeconds);
+            this.episodeOpened = { itemId: to.itemId, url: to.url, presentation: { kind: 'episode', heading: to.showName, title: to.title, poster: to.poster } };
+          },
+          subtitles: itemId => this.addedSubtitles({ ...request, item: request.item && { ...request.item, id: itemId } })
         }
       });
       if (run) {

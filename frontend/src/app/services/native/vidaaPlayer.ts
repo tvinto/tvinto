@@ -4,10 +4,12 @@ import { ChannelBanner } from '../../utils/player-banner.utils';
 import { clockTime, minutesLeft, percentThrough } from '../../utils/channel-display.utils';
 import { formatTimecode } from '../../utils/progress.utils';
 import { osdGaveUp, osdSwitching } from '../../utils/mpv-osd.utils';
+import { AheadEpisode, EpisodesAhead } from '../../utils/film-presentation.utils';
 import { t } from '../../utils/i18n';
+import { NextCard } from './vidaaNextCard';
 import { AddedSubtitle, ChannelDirectory, NativePlayResult, SwitchStreamRequest } from './nativePlayer';
 import { SwitchBridge, SwitchHandlers } from './switch-bridge';
-import { FilmTracksWanted, SubtitleLook, VidaaFilmMenu } from './vidaaMenu';
+import { FilmTracksChosen, FilmTracksWanted, SubtitleLook, VidaaFilmMenu } from './vidaaMenu';
 import { RemoteKey, playerClosed, remoteDigit, remoteKey } from './vidaa';
 
 /**
@@ -41,7 +43,19 @@ export interface VidaaPlayRequest {
   /** What to open a film with, and how its subtitles look. Absent for a channel. */
   tracks?: FilmTracksWanted;
   look?: SubtitleLook;
-  onProgress?: (positionSeconds: number, durationSeconds: number) => void;
+  onProgress?: (itemId: string | null, positionSeconds: number, durationSeconds: number) => void;
+  /** Where the credits start, when it is known. */
+  creditsStartMs?: number;
+  /** For an episode: what follows it. */
+  episodes?: VidaaEpisodes;
+}
+
+/** What going on to the next episode needs from the page. */
+export interface VidaaEpisodes {
+  ahead(itemId: string): Promise<EpisodesAhead>;
+  /** An episode was left for a later one, having got this far. */
+  left(itemId: string, positionSeconds: number, durationSeconds: number, to: AheadEpisode): void;
+  subtitles(itemId: string): Promise<AddedSubtitle[]>;
 }
 
 /** How long a way of opening a stream has to show a picture. */
@@ -66,6 +80,8 @@ const RECONNECT_WINDOW_MS = 10 * 60_000;
 const PANEL_MS = 4000;
 const DIGITS_MS = 1500;
 const PROGRESS_MS = 60_000;
+/** The next episode is offered in the last of this one, or from its credits on. */
+const CARD_BEFORE_END_SECONDS = 30;
 const WAY_KEY = 'tvinto_vidaa_way';
 
 /** The address of a live channel with the other ending, for a provider that serves both. */
@@ -144,6 +160,14 @@ class Session {
   private readonly digits: HTMLElement;
   /** Subtitles, sound, speed and picture: for a film. */
   private menu: VidaaFilmMenu | null = null;
+  /** Chosen in an episode before this one. */
+  private chosenBefore: FilmTracksChosen = null;
+
+  private readonly card: NextCard;
+  private ahead: EpisodesAhead | null = null;
+  /** Offered for this episode already, and answered. */
+  private cardDone = false;
+  private creditsStartMs: number;
 
   private hls: Hls | null = null;
   private mpegts: Mpegts.Player | null = null;
@@ -189,6 +213,8 @@ class Session {
     this.note = element('div', 'vidaa-note', this.root);
     this.digits = element('div', 'vidaa-digits', this.root);
     this.digits.hidden = true;
+    this.creditsStartMs = request.creditsStartMs ?? 0;
+    this.card = new NextCard(this.root);
     document.body.appendChild(this.root);
 
     // On the window and captured: ahead of the page's own arrow keys and Back.
@@ -201,13 +227,98 @@ class Session {
   }
 
   private async begin(): Promise<void> {
+    const { live, tracks, look } = this.request;
+    this.lookAhead();
     this.added = (await this.request.subtitles) ?? [];
     if (this.closed) {
       return;
     }
-    const { live, tracks, look } = this.request;
     this.menu = !live && tracks && look ? new VidaaFilmMenu(this.root, this.added, tracks, look) : null;
     void this.open(Math.max(0, letGoAt + LET_GO_MS - performance.now()));
+  }
+
+  // --- The next episode --------------------------------------------------
+
+  /** What follows the episode on screen, for the end of it: nothing waits for the answer. */
+  private lookAhead(): void {
+    const { itemId } = this.current;
+    this.ahead = null;
+    if (!this.request.episodes || !itemId) {
+      return;
+    }
+    this.request.episodes.ahead(itemId).then(
+      ahead => {
+        if (this.current.itemId === itemId) {
+          this.ahead = ahead;
+        }
+      },
+      () => undefined
+    );
+  }
+
+  private offerNext(): void {
+    const duration = this.duration();
+    const at = this.video.currentTime;
+    const inCredits = this.creditsStartMs > 0 && at * 1000 >= this.creditsStartMs && this.creditsStartMs < duration * 1000;
+    if (!this.ahead || this.cardDone || this.card.open || this.seekTo !== null || !duration || !(inCredits || duration - at <= CARD_BEFORE_END_SECONDS)) {
+      return;
+    }
+    if (this.card.offer(this.ahead)) {
+      this.menu?.hide();
+      this.panel.hidden = true;
+    }
+  }
+
+  /** The card's first button, or its second. */
+  private answerCard(yes: boolean): void {
+    const coming = this.ahead?.ahead[0] ?? this.ahead?.nextSeason;
+    this.card.close();
+    this.cardDone = true;
+    if (yes) {
+      if (coming) {
+        void this.goOn(coming);
+      } else {
+        this.close(null);
+      }
+    }
+  }
+
+  /** Goes on to a later episode in the open player, with the sound and subtitles as they were. */
+  private async goOn(coming: AheadEpisode): Promise<void> {
+    const { episodes, look, tracks } = this.request;
+    if (!episodes || !this.current.itemId) {
+      return;
+    }
+    episodes.left(this.current.itemId, this.video.currentTime, this.duration(), coming);
+    const before = this.menu;
+    this.chosenBefore = before?.chosen ?? this.chosenBefore;
+    before?.close();
+    this.menu = null;
+    this.release();
+    const opening = this.opening;
+    this.started = false;
+    this.played = false;
+    this.cardDone = false;
+    this.seekTo = null;
+    clearTimeout(this.timers.get('seek'));
+    this.startAt = 0;
+    this.url = coming.url;
+    this.creditsStartMs = coming.skips?.find(one => one.kind === 'credits')?.startMs ?? 0;
+    this.current = { itemId: coming.itemId, number: '', name: [coming.showName, coming.title].filter(Boolean).join(' · '), banner: null };
+    this.lastProgressAt = Date.now();
+    this.say(t('player.loading'));
+    this.showPanel(true);
+    this.lookAhead();
+    const letGo = this.pause(LET_GO_MS);
+    this.added = await episodes.subtitles(coming.itemId).catch(() => []);
+    await letGo;
+    if (this.closed || opening !== this.opening) {
+      return;
+    }
+    if (tracks && look) {
+      this.menu = new VidaaFilmMenu(this.root, this.added, { ...tracks, ...this.chosenBefore }, look, before?.place);
+    }
+    void this.open(0);
   }
 
   // --- Opening a stream --------------------------------------------------
@@ -468,7 +579,12 @@ class Session {
     if (this.request.live) {
       this.brokeOff(video, 'NETWORK_ENDED');
     } else if (video === this.video && this.started) {
-      this.close(null);
+      const coming = this.ahead?.ahead[0];
+      if (coming && !this.cardDone) {
+        this.answerCard(true);
+      } else {
+        this.close(null);
+      }
     }
   }
 
@@ -492,7 +608,11 @@ class Session {
     }
     if (!this.request.live && now - this.lastProgressAt >= PROGRESS_MS) {
       this.lastProgressAt = now;
-      this.request.onProgress?.(at, this.duration());
+      this.request.onProgress?.(this.current.itemId, at, this.duration());
+    }
+    this.offerNext();
+    if (this.card.open && !this.video.paused && this.card.count()) {
+      this.answerCard(true);
     }
   }
 
@@ -566,6 +686,8 @@ class Session {
       }
       if (this.typed) {
         this.clearDigits();
+      } else if (key === 'back' && this.card.open) {
+        this.answerCard(false);
       } else if (key === 'back' && this.menu?.open) {
         this.menu.hide();
       } else if (key === 'back' && this.request.switching && this.switched && !this.started) {
@@ -597,6 +719,14 @@ class Session {
       return;
     }
     if (!this.started) {
+      return;
+    }
+    if (this.card.open && (key === 'up' || key === 'down' || key === 'left' || key === 'right' || key === 'ok')) {
+      if (key === 'left' || key === 'right') {
+        this.card.focus(key === 'left');
+      } else if (key === 'ok' && !repeat) {
+        this.answerCard(this.card.onFirst);
+      }
       return;
     }
     if (this.menu?.open && (key === 'up' || key === 'down' || key === 'left' || key === 'right' || key === 'ok')) {
@@ -734,7 +864,7 @@ class Session {
     const positionSeconds = this.request.live ? 0 : this.started ? this.video.currentTime : this.startAt;
     const durationSeconds = this.request.live ? 0 : this.duration();
     this.closed = true;
-    const chosen = this.menu?.chosen;
+    const chosen = this.menu?.chosen ?? this.chosenBefore;
     this.menu?.close();
     this.release();
     clearInterval(this.ticking);

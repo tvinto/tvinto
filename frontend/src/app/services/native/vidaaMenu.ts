@@ -33,6 +33,13 @@ export interface SubtitleLook {
 /** What the viewer chose, for next time; null when nothing was changed. */
 export type FilmTracksChosen = FilmTracksWanted | null;
 
+/** Which of the tracks was on, for the next episode of the show: the television leaves most of them without a name. */
+export interface TrackPlace {
+  /** The languages of all of them, to know the same set of tracks by. */
+  among: string;
+  at: number;
+}
+
 interface AudioTrackLike {
   enabled: boolean;
   language: string;
@@ -93,7 +100,8 @@ export class VidaaFilmMenu {
     root: HTMLElement,
     private readonly added: AddedSubtitle[],
     private readonly wanted: FilmTracksWanted,
-    private readonly look: SubtitleLook
+    private readonly look: SubtitleLook,
+    private readonly before: TrackPlace | null = null
   ) {
     this.scale = look.subtitleScale;
     const style = document.createElement('style');
@@ -111,7 +119,8 @@ export class VidaaFilmMenu {
     const subtitles = this.subtitles();
     const named = (track: { language: string; label: string }) => ({ language: track.language, title: track.label, track });
     this.chosenSubtitle = this.wanted.subtitlesEnabled
-      ? ((matchTrack(subtitles.map(named), { language: this.wanted.subtitleLanguage, title: this.wanted.subtitleTitle })?.track as TextTrack | undefined) ??
+      ? ((this.before?.among === this.amongFile() ? this.fileTracks()[this.before.at] : undefined) ??
+        (matchTrack(subtitles.map(named), { language: this.wanted.subtitleLanguage, title: this.wanted.subtitleTitle })?.track as TextTrack | undefined) ??
         // Added by hand for this very film: wanted, whatever language it says.
         subtitles.find(track => !this.inFile(track)) ??
         // The set says "und" for languages it has no name for, Croatian among them.
@@ -164,8 +173,27 @@ export class VidaaFilmMenu {
     };
   }
 
+  /** Where the subtitles in use stand among those of the file, or null when they are not from it. */
+  get place(): TrackPlace | null {
+    const at = this.chosenSubtitle ? this.fileTracks().indexOf(this.chosenSubtitle) : -1;
+    return at < 0 ? null : { among: this.amongFile(), at };
+  }
+
+  /** Ends it, and takes it off the screen: the next episode has one of its own. */
   close(): void {
     clearInterval(this.drawing);
+    this.subtitle.remove();
+    this.box.remove();
+  }
+
+  private fileTracks(): TextTrack[] {
+    return this.subtitles().filter(track => this.inFile(track));
+  }
+
+  private amongFile(): string {
+    return this.fileTracks()
+      .map(track => track.language)
+      .join(',');
   }
 
   private subtitles(): TextTrack[] {
