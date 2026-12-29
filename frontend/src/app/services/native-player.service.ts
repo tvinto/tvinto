@@ -14,6 +14,7 @@ import { SwitchAction, SwitchEvent, SwitchState, nextSwitch, startSwitching } fr
 import { ChannelBanner } from '../utils/player-banner.utils';
 import { DesktopVideoService, playingTarget } from './desktop-video.service';
 import { DesktopPlayerBridge, SwitchBridge, androidBridge, desktopBridge } from './native/switch-bridge';
+import { languageNames } from '../utils/languages';
 import { playOnVidaa, vidaaBridge } from './native/vidaaPlayer';
 import { tooBigToDecodeInSoftware } from '../utils/failure-messages.utils';
 import { AheadEpisode, EpisodesAhead, FilmPresentation, ShowSeasons } from '../utils/film-presentation.utils';
@@ -570,7 +571,7 @@ export class NativePlayerService {
         switching: !!run,
         subtitles: request.subtitles,
         tracks: this.tracksWanted(request),
-        look: this.preferences.preferences(),
+        look: { ...this.preferences.preferences(), languageName: languageNames() },
         onProgress: (positionSeconds, durationSeconds) => {
           if (request.item) {
             request.checkpoint?.reached(request.item.id, positionSeconds, durationSeconds);

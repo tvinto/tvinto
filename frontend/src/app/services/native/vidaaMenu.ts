@@ -1,5 +1,4 @@
 import { SUBTITLE_SCALES, SubtitleBackground, SubtitleEdge, matchTrack } from '@shared/player';
-import { languageNames } from '../../utils/languages';
 import { t } from '../../utils/i18n';
 import { AddedSubtitle } from './nativePlayer';
 import { linesAt } from './vidaaCues';
@@ -27,6 +26,8 @@ export interface SubtitleLook {
   subtitleColour: string;
   subtitleBackground: SubtitleBackground;
   subtitleEdge: SubtitleEdge;
+  /** A language code in the app's words. */
+  languageName: (code: string) => string;
 }
 
 /** What the viewer chose, for next time; null when nothing was changed. */
@@ -76,7 +77,6 @@ const stepped = (length: number, at: number, step: 1 | -1): number => (at + step
 export class VidaaFilmMenu {
   private readonly box = document.createElement('div');
   private readonly subtitle = document.createElement('div');
-  private readonly names = languageNames();
   private readonly drawing: ReturnType<typeof setInterval>;
   private video: HTMLVideoElement | null = null;
   private row = 0;
@@ -181,7 +181,7 @@ export class VidaaFilmMenu {
   }
 
   private nameOf(track: { language: string; label: string }, fallback: string): string {
-    return track.label || (track.language && track.language !== 'und' ? this.names(track.language) : '') || fallback;
+    return track.label || (track.language && track.language !== 'und' ? this.look.languageName(track.language) : '') || fallback;
   }
 
   private rows(): Row[] {
