@@ -23,11 +23,11 @@ export const isSportId = (id: unknown): id is SportId => (SPORT_IDS as readonly 
 const WORDS: ReadonlyArray<[SportId, string]> = [
   ['americanFootball', 'nfl|ncaa football|college football|american football|ameri[ck]\\w* (?:nogomet|fudbal|football)|football americano|super bowl'],
   ['rugby', 'rugby|ragbi|six nations|gallagher prem'],
-  ['handball', 'handball|rukomet|handbal|balonmano|ehf'],
-  ['volleyball', 'volleyball|odbojka|voleibol|volley|pallavolo|siatkowka'],
+  ['handball', 'гандбол|ракомет|handball|rukomet|handbal|balonmano|ehf'],
+  ['volleyball', 'волеибол|одбојка|volleyball|odbojka|voleibol|volley|pallavolo|siatkowka'],
   ['waterpolo', 'waterpolo|water polo|vaterpolo|wasserball'],
-  ['basketball', 'basketball|basket|kosarka|koszykowka|baloncesto|nba|wnba|euroleague|evroliga|euroliga|eurocup|aba liga|acb'],
-  ['hockey', 'hokej|ice hockey|eishockey|hockey|nhl|khl|spengler'],
+  ['basketball', 'баскетбол|кошарка|basketball|basket|kosarka|koszykowka|baloncesto|nba|wnba|euroleague|evroliga|euroliga|eurocup|aba liga|acb'],
+  ['hockey', 'хоккеи|хокеј|hokej|ice hockey|eishockey|hockey|nhl|khl|spengler'],
   ['baseball', 'baseball|bejzbol|bejzbal|mlb|world series'],
   ['cricket', 'cricket|kriket|the hundred|big bash|ipl|test match'],
   ['motorsport', 'formula|formel|f1|f2|f3|moto ?gp|moto ?[23]|moto ?sport|motorsport|motocross|motorne utrke|auto trke|wrc|nascar|indycar|superbike|superbikes|enduro|dtm|le mans|reli|rally'],
@@ -39,8 +39,8 @@ const WORDS: ReadonlyArray<[SportId, string]> = [
   ['snooker', 'snooker|snuker|bilijar|biljar|pool billiard'],
   ['golf', 'golf|pga|ryder cup|dp world tour|liv golf'],
   ['horses', 'horse racing|racing replay|racing tv|galop|konjicki|preponsko|show jumping|equestrian'],
-  ['tennis', 'tennis|tenis|atp|wta|wimbledon|roland garros|us open|australian open|davis cup'],
-  ['football', 'nogomet|fudbal|football|futbol|fussball|soccer|futsal|premier league|championship|league (?:one|two|1|2)|efl|epl|spfl|fa cup|carabao|bundesliga|la ?liga|serie a|ligue 1|eredivisie|liga prvaka|liga sampiona|champions league|europa liga|europa league|conference league|superliga|coppa italia|copa (?:libertadores|del rey|sudamericana)']
+  ['tennis', 'теннис|тенис|tennis|tenis|atp|wta|wimbledon|roland garros|us open|australian open|davis cup'],
+  ['football', 'voetbal|calcio|piłka nozna|футбол|фудбал|nogomet|fudbal|football|futbol|fussball|soccer|futsal|premier league|championship|league (?:one|two|1|2)|efl|epl|spfl|fa cup|carabao|bundesliga|la ?liga|serie a|ligue 1|eredivisie|liga prvaka|liga sampiona|champions league|europa liga|europa league|conference league|superliga|coppa italia|copa (?:libertadores|del rey|sudamericana)']
 ];
 
 const PATTERNS = WORDS.map(([id, words]) => ({ id, pattern: new RegExp(`(?<![a-z0-9])(?:${words})(?![a-z0-9])`) }));
@@ -50,7 +50,8 @@ const STEM_SPORTS: readonly SportId[] = ['winter', 'combat', 'cycling', 'athleti
 
 /** The sport some words name, or null. */
 export function sportNamed(text: string): SportId | null {
-  const folded = foldText(text);
+  // foldText leaves ß, and folds й to и as every accent.
+  const folded = foldText(text).replace(/ß/g, 'ss');
   // Table tennis is not tennis, and is no sport the page has.
   if (/stoln[iao]\w* tenis|stoni tenis|table tennis/.test(folded)) {
     return null;
@@ -104,7 +105,7 @@ export const isSportChannel = (...names: readonly (string | undefined)[]): boole
   });
 
 /** What to look for in titles on channels that are not sports channels: a word in the title, in the guides' languages. */
-export const SPORT_SEARCH_WORDS = ['nogomet', 'fudbal', 'football', 'fußball', 'futbol', 'kosarka', 'basketball', 'rukomet', 'handball', 'tenis', 'odbojka', 'formula 1', 'skijanje'] as const;
+export const SPORT_SEARCH_WORDS = ['nogomet', 'fudbal', 'football', 'fußball', 'futbol', 'kosarka', 'basketball', 'rukomet', 'handball', 'tenis', 'odbojka', 'formula 1', 'skijanje', 'calcio', 'voetbal', 'футбол', 'фудбал'] as const;
 
 /** How many programmes one word may bring. */
 export const SPORT_SEARCH_LIMIT = 200;

@@ -160,6 +160,12 @@ describe('sportItems', () => {
     expect(overlapping.map(item => item.status)).toEqual(['listed', 'repeat']);
   });
 
+  it('knows the sport in other languages the guides are in', () => {
+    expect(['Fußball: Bayern – Köln', 'Футбол. Спартак – Зенит', 'Calcio: Roma – Lazio', 'Piłka nożna: Legia – Lech', 'Хоккей: СКА – ЦСКА'].map(title => sportOf({ title }))).toEqual([
+      'football', 'football', 'football', 'football', 'hockey'
+    ]);
+  });
+
   it('takes the teams from the description when the title is only the competition', () => {
     expect(teamsOf('football', 'Live Premier League', 'Fulham v Arsenal (Kick-off 7.30pm). Coverage of the match.')).toEqual({ home: 'Fulham', away: 'Arsenal' });
   });

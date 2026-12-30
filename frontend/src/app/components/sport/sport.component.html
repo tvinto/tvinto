@@ -7,14 +7,14 @@
         {{ 'sport.looking' | t }}
       </span>
     }
-    <button hlmBtn size="sm" type="button" [attr.aria-expanded]="settingsOpen()" (click)="settingsOpen.set(!settingsOpen())" data-sport-settings-button data-focus-key="sport-settings">
+    <button #settingsButton hlmBtn size="sm" type="button" [attr.aria-expanded]="settingsOpen()" (click)="settingsOpen.set(!settingsOpen())" data-sport-settings-button data-focus-key="sport-settings">
       <ng-icon name="lucideSlidersHorizontal" aria-hidden="true" />
       {{ 'sport.settings' | t }}
     </button>
   </header>
 
   @if (settingsOpen()) {
-    <app-sport-settings (closed)="settingsOpen.set(false)" />
+    <app-sport-settings (closed)="closeSettings()" />
   }
 
   @if (!guide.supported) {
@@ -41,7 +41,7 @@
             appCardGestures
             data-search-card
             data-sport-card
-            class="flex w-[16rem] shrink-0 flex-col gap-1 rounded-lg glass-card p-3 text-left"
+            class="flex w-[16rem] shrink-0 sm:w-[20rem] flex-col gap-1 rounded-lg glass-card p-3 text-left"
             [attr.data-focus-key]="'sport-' + card.item.key"
             (activate)="activate(card.item)"
             (menu)="activate(card.item)"

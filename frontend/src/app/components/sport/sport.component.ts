@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBell, lucideLoaderCircle, lucideSlidersHorizontal } from '@ng-icons/lucide';
@@ -16,6 +16,7 @@ import { SportService } from '../../services/sport.service';
 import { ChoicePanelService } from '../../ui/choice-panel.service';
 import { channelDisplay, clockTime } from '../../utils/channel-display.utils';
 import { t } from '../../utils/i18n';
+import { languageNames } from '../../utils/languages';
 import { SportSettingsComponent } from '../sport-settings/sport-settings.component';
 
 /** Cards in a row before "Show all": two days of football is hundreds. */
@@ -44,6 +45,7 @@ export class SportComponent {
   private readonly router = inject(Router);
 
   readonly settingsOpen = signal(false);
+  private readonly settingsButton = viewChild<ElementRef<HTMLElement>>('settingsButton');
   private readonly whole = signal<ReadonlySet<SportId>>(new Set());
 
   readonly sections = computed(() => {
@@ -68,7 +70,13 @@ export class SportComponent {
   constructor() {
     this.sport.enter();
     inject(DestroyRef).onDestroy(() => this.sport.leave());
-    inject(BackButtonService).bindTo(this.settingsOpen, () => this.settingsOpen.set(false));
+    inject(BackButtonService).bindTo(this.settingsOpen, () => this.closeSettings());
+  }
+
+  /** Back to the button that opened them, which is also the top of the page: what had focus is gone. */
+  closeSettings(): void {
+    this.settingsOpen.set(false);
+    this.settingsButton()?.nativeElement.focus();
   }
 
   showAll(sport: SportId): void {
@@ -96,12 +104,14 @@ export class SportComponent {
     if (airings.length < 2) {
       return airings[0] ?? null;
     }
+    const nameOf = languageNames();
     const picked = await this.panel.choose<Airing<Stream> | null>(
       `${item.title}: ${question}`,
       airings.map(airing => {
-        const { title, tags } = channelDisplay(airing.channel.name);
-        const set = this.reminders.has(airing.channel.stream_id, airing.start);
-        return { value: airing, label: title, detail: set ? t('remind.setShort') : airing.start > Date.now() ? clockTime(airing.start) : tags };
+        const language = this.sport.languageOf(airing.channel);
+        const time = airing.start > Date.now() ? clockTime(airing.start) : '';
+        const set = this.reminders.has(airing.channel.stream_id, airing.start) ? t('remind.setShort') : '';
+        return { value: airing, label: channelDisplay(airing.channel.name).title, detail: [language && nameOf(language), time, set].filter(Boolean).join(' · ') };
       }),
       null
     );

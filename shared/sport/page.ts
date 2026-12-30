@@ -113,7 +113,7 @@ function groupKey<C>(read: Read<C>, groups: ReadonlyMap<string, unknown>): strin
   if (read.fixture && read.fixture.home && showsFixture(read.airing, read.fixture)) {
     return `${read.sport} ${read.fixture.id}`;
   }
-  const name = read.teams ? matchKey(read.teams) : foldText(read.airing.title);
+  const name = read.teams ? matchKey(read.teams) : foldText(competitionOf(read.airing.title, null) || read.airing.title);
   // Channels rarely agree on the minute: within half an hour is one showing.
   const slot = Math.floor(read.airing.start / (30 * MINUTE));
   const keyAt = (at: number) => `${read.sport} ${name} @${at}`;

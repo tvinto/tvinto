@@ -1,7 +1,7 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { SETTING_KEYS, Stream } from '@shared/types';
 import { GuideProgramme } from '@shared/xtream/guide';
-import { orderCopies } from '@shared/tmdb/copies';
+import { copyLanguage, orderCopies } from '@shared/tmdb/copies';
 import { Fixture, boardAddresses, readBoard } from '@shared/sport/fixtures';
 import { Airing, sportItems, sportSections } from '@shared/sport/page';
 import { SportSettings, channelInLanguages, readSportSettings, writeSportSettings } from '@shared/sport/settings';
@@ -20,7 +20,7 @@ const AHEAD = 24 * 60 * MINUTE;
 const BEHIND = 6 * 60 * MINUTE;
 /** The guide is read again this often while the page is open: what was on has finished. */
 const GUIDE_EVERY = 15 * MINUTE;
-/** Scores while something is live; a look at the whole day otherwise. */
+/** Scores of what is on, and the whole day of every sport found. */
 const SCORES_EVERY = MINUTE;
 const FIXTURES_EVERY = 10 * MINUTE;
 const ANSWER_WITHIN = 10_000;
@@ -77,7 +77,7 @@ export class SportService {
 
   private open = false;
   private guideReadAt = 0;
-  private fixturesReadAt = 0;
+  private readonly fixturesReadAt = new Map<SportId, { whole: number; any: number }>();
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   /** A seam for tests. */
@@ -91,6 +91,11 @@ export class SportService {
         untracked(() => void this.tick());
       }
     });
+  }
+
+  /** The language a channel says it is in, as a code, or '': tells Croatia's Arena Sport 3 from Serbia's. */
+  languageOf(stream: Stream): string {
+    return copyLanguage(stream.name, this.categories().get(String(stream.category_id)) ?? '') ?? '';
   }
 
   save(settings: SportSettings): void {
@@ -159,25 +164,27 @@ export class SportService {
     }
   }
 
-  /** Every day of every sport found now and then; between, only today's of the sports with something on. */
+  /** The whole day of each sport found, now and then; between, only today's of those with something on. */
   private async readFixtures(): Promise<void> {
     const now = Date.now();
-    const whole = now - this.fixturesReadAt >= FIXTURES_EVERY;
-    const airings = this.airings();
-    const sports = new Set<SportId>();
-    for (const airing of airings) {
-      const sport = airing.stop > now && (whole || airing.start <= now) ? sportOf(airing) : null;
+    const onNow = new Map<SportId, boolean>();
+    for (const airing of this.airings()) {
+      const sport = airing.stop > now ? sportOf(airing) : null;
       if (sport) {
-        sports.add(sport);
+        onNow.set(sport, onNow.get(sport) || airing.start <= now);
       }
     }
-    if (!sports.size) {
-      return;
-    }
-    if (whole) {
-      this.fixturesReadAt = now;
-    }
-    await Promise.all([...sports].map(sport => this.readSport(sport, now - BEHIND, whole ? now + AHEAD : now)));
+    await Promise.all(
+      [...onNow].map(([sport, on]) => {
+        const last = this.fixturesReadAt.get(sport) ?? { whole: 0, any: 0 };
+        const whole = now - last.whole >= FIXTURES_EVERY;
+        if (!whole && !(on && now - last.any >= SCORES_EVERY / 2)) {
+          return undefined;
+        }
+        this.fixturesReadAt.set(sport, { whole: whole ? now : last.whole, any: now });
+        return this.readSport(sport, now - BEHIND, whole ? now + AHEAD : now);
+      })
+    );
   }
 
   private async readSport(sport: SportId, from: number, to: number): Promise<void> {
