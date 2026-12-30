@@ -19,6 +19,7 @@
     "electron:pack": "npm run build:cli && npm run build && electron-builder build --dir -c ./electron-builder.config.js",
     "fetch:mpv": "node ./scripts/fetch-mpv.js",
     "electron:make": "npm run fetch:mpv && npm run build:player && npm run build:cli && npm run build && electron-builder build -c ./electron-builder.config.js --publish never",
+    "electron:test": "npm --prefix ../../cli run build && npm run build && electron-builder build --win --x64 -c ./electron-builder.test.config.js --publish never",
     "electron:publish": "node ./scripts/publish-update.js",
     "build:player": "node ./scripts/build-player.js"
   },

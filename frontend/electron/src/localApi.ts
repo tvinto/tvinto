@@ -3,6 +3,7 @@ import { fromAppPage } from './appPage';
 import type { BrowserWindow } from 'electron';
 import { ipcMain } from 'electron';
 import http from 'http';
+import { isTestApp } from './testApp';
 
 /**
  * The desktop app's own address for tvinto, when there is no sync service:
@@ -85,5 +86,8 @@ export function startLocalApi(getWindow: () => BrowserWindow | null): void {
   // Taken by another copy or another program: tvinto without an account is
   // simply not offered here, and nothing else depends on it.
   server.on('error', error => console.warn('[local api] not listening:', error.message));
-  server.listen(LOCAL_API_PORT, '127.0.0.1');
+  // The one port is the installed app's: tvinto must never reach the test app instead.
+  if (!isTestApp()) {
+    server.listen(LOCAL_API_PORT, '127.0.0.1');
+  }
 }

@@ -13,7 +13,7 @@ let recorder: DesktopRecorder | null = null;
  */
 export function desktopRecorder(): DesktopRecorder {
   if (!recorder) {
-    const dir = app.isPackaged ? join(app.getPath('videos'), 'Tvinto') : join(app.getPath('userData'), 'Recordings');
+    const dir = app.isPackaged ? join(app.getPath('videos'), app.getName()) : join(app.getPath('userData'), 'Recordings');
     recorder = new DesktopRecorder(dir, join(app.getPath('userData'), 'recording-bookings.json'), id => {
       for (const window of BrowserWindow.getAllWindows()) {
         toPage(window.webContents, 'xtream:recorder-changed', id);

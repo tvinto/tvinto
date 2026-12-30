@@ -4,6 +4,7 @@ import { appendFileSync } from 'fs';
 import { join } from 'path';
 import { app, BrowserWindow, ipcMain, powerMonitor } from 'electron';
 import { autoUpdater } from 'electron-updater';
+import { isTestApp } from './testApp';
 
 import { IDLE_MINUTES, decideInstall } from './installWhen';
 import { isPlaying } from './player';
@@ -131,6 +132,10 @@ export const startUpdates = (): void => {
     // from source *is* the newest version by definition; there is nothing here
     // to update and nothing wrong.
     write('info', 'Running from source, so there is nothing to update.');
+    return;
+  }
+  if (isTestApp()) {
+    write('info', 'The test app always runs the code it was built with.');
     return;
   }
 
