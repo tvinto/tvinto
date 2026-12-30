@@ -1,5 +1,5 @@
 import { WatchProgress } from '@shared/types';
-import { continueWatching, latestPerShow, programmeOnNow, readHiddenShows, watchedWhen } from './for-you.utils';
+import { continueWatching, latestPerShow, oneCopyPerShow, programmeOnNow, readHiddenShows, watchedWhen } from './for-you.utils';
 
 const entry = (overrides: Partial<WatchProgress>): WatchProgress => ({
   type: 'vod',
@@ -109,5 +109,16 @@ describe('programmeOnNow', () => {
   it('says nothing when nothing is on or there is no guide', () => {
     expect(programmeOnNow([{ title: 'Later', start: now + 60_000, stop: now + 120_000 }], now)).toBeNull();
     expect(programmeOnNow(undefined, now)).toBeNull();
+  });
+});
+
+describe('oneCopyPerShow', () => {
+  it('keeps the first copy of a show, so the one watched last', () => {
+    const ids = new Map([['hp-4k', 7], ['hp-hd', 7], ['other', 8], ['hp-de', 7]]);
+    expect(oneCopyPerShow(['hp-hd', 'other', 'hp-4k', 'hp-de'], ids)).toEqual(['hp-hd', 'other']);
+  });
+
+  it('keeps shows TMDB has not named yet', () => {
+    expect(oneCopyPerShow(['a', 'b'], new Map())).toEqual(['a', 'b']);
   });
 });

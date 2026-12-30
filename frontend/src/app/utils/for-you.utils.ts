@@ -87,6 +87,23 @@ function newestPerTitle(sorted: readonly WatchProgress[], type: WatchProgress['t
   ).map(group => group[0]);
 }
 
+/**
+ * The first copy of each show, by its TMDB id and in the order given: Harry
+ * Potter tried in three copies stood three times in "New in your shows" (30
+ * December). By id, not name, as copies are named in their own languages and
+ * two shows can share a name. A copy whose id is not known yet is left as is.
+ */
+export function oneCopyPerShow(seriesIds: readonly string[], tmdbIds: ReadonlyMap<string, number>): string[] {
+  const seen = new Set<number>();
+  return seriesIds.filter(seriesId => {
+    const id = tmdbIds.get(seriesId);
+    if (id === undefined) {
+      return true;
+    }
+    return !seen.has(id) && !!seen.add(id);
+  });
+}
+
 /** "last night", "yesterday", "Tuesday", "3 Sep": when something was last watched. */
 export function watchedWhen(updatedAt: string, now: Date): string {
   const at = new Date(updatedAt);
