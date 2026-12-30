@@ -65,6 +65,18 @@ describe('readXmltv', () => {
     expect(guide.programmes[0].description).toBe('Ends with </programme> in the text');
   });
 
+  it('ends each element at its own close when only a later one has CDATA', async () => {
+    const xml = document(
+      '<programme channel="a" start="1" stop="2"><title>First</title></programme>' +
+        '<programme channel="a" start="2" stop="3"><title><![CDATA[Second]]></title><desc><![CDATA[</programme>]]></desc></programme>'
+    );
+
+    for (const size of [1, 5, 4096]) {
+      const guide = await collectXmltv(inPieces(xml, size));
+      expect(guide.programmes.map(p => [p.title, p.description])).toEqual([['First', ''], ['Second', '</programme>']]);
+    }
+  });
+
   // `>` is legal inside an attribute value, and scanning for the first one
   // would cut the start tag in half.
   it('does not end a start tag on a > inside an attribute', async () => {

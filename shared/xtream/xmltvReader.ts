@@ -110,15 +110,19 @@ const findClose = (text: string, from: number, name: string): number => {
   let index = from;
 
   while (index < text.length) {
-    const cdata = text.indexOf('<![CDATA[', index);
     const candidate = text.indexOf(close, index);
 
     if (candidate === -1) {
       return -1;
     }
 
-    if (cdata !== -1 && cdata < candidate) {
-      const cdataEnd = text.indexOf(']]>', cdata);
+    // Only as far as the closing tag. Looked for in the whole buffer, a guide
+    // without CDATA was read to the buffer's end for every programme: 109 s
+    // for 200,000 of them, against 46 s (30 December).
+    const cdata = text.slice(index, candidate).indexOf('<![CDATA[');
+
+    if (cdata !== -1) {
+      const cdataEnd = text.indexOf(']]>', index + cdata);
       if (cdataEnd === -1) {
         // The section is still arriving; nothing after it can be trusted yet.
         return -1;

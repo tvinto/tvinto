@@ -69,6 +69,23 @@ describe('IndexedDbCatalogueStore', () => {
     expect((recent[0] as unknown as { category_id: string }).category_id).toBe('2');
   });
 
+  it('searches a category as it is now, whatever was searched before', async () => {
+    const store = await open('line-a', freshName());
+    const names = async (words: string[], joined = false) => (await store.findStreams(VOD, words, 5, joined)).map(stream => stream.name);
+    await store.writeStreams(VOD, '1', [film('10', 'X-Men'), film('11', 'Čuvar')]);
+    expect(await names(['cuvar'])).toEqual(['Čuvar']);
+    expect(await names(['xmen'], true)).toEqual(['X-Men']);
+
+    // A screen sorting the list it was given must not part names from films.
+    (await store.readStreams(VOD, '1')).reverse();
+    expect(await names(['cuvar'])).toEqual(['Čuvar']);
+
+    await store.writeStreams(VOD, '1', [film('12', 'Dune')]);
+    expect(await names(['cuvar'])).toEqual([]);
+    expect(await names(['xmen'], true)).toEqual([]);
+    expect(await names(['dune'])).toEqual(['Dune']);
+  });
+
   it('is still there on the next launch, which is the whole point', async () => {
     const name = freshName();
     const first = await open('line-a', name);
