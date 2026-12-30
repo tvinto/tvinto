@@ -87,6 +87,35 @@ function newestPerTitle(sorted: readonly WatchProgress[], type: WatchProgress['t
   ).map(group => group[0]);
 }
 
+/**
+ * The hidden shows once the show of `entry` is taken out: every copy of it in
+ * the history, or the next copy takes its place in Continue watching.
+ */
+export function hideShow(entry: WatchProgress, history: readonly WatchProgress[], hidden: HiddenShows, at: string): Record<string, string> {
+  const copies = groupCopies(
+    [entry, ...history.filter(other => other.type === 'series')],
+    other => titleOfName(other.name)
+  ).find(group => group.includes(entry)) ?? [entry];
+  return { ...hidden, ...Object.fromEntries(copies.map(copy => [showOf(copy), at])) };
+}
+
+/**
+ * The first copy of each show, by its TMDB id and in the order given: Harry
+ * Potter tried in three copies stood three times in "New in your shows" (30
+ * December). By id, not name, as copies are named in their own languages and
+ * two shows can share a name. A copy whose id is not known yet is left as is.
+ */
+export function oneCopyPerShow(seriesIds: readonly string[], tmdbIds: ReadonlyMap<string, number>): string[] {
+  const seen = new Set<number>();
+  return seriesIds.filter(seriesId => {
+    const id = tmdbIds.get(seriesId);
+    if (id === undefined) {
+      return true;
+    }
+    return !seen.has(id) && !!seen.add(id);
+  });
+}
+
 /** "last night", "yesterday", "Tuesday", "3 Sep": when something was last watched. */
 export function watchedWhen(updatedAt: string, now: Date): string {
   const at = new Date(updatedAt);

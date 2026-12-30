@@ -73,7 +73,7 @@ import { AccountService } from '../../services/account.service';
 import { RemindersService } from '../../services/reminders.service';
 import { SETTING_KEYS } from '@shared/types';
 import { SettingsService } from '../../services/settings.service';
-import { latestPerShow, readHiddenShows, showOf, watchedWhen } from '../../utils/for-you.utils';
+import { hideShow, latestPerShow, readHiddenShows, showOf, watchedWhen } from '../../utils/for-you.utils';
 import { CATEGORY_OPENS_KEY, mostOpened, withOpening } from '../../utils/category-opens.utils';
 import { namePrefix } from '../../utils/series-display.utils';
 import { ClockService } from '../../services/clock.service';
@@ -3747,7 +3747,7 @@ export class SectionComponent {
   private forgetProgress(entry: WatchProgress): void {
     if (entry.type === 'series') {
       // Taken out until watched again; its history, and so its ticks, stay.
-      const hidden = { ...this.hiddenShows(), [showOf(entry)]: new Date().toISOString() };
+      const hidden = hideShow(entry, this.recent(), this.hiddenShows(), new Date().toISOString());
       this.settings.set(SETTING_KEYS.continueHidden, JSON.stringify(hidden));
       return;
     }

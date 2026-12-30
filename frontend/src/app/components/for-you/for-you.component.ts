@@ -26,7 +26,7 @@ import {
   remainingLabel,
   watchedWhen
 } from '../../utils';
-import { readHiddenShows, showOf } from '../../utils/for-you.utils';
+import { hideShow, latestPerShow, oneCopyPerShow, readHiddenShows, showOf } from '../../utils/for-you.utils';
 import { namePrefix } from '../../utils/series-display.utils';
 import { SettingsService } from '../../services/settings.service';
 import { SETTING_KEYS } from '@shared/types';
@@ -366,6 +366,8 @@ export class ForYouComponent {
    * by series id: once a day per show, and nothing asked of the provider.
    */
   readonly showNews = signal<ReadonlyMap<string, ShowNews>>(new Map());
+  /** Each of those shows on TMDB, by series id: what tells its copies are one show. */
+  private readonly showTmdbIds = signal<ReadonlyMap<string, number>>(new Map());
   private readonly showCandidates = signal<ReadonlyMap<string, { name: string; poster: string }>>(new Map());
 
   /** The shows most worth a look first: twenty, so a long history does not keep TMDB busy. */
@@ -373,11 +375,8 @@ export class ForYouComponent {
 
   private async loadShowNews(history: WatchProgress[], favourites: Stream[]): Promise<void> {
     const shows = new Map<string, { name: string; poster: string; info: unknown }>();
-    for (const entry of history) {
-      const id = showOf(entry);
-      if (!shows.has(id) && !this.hiddenShows()[id]) {
-        shows.set(id, { name: entry.name, poster: entry.icon ?? '', info: null });
-      }
+    for (const entry of latestPerShow(history, this.hiddenShows())) {
+      shows.set(showOf(entry), { name: entry.name, poster: entry.icon ?? '', info: null });
     }
     for (const stream of favourites) {
       const id = String(stream.stream_id);
@@ -393,6 +392,7 @@ export class ForYouComponent {
       if (facts) {
         // Whether the provider has the episode is not asked here; the show's page says.
         const news = showNews(facts, today, () => false);
+        this.showTmdbIds.update(held => new Map(held).set(id, facts.tmdbId));
         this.showNews.update(held => new Map(held).set(id, news));
         if (!shows.get(id)?.poster && facts.poster) {
           this.showCandidates.update(held => new Map(held).set(id, { name: show.name, poster: facts.poster }));
@@ -401,12 +401,19 @@ export class ForYouComponent {
     }
   }
 
-  /** "New in your shows": out today, out this week, announced for the next two weeks. */
+  /**
+   * "New in your shows": out today, out this week, announced for the next two
+   * weeks. A show watched or starred in several copies is one tile, which
+   * opens the copy watched last.
+   */
   readonly newShows = computed<NewShow[]>(() => {
     const today = localToday(new Date(this.now()));
     const found: NewShow[] = [];
-    for (const [seriesId, news] of this.showNews()) {
-      const show = this.showCandidates().get(seriesId);
+    const shows = this.showCandidates();
+    const ids = this.showTmdbIds();
+    for (const seriesId of oneCopyPerShow([...shows.keys()], ids)) {
+      const show = shows.get(seriesId);
+      const news = this.showNews().get(seriesId) ?? null;
       if (show && newsForRow(news, today)) {
         found.push({
           seriesId,
@@ -903,7 +910,7 @@ export class ForYouComponent {
 
     if (id === 'forget' && target.kind === 'recent' && target.entry.type === 'series') {
       // Taken out until watched again; its history, and so its ticks, stay.
-      const hidden = { ...this.hiddenShows(), [showOf(target.entry)]: new Date().toISOString() };
+      const hidden = hideShow(target.entry, this.seriesHistory(), this.hiddenShows(), new Date().toISOString());
       this.settings.set(SETTING_KEYS.continueHidden, JSON.stringify(hidden));
       return;
     }

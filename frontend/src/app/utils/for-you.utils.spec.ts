@@ -1,5 +1,5 @@
 import { WatchProgress } from '@shared/types';
-import { continueWatching, latestPerShow, programmeOnNow, readHiddenShows, watchedWhen } from './for-you.utils';
+import { continueWatching, hideShow, latestPerShow, oneCopyPerShow, programmeOnNow, readHiddenShows, watchedWhen } from './for-you.utils';
 
 const entry = (overrides: Partial<WatchProgress>): WatchProgress => ({
   type: 'vod',
@@ -109,5 +109,37 @@ describe('programmeOnNow', () => {
   it('says nothing when nothing is on or there is no guide', () => {
     expect(programmeOnNow([{ title: 'Later', start: now + 60_000, stop: now + 120_000 }], now)).toBeNull();
     expect(programmeOnNow(undefined, now)).toBeNull();
+  });
+});
+
+describe('oneCopyPerShow', () => {
+  it('keeps the first copy of a show, so the one watched last', () => {
+    const ids = new Map([['hp-4k', 7], ['hp-hd', 7], ['other', 8], ['hp-de', 7]]);
+    expect(oneCopyPerShow(['hp-hd', 'other', 'hp-4k', 'hp-de'], ids)).toEqual(['hp-hd', 'other']);
+  });
+
+  it('keeps shows TMDB has not named yet', () => {
+    expect(oneCopyPerShow(['a', 'b'], new Map())).toEqual(['a', 'b']);
+  });
+});
+
+describe('hideShow', () => {
+  const copy = (seriesId: string, name: string, updatedAt: string) => entry({ type: 'series', itemId: `e${seriesId}`, seriesId, name, updatedAt });
+  const history = [
+    copy('1', 'EN - Ring Saga HD (2022)', '2026-12-30T20:00:00Z'),
+    copy('2', 'DE - Ring Saga (2022)', '2026-12-30T19:00:00Z'),
+    copy('3', 'Another Show (2022)', '2026-12-30T18:00:00Z')
+  ];
+
+  it('takes out every copy of the show and no other show', () => {
+    const hidden = hideShow(history[0], history, { old: 'x' }, '2026-12-30T21:00:00Z');
+    expect(Object.keys(hidden).sort()).toEqual(['1', '2', 'old']);
+    expect(continueWatching([history], 12, hidden).map(shown => shown.seriesId)).toEqual(['3']);
+  });
+
+  it('brings the show back once a copy is watched again', () => {
+    const hidden = hideShow(history[0], history, {}, '2026-12-30T21:00:00Z');
+    const again = { ...history[1], updatedAt: '2026-12-30T22:00:00Z' };
+    expect(continueWatching([[history[0], again, history[2]]], 12, hidden).map(shown => shown.seriesId)).toEqual(['2', '3']);
   });
 });
