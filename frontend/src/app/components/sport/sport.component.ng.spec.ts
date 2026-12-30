@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { Router, provideRouter } from '@angular/router';
+import { Navigation, NavigationStart, Router, provideRouter } from '@angular/router';
+import { Subject } from 'rxjs';
 import { Stream } from '@shared/types';
 import { SportItem, SportSection } from '@shared/sport/page';
 import { SportId } from '@shared/sport/sports';
@@ -81,6 +82,26 @@ describe('SportComponent', () => {
     page.querySelector<HTMLElement>('[data-sport-others]')!.click();
     fixture.detectChanges();
     expect(page.querySelector('[data-sport-card]')).toBeTruthy();
+  });
+
+  it('gives focus back to the card before it plays from the list of channels, and Back finds the page as it was', async () => {
+    const both = item({ airings: [airing(1, 'HR| Arena 1', now - HOUR), airing(2, 'EN| Sky', now - HOUR)] });
+    const fixture = build([both], 1, ['tennis']);
+    document.body.append(fixture.nativeElement as HTMLElement);
+    fixture.componentInstance.withOthers.set(true);
+    fixture.detectChanges();
+    await fixture.componentInstance.activate(both);
+    expect(document.activeElement?.getAttribute('data-focus-key')).toBe('sport-k');
+
+    const router = TestBed.inject(Router);
+    (router.events as Subject<unknown>).next(new NavigationStart(1, '/tv'));
+    expect(TestBed.inject(SportService).left).toMatchObject({ withOthers: true });
+    const opened = (trigger: string) => {
+      jest.spyOn(router, 'getCurrentNavigation').mockReturnValue({ trigger } as Navigation);
+      return TestBed.createComponent(SportComponent).componentInstance.withOthers();
+    };
+    expect([opened('popstate'), opened('imperative')]).toEqual([true, false]);
+    fixture.destroy();
   });
 
   it('says so when there is no sport', () => {

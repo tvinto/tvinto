@@ -42,7 +42,7 @@
         <span class="nx-row-title">{{ section.name }}</span>
         <span class="text-xs text-muted-foreground">{{ section.items.length }}</span>
       </h2>
-      <div class="flex gap-3 overflow-x-auto pb-2" data-tv-rail>
+      <div class="flex gap-3 overflow-x-auto pb-2" data-tv-rail #row [attr.data-sport-row]="section.sport">
         @for (card of section.cards; track card.item.key) {
           <button
             type="button"

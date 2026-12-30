@@ -28,6 +28,14 @@ const ANSWER_WITHIN = 10_000;
 
 type OnChannel = { programme: GuideProgramme; copies: Stream[] };
 
+/** How the page was left, for Back to it: which sports were opened, and how far it and its rows were scrolled. */
+export interface SportPlace {
+  withOthers: boolean;
+  whole: ReadonlySet<SportId>;
+  top: number;
+  rows: ReadonlyMap<string, number>;
+}
+
 /**
  * The Sport page's contents: sport in this device's guides on channels here,
  * with ESPN's scoreboard for what is really live and the score
@@ -53,6 +61,9 @@ export class SportService {
   /** Whether the guide has been read once: until then nothing found means nothing yet. */
   readonly ready = signal(false);
   readonly looking = signal(false);
+
+  /** Kept here because the page itself is built anew each time it is opened. */
+  left: SportPlace | null = null;
 
   private readonly onSportChannels = signal<OnChannel[]>([]);
   private readonly onOtherChannels = signal<OnChannel[]>([]);
