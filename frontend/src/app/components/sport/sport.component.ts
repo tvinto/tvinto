@@ -59,7 +59,9 @@ export class SportComponent {
 
   /** The sports followed, which is the page's filter; every one where none are, or when asked for. */
   private readonly shown = computed(() => {
-    const all = this.sport.sections();
+    // Nothing is drawn behind the question: a television spends a second and
+    // a half on every sport there is, of which the answer keeps a few.
+    const all = this.sport.ask() ? [] : this.sport.sections();
     return this.withOthers() || !this.sport.settings().follow.length ? all : all.filter(section => section.followed);
   });
   /** How many sports the filter keeps back, or would. */

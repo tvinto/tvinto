@@ -23,7 +23,7 @@
 
   @if (!guide.supported) {
     <p class="text-muted-foreground">{{ 'sport.notHere' | t }}</p>
-  } @else if (sport.ready() && !sections().length && !others() && !sport.looking()) {
+  } @else if (sport.ready() && !sport.ask() && !sections().length && !others() && !sport.looking()) {
     <div class="flex flex-col items-start gap-3" data-sport-none>
       <p class="text-muted-foreground">{{ (sport.hiddenByLanguage() ? 'sport.noneInLanguages' : 'sport.none') | t }}</p>
       @if (!sport.hiddenByLanguage()) {
@@ -32,7 +32,7 @@
     </div>
   }
 
-  @if (sport.ready() && !sections().length && others()) {
+  @if (sport.ready() && !sport.ask() && !sections().length && others()) {
     <p class="text-muted-foreground" data-sport-none-followed>{{ 'sport.noneFollowed' | t }}</p>
   }
 
