@@ -154,6 +154,12 @@ export interface GuideStore {
    */
   searchProgrammes(query: string, from: number, to: number, limit: number): Promise<GuideHit[]>;
 
+  /**
+   * Titles holding any of the queries, for a store that reads its whole guide
+   * for each search and can do them all in one reading.
+   */
+  searchProgrammesForAny?(queries: readonly string[], from: number, to: number, limit: number): Promise<GuideHit[]>;
+
   /** Drops programmes that finished before the given moment. */
   prune(before: number): Promise<void>;
 }

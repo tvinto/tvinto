@@ -1885,9 +1885,8 @@ export class XtreamService {
     const onSport = new Set(guideChannels.filter(channel => isSportChannel(channel.name ?? '', channel.id)).map(channel => normaliseChannelId(channel.id)));
     const hits: GuideProgramme[] = [];
     if (part === 'others') {
-      for (const word of SPORT_SEARCH_WORDS) {
-        hits.push(...(await this.guide.searchProgrammes(word, from, to, SPORT_SEARCH_LIMIT)).filter(hit => !onSport.has(normaliseChannelId(hit.channel))));
-      }
+      const found = await this.guide.searchProgrammesForAny(SPORT_SEARCH_WORDS, from, to, SPORT_SEARCH_LIMIT);
+      hits.push(...found.filter(hit => !onSport.has(normaliseChannelId(hit.channel))));
     }
     const wanted = part === 'channels' ? onSport : new Set(hits.map(hit => normaliseChannelId(hit.channel)));
     const streams = wanted.size ? await this.streamsOnGuideChannels(wanted, guideChannels) : [];

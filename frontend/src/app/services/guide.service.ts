@@ -363,6 +363,24 @@ export class GuideService {
     return hits;
   }
 
+  /** The same for several searches at once; `limit` is for each. */
+  async searchProgrammesForAny(queries: readonly string[], from: number, to: number, limit: number): Promise<GuideHit[]> {
+    if (!this.supported) {
+      return [];
+    }
+    const store = await this.opened();
+    if (store.searchProgrammesForAny) {
+      const hits = await store.searchProgrammesForAny(queries, from, to, limit * queries.length);
+      noteHeldTitles(hits);
+      return hits;
+    }
+    const hits: GuideHit[] = [];
+    for (const query of queries) {
+      hits.push(...(await this.searchProgrammes(query, from, to, limit)));
+    }
+    return hits;
+  }
+
   /** When the last programme a source holds ends, or null. */
   async runsOutAt(sourceId: string): Promise<number | null> {
     if (!this.supported) {
