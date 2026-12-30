@@ -26,7 +26,7 @@ import {
   remainingLabel,
   watchedWhen
 } from '../../utils';
-import { oneCopyPerShow, readHiddenShows, showOf } from '../../utils/for-you.utils';
+import { hideShow, latestPerShow, oneCopyPerShow, readHiddenShows, showOf } from '../../utils/for-you.utils';
 import { namePrefix } from '../../utils/series-display.utils';
 import { SettingsService } from '../../services/settings.service';
 import { SETTING_KEYS } from '@shared/types';
@@ -375,11 +375,8 @@ export class ForYouComponent {
 
   private async loadShowNews(history: WatchProgress[], favourites: Stream[]): Promise<void> {
     const shows = new Map<string, { name: string; poster: string; info: unknown }>();
-    for (const entry of history) {
-      const id = showOf(entry);
-      if (!shows.has(id) && !this.hiddenShows()[id]) {
-        shows.set(id, { name: entry.name, poster: entry.icon ?? '', info: null });
-      }
+    for (const entry of latestPerShow(history, this.hiddenShows())) {
+      shows.set(showOf(entry), { name: entry.name, poster: entry.icon ?? '', info: null });
     }
     for (const stream of favourites) {
       const id = String(stream.stream_id);
@@ -913,7 +910,7 @@ export class ForYouComponent {
 
     if (id === 'forget' && target.kind === 'recent' && target.entry.type === 'series') {
       // Taken out until watched again; its history, and so its ticks, stay.
-      const hidden = { ...this.hiddenShows(), [showOf(target.entry)]: new Date().toISOString() };
+      const hidden = hideShow(target.entry, this.seriesHistory(), this.hiddenShows(), new Date().toISOString());
       this.settings.set(SETTING_KEYS.continueHidden, JSON.stringify(hidden));
       return;
     }
