@@ -164,6 +164,9 @@ export class SportService {
     this.guideReadAt = Date.now();
     this.looking.set(true);
     try {
+      // The channels are looked for in the list held here, which a device that
+      // has only opened a category or two does not have whole.
+      await this.xtream.fetchLibraryIfNeverHeld('live').catch(() => false);
       const from = Date.now();
       const names = await firstValueFrom(this.xtream.getCategories('live')).catch(() => []);
       this.categories.set(new Map(names.map(category => [String(category.category_id), category.category_name])));

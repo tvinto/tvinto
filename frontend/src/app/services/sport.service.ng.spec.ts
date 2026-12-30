@@ -40,6 +40,7 @@ describe('SportService', () => {
   const loaded = signal(true);
   const build = (sport: string | null, answer: () => Promise<{ ok: boolean; json(): Promise<unknown> }>) => {
     const settings = signal<string | null>(sport);
+    let held = false;
     loaded.set(true);
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -53,9 +54,11 @@ describe('SportService', () => {
           provide: XtreamService,
           useValue: {
             getCategories: () => of([]),
+            // As on a device that has opened no channels yet.
+            fetchLibraryIfNeverHeld: () => Promise.resolve((held = true)),
             sportProgrammes: (part: string) =>
               Promise.resolve(
-                part === 'channels'
+                !held ? [] : part === 'channels'
                   ? [
                       { programme: programme('Nogomet – Premier League: Fulham – Arsenal'), copies: [stream(1, 'HR| Arena 1 SD'), stream(2, 'HR| Arena 1 FHD')] },
                       { programme: programme('Fußball: Fulham – Arsenal'), copies: [stream(3, 'DE| Sky Sport')] }
