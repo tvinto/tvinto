@@ -551,6 +551,7 @@
     "tomorrowAt": "Nesër {{time}}"
   },
   "nav": {
+    "sport": "Sport",
     "shows": "Seriale TV",
     "guidesTitle": "Udhëzuesit TV",
     "guides": "Udhëzuesit",
@@ -1752,5 +1753,46 @@
   "prefer4k": {
     "title": "Prefero 4K",
     "body": "Fikur: fillimisht Full HD, për lidhje të ngadaltë ose televizor që nuk është 4K"
+  },
+  "sport": {
+    "settings": "Sportet dhe kanalet",
+    "first": "Sportet që shfaqen të parat, në këtë renditje",
+    "channelLanguages": "Gjuhët e kanaleve",
+    "yourLanguages": "Gjuhët tuaja ({{languages}})",
+    "allLanguages": "Të gjitha gjuhët",
+    "chosenLanguages": "Zgjidh gjuhët",
+    "untagged": "Kanalet pa gjuhë në emër shfaqen gjithmonë.",
+    "live": "Drejtpërdrejt",
+    "onNow": "Tani në program",
+    "repeat": "Ritransmetim",
+    "until": "deri në {{time}}",
+    "watchOn": "Në cilin kanal?",
+    "remindOn": "Kujtesë për cilin kanal?",
+    "looking": "Po kërkohet në udhëzuesin TV…",
+    "none": "Nuk ka sport në udhëzuesit tuaj TV për 24 orët e ardhshme.",
+    "noneInLanguages": "Ka sport në udhëzuesit tuaj TV, por në asnjë kanal në gjuhët e zgjedhura.",
+    "notHere": "Kjo faqe lexon udhëzuesin TV nga pajisja, gjë që shfletuesi nuk e bën dot. Hapeni Tvinto në telefon, televizor ose kompjuter.",
+    "names": {
+      "football": "Futboll",
+      "basketball": "Basketboll",
+      "tennis": "Tenis",
+      "handball": "Hendboll",
+      "hockey": "Hokej në akull",
+      "volleyball": "Volejboll",
+      "motorsport": "Motosport",
+      "combat": "Sporte luftarake",
+      "winter": "Sporte dimërore",
+      "cycling": "Çiklizëm",
+      "athletics": "Atletikë",
+      "waterpolo": "Vaterpol",
+      "americanFootball": "Futboll amerikan",
+      "baseball": "Bejsboll",
+      "rugby": "Ragbi",
+      "cricket": "Kriket",
+      "golf": "Golf",
+      "darts": "Shigjeta",
+      "snooker": "Snooker",
+      "horses": "Gara me kuaj"
+    }
   }
 }

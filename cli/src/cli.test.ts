@@ -672,6 +672,25 @@ describe('changing more of the account', () => {
     expect(await settingNow(token, 'languages')).toBe('');
   });
 
+  it('sets the Sport page: which sports come first, and its channels by language', async () => {
+    const { token } = await seed();
+    await tvinto(`sign-in --password --server ${SERVER}`);
+    expect((await tvinto('settings')).out).toContain('Sports first: none chosen');
+    const previewed = await tvinto('sports football handball');
+    expect(previewed.out).toContain('First on the Sport page, in this order: football, handball.');
+    await tvinto(`apply ${codeIn(previewed.out)}`);
+    await tvinto(`apply ${codeIn((await tvinto('sport-languages hr en')).out)}`);
+    expect(JSON.parse((await settingNow(token, 'sport'))!)).toEqual({ follow: ['football', 'handball'], languages: ['hr', 'en'] });
+    expect((await tvinto('settings')).out).toContain('Sport channels: hr, en');
+    await tvinto(`apply ${codeIn((await tvinto('sport-languages all')).out)}`);
+    expect((await tvinto('settings')).out).toContain('Sport channels: every language');
+    await tvinto(`apply ${codeIn((await tvinto('sport-languages default')).out)}`);
+    await tvinto(`apply ${codeIn((await tvinto('sports none')).out)}`);
+    expect(await settingNow(token, 'sport')).toBe('');
+    expect((await tvinto('sports quidditch')).out).toContain('Not a sport here: quidditch');
+    expect((await tvinto('sport-languages klingon')).out).toContain('Not a language here: klingon');
+  });
+
   it('sets the description language and the last channel', async () => {
     const { token } = await seed();
     await tvinto(`sign-in --password --server ${SERVER}`);

@@ -23,6 +23,7 @@ export interface Section {
 export const SECTIONS: Section[] = [
   { path: '/for-you', label: 'nav.forYou', icon: 'lucideTv', type: 'live', dot: 'bg-primary-bright' },
   { path: '/tv', label: 'nav.liveTv', icon: 'lucideTv', type: 'live', dot: 'bg-live' },
+  { path: '/sport', label: 'nav.sport', icon: 'lucideTv', type: 'live', dot: 'bg-live' },
   { path: '/movies', label: 'nav.movies', icon: 'lucideClapperboard', type: 'vod', dot: 'bg-vod' },
   { path: '/shows', label: 'nav.shows', icon: 'lucideVideo', type: 'series', dot: 'bg-series' }
 ];

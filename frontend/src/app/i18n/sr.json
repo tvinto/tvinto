@@ -563,6 +563,7 @@
     "tomorrowAt": "Sutra {{time}}"
   },
   "nav": {
+    "sport": "Sport",
     "shows": "TV serije",
     "guidesTitle": "TV vodiči",
     "guides": "Vodiči",
@@ -1792,5 +1793,46 @@
   "prefer4k": {
     "title": "Prednost 4K",
     "body": "Isključeno: prvo Full HD, za sporu vezu ili televizor koji nije 4K"
+  },
+  "sport": {
+    "settings": "Sportovi i kanali",
+    "first": "Sportovi koji su prvi, ovim redom",
+    "channelLanguages": "Jezici kanala",
+    "yourLanguages": "Vaši jezici ({{languages}})",
+    "allLanguages": "Svi jezici",
+    "chosenLanguages": "Izaberi jezike",
+    "untagged": "Kanali kojima u nazivu ne piše jezik uvek se prikazuju.",
+    "live": "Uživo",
+    "onNow": "Na programu",
+    "repeat": "Repriza",
+    "until": "do {{time}}",
+    "watchOn": "Na kom kanalu?",
+    "remindOn": "Podsetnik za koji kanal?",
+    "looking": "Pregledam TV vodič…",
+    "none": "U vašim TV vodičima nema sporta u naredna 24 sata.",
+    "noneInLanguages": "U vašim TV vodičima ima sporta, ali ne na kanalima na izabranim jezicima.",
+    "notHere": "Ova stranica čita TV vodič sa uređaja, a pregledač to ne može. Otvorite Tvinto na telefonu, televizoru ili računaru.",
+    "names": {
+      "football": "Fudbal",
+      "basketball": "Košarka",
+      "tennis": "Tenis",
+      "handball": "Rukomet",
+      "hockey": "Hokej na ledu",
+      "volleyball": "Odbojka",
+      "motorsport": "Automoto sport",
+      "combat": "Borilački sportovi",
+      "winter": "Zimski sportovi",
+      "cycling": "Biciklizam",
+      "athletics": "Atletika",
+      "waterpolo": "Vaterpolo",
+      "americanFootball": "Američki fudbal",
+      "baseball": "Bejzbol",
+      "rugby": "Ragbi",
+      "cricket": "Kriket",
+      "golf": "Golf",
+      "darts": "Pikado",
+      "snooker": "Snuker",
+      "horses": "Konjske trke"
+    }
   }
 }

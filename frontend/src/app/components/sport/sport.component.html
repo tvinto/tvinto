@@ -1,0 +1,73 @@
+<section class="mx-auto flex w-full max-w-[110rem] flex-col gap-6 px-4 py-6 sm:px-6" data-sport>
+  <header class="flex flex-wrap items-center gap-3">
+    <h1 class="mr-auto hidden text-2xl font-bold md:block">{{ 'nav.sport' | t }}</h1>
+    @if (sport.looking()) {
+      <span class="flex items-center gap-2 text-xs text-muted-foreground" role="status">
+        <ng-icon name="lucideLoaderCircle" size="14" class="animate-spin" aria-hidden="true" />
+        {{ 'sport.looking' | t }}
+      </span>
+    }
+    <button hlmBtn size="sm" type="button" [attr.aria-expanded]="settingsOpen()" (click)="settingsOpen.set(!settingsOpen())" data-sport-settings-button data-focus-key="sport-settings">
+      <ng-icon name="lucideSlidersHorizontal" aria-hidden="true" />
+      {{ 'sport.settings' | t }}
+    </button>
+  </header>
+
+  @if (settingsOpen()) {
+    <app-sport-settings (closed)="settingsOpen.set(false)" />
+  }
+
+  @if (!guide.supported) {
+    <p class="text-muted-foreground">{{ 'sport.notHere' | t }}</p>
+  } @else if (sport.ready() && !sections().length && !sport.looking()) {
+    <div class="flex flex-col items-start gap-3" data-sport-none>
+      <p class="text-muted-foreground">{{ (sport.hiddenByLanguage() ? 'sport.noneInLanguages' : 'sport.none') | t }}</p>
+      @if (!sport.hiddenByLanguage()) {
+        <a hlmBtn size="sm" routerLink="/guides">{{ 'nav.guidesTitle' | t }}</a>
+      }
+    </div>
+  }
+
+  @for (section of sections(); track section.sport) {
+    <section class="flex flex-col gap-2" [attr.data-sport-section]="section.sport">
+      <h2 class="flex items-baseline gap-3">
+        <span class="nx-row-title">{{ section.name }}</span>
+        <span class="text-xs text-muted-foreground">{{ section.items.length }}</span>
+      </h2>
+      <div class="flex gap-3 overflow-x-auto pb-2" data-tv-rail>
+        @for (card of section.cards; track card.item.key) {
+          <button
+            type="button"
+            appCardGestures
+            data-search-card
+            data-sport-card
+            class="flex w-[16rem] shrink-0 flex-col gap-1 rounded-lg glass-card p-3 text-left"
+            [attr.data-focus-key]="'sport-' + card.item.key"
+            (activate)="activate(card.item)"
+            (menu)="activate(card.item)"
+          >
+            <span class="flex w-full items-center gap-1.5 text-xs font-semibold" [class]="card.live ? 'text-live' : 'text-muted-foreground'">
+              @if (card.reminded) {
+                <ng-icon name="lucideBell" size="12" [attr.aria-label]="'remind.setShort' | t" data-reminded />
+              }
+              <span class="min-w-0 truncate">{{ card.when }}</span>
+              @if (card.item.score) {
+                <span class="ml-auto shrink-0 text-sm font-bold text-foreground tabular-nums" data-sport-score>{{ card.item.score }}</span>
+              }
+            </span>
+            <span class="line-clamp-2 text-sm font-semibold break-words">{{ card.item.title }}</span>
+            @if (card.item.competition) {
+              <span class="w-full truncate text-xs text-muted-foreground">{{ card.item.competition }}</span>
+            }
+            <span class="mt-auto w-full truncate pt-1 text-xs text-muted-foreground" data-sport-channels>{{ card.channels }}</span>
+          </button>
+        }
+        @if (section.more) {
+          <button type="button" appCardGestures data-search-card class="flex w-[10rem] shrink-0 items-center justify-center rounded-lg glass-card p-3 text-sm font-semibold" [attr.data-focus-key]="'sport-all-' + section.sport" (activate)="showAll(section.sport)">
+            {{ 'search.showAll' | t: { count: section.items.length } }}
+          </button>
+        }
+      </div>
+    </section>
+  }
+</section>

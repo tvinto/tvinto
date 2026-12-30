@@ -387,7 +387,9 @@ export const SETTING_KEYS = {
    */
   myLanguagesOnly: 'croatianOnly',
   /** 'off' to start Play with Full HD rather than 4K; on otherwise (shared/prefer4k.ts). A profile's own. */
-  prefer4k: 'prefer4k'
+  prefer4k: 'prefer4k',
+  /** The Sport page: sports followed and channel languages, as JSON (shared/sport/settings.ts). A profile's own. */
+  sport: 'sport'
 } as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];

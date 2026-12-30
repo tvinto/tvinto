@@ -551,6 +551,7 @@
     "tomorrowAt": "Mañana {{time}}"
   },
   "nav": {
+    "sport": "Deportes",
     "shows": "Series",
     "guidesTitle": "Guías de programación",
     "guides": "Guías",
@@ -1752,5 +1753,46 @@
   "prefer4k": {
     "title": "Preferir 4K",
     "body": "Desactivado: primero Full HD, para una conexión lenta o un televisor que no es 4K"
+  },
+  "sport": {
+    "settings": "Deportes y canales",
+    "first": "Deportes que salen primero, en este orden",
+    "channelLanguages": "Idiomas de los canales",
+    "yourLanguages": "Tus idiomas ({{languages}})",
+    "allLanguages": "Todos los idiomas",
+    "chosenLanguages": "Elegir idiomas",
+    "untagged": "Los canales sin idioma en el nombre se muestran siempre.",
+    "live": "En directo",
+    "onNow": "En emisión",
+    "repeat": "Repetición",
+    "until": "hasta las {{time}}",
+    "watchOn": "¿En qué canal?",
+    "remindOn": "¿Recordatorio para qué canal?",
+    "looking": "Buscando en la guía de programación…",
+    "none": "No hay deporte en tus guías de programación en las próximas 24 horas.",
+    "noneInLanguages": "Hay deporte en tus guías de programación, pero en ningún canal en los idiomas elegidos.",
+    "notHere": "Esta página lee la guía de programación del dispositivo, algo que un navegador no puede hacer. Abre Tvinto en un móvil, un televisor o un ordenador.",
+    "names": {
+      "football": "Fútbol",
+      "basketball": "Baloncesto",
+      "tennis": "Tenis",
+      "handball": "Balonmano",
+      "hockey": "Hockey sobre hielo",
+      "volleyball": "Voleibol",
+      "motorsport": "Motor",
+      "combat": "Deportes de combate",
+      "winter": "Deportes de invierno",
+      "cycling": "Ciclismo",
+      "athletics": "Atletismo",
+      "waterpolo": "Waterpolo",
+      "americanFootball": "Fútbol americano",
+      "baseball": "Béisbol",
+      "rugby": "Rugby",
+      "cricket": "Críquet",
+      "golf": "Golf",
+      "darts": "Dardos",
+      "snooker": "Snooker",
+      "horses": "Carreras de caballos"
+    }
   }
 }

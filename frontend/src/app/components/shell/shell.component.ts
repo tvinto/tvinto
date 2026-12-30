@@ -239,6 +239,7 @@ export class ShellComponent {
   readonly tabs = [
     { path: '/for-you', label: 'nav.forYou', dot: 'bg-primary-bright' },
     { path: '/tv', label: 'nav.liveTv', dot: 'bg-live' },
+    { path: '/sport', label: 'nav.sport', dot: 'bg-live' },
     { path: '/movies', label: 'nav.movies', dot: 'bg-vod' },
     { path: '/shows', label: 'nav.showsShort', dot: 'bg-series' },
     { path: '/search', label: 'nav.search', dot: 'bg-primary-bright' }
@@ -352,6 +353,7 @@ export class ShellComponent {
 /** The library a section's search starts narrowed to; the others start on Everything. */
 const LIBRARY_OF_SECTION: Record<string, StreamType> = {
   '/tv': 'live',
+  '/sport': 'live',
   '/movies': 'vod',
   '/shows': 'series'
 };
@@ -366,6 +368,7 @@ function isTypingIn(target: EventTarget | null): boolean {
 const SECTION_OF_TITLE: Record<string, string> = {
   'nav.forYou': '/for-you',
   'nav.liveTv': '/tv',
+  'nav.sport': '/sport',
   'nav.movies': '/movies',
   'nav.shows': '/shows',
   'nav.guides': '/guides',
@@ -377,6 +380,7 @@ const SECTION_OF_TITLE: Record<string, string> = {
 function titleFor(url: string): string {
   const path = url.split(/[?#]/)[0];
   if (path.startsWith('/for-you')) return 'nav.forYou';
+  if (path.startsWith('/sport')) return 'nav.sport';
   if (path.startsWith('/movies') || path.startsWith('/film') || path.startsWith('/discover/movie')) return 'nav.movies';
   if (path.startsWith('/shows') || path.startsWith('/series') || path.startsWith('/discover/tv')) return 'nav.shows';
   if (path.startsWith('/guides')) return 'nav.guides';

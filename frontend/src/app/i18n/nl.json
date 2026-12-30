@@ -551,6 +551,7 @@
     "tomorrowAt": "Morgen {{time}}"
   },
   "nav": {
+    "sport": "Sport",
     "shows": "Series",
     "guidesTitle": "Tv-gidsen",
     "guides": "Gidsen",
@@ -1752,5 +1753,46 @@
   "prefer4k": {
     "title": "Voorkeur voor 4K",
     "body": "Uit: eerst Full HD, voor een trage verbinding of een tv zonder 4K"
+  },
+  "sport": {
+    "settings": "Sporten en zenders",
+    "first": "Sporten die eerst komen, in deze volgorde",
+    "channelLanguages": "Talen van de zenders",
+    "yourLanguages": "Jouw talen ({{languages}})",
+    "allLanguages": "Alle talen",
+    "chosenLanguages": "Talen kiezen",
+    "untagged": "Zenders zonder taal in de naam worden altijd getoond.",
+    "live": "Live",
+    "onNow": "Nu bezig",
+    "repeat": "Herhaling",
+    "until": "tot {{time}}",
+    "watchOn": "Op welke zender?",
+    "remindOn": "Herinnering voor welke zender?",
+    "looking": "Tv-gids wordt doorzocht…",
+    "none": "Geen sport in je tv-gidsen in de komende 24 uur.",
+    "noneInLanguages": "Er is sport in je tv-gidsen, maar op geen zender in de gekozen talen.",
+    "notHere": "Deze pagina leest de tv-gids op je apparaat, wat een browser niet kan. Open Tvinto op een telefoon, tv of computer.",
+    "names": {
+      "football": "Voetbal",
+      "basketball": "Basketbal",
+      "tennis": "Tennis",
+      "handball": "Handbal",
+      "hockey": "IJshockey",
+      "volleyball": "Volleybal",
+      "motorsport": "Motorsport",
+      "combat": "Vechtsport",
+      "winter": "Wintersport",
+      "cycling": "Wielrennen",
+      "athletics": "Atletiek",
+      "waterpolo": "Waterpolo",
+      "americanFootball": "American football",
+      "baseball": "Honkbal",
+      "rugby": "Rugby",
+      "cricket": "Cricket",
+      "golf": "Golf",
+      "darts": "Darts",
+      "snooker": "Snooker",
+      "horses": "Paardenrennen"
+    }
   }
 }

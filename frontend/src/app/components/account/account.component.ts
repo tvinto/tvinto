@@ -21,6 +21,7 @@ import { SubscriptionComponent } from '../subscription/subscription.component';
 import { SubtitleSettingsComponent } from '../subtitle-settings/subtitle-settings.component';
 import { PictureSettingsComponent } from '../picture-settings/picture-settings.component';
 import { StartupSettingsComponent } from '../startup-settings/startup-settings.component';
+import { SportSettingsComponent } from '../sport-settings/sport-settings.component';
 import { LanguageSettingsComponent } from '../language-settings/language-settings.component';
 import { PreviewSettingsComponent } from '../preview-settings/preview-settings.component';
 import { ErrorReportSettingsComponent } from '../error-report-settings/error-report-settings.component';
@@ -78,7 +79,7 @@ const SECTIONS_FOR = {
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [PreviewSettingsComponent, ErrorReportSettingsComponent, LanguageSettingsComponent, 
+  imports: [PreviewSettingsComponent, ErrorReportSettingsComponent, LanguageSettingsComponent, SportSettingsComponent, 
     TPipe,
     RouterLink,
     FormsModule,

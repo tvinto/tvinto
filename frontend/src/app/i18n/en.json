@@ -551,6 +551,7 @@
     "tomorrowAt": "Tomorrow {{time}}"
   },
   "nav": {
+    "sport": "Sport",
     "shows": "TV Shows",
     "guidesTitle": "Programme guides",
     "guides": "Guides",
@@ -1725,5 +1726,46 @@
   "prefer4k": {
     "title": "Prefer 4K",
     "body": "Off: Full HD first, for a slow connection or a TV that isn't 4K"
+  },
+  "sport": {
+    "settings": "Sports and channels",
+    "first": "Sports shown first, in this order",
+    "channelLanguages": "Languages of the channels",
+    "yourLanguages": "Your languages ({{languages}})",
+    "allLanguages": "Every language",
+    "chosenLanguages": "Choose languages",
+    "untagged": "Channels whose name says no language are always shown.",
+    "live": "Live",
+    "onNow": "On now",
+    "repeat": "Repeat",
+    "until": "until {{time}}",
+    "watchOn": "Which channel?",
+    "remindOn": "Remind me on which channel?",
+    "looking": "Looking through the TV guide…",
+    "none": "No sport in your TV guides for the next 24 hours.",
+    "noneInLanguages": "There is sport in your TV guides, but on no channel in the languages chosen.",
+    "notHere": "This page reads the TV guide on your device, which a browser cannot do. Open Tvinto on a phone, television or computer.",
+    "names": {
+      "football": "Football",
+      "basketball": "Basketball",
+      "tennis": "Tennis",
+      "handball": "Handball",
+      "hockey": "Ice hockey",
+      "volleyball": "Volleyball",
+      "motorsport": "Motorsport",
+      "combat": "Combat sports",
+      "winter": "Winter sports",
+      "cycling": "Cycling",
+      "athletics": "Athletics",
+      "waterpolo": "Water polo",
+      "americanFootball": "American football",
+      "baseball": "Baseball",
+      "rugby": "Rugby",
+      "cricket": "Cricket",
+      "golf": "Golf",
+      "darts": "Darts",
+      "snooker": "Snooker",
+      "horses": "Horse racing"
+    }
   }
 }
