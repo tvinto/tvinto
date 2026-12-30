@@ -49,12 +49,17 @@ const HOUR = 3_600_000;
 
 /** Days as the scoreboard files them, by the date in New York, covering the time between. */
 export function boardDays(from: number, to: number): string[] {
-  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const inNewYork = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+  // By its parts: how a locale writes a date differs between Chromes ('en-CA' is 12/30/2026 in 111, a Hisense's).
+  const dayOf = (at: number): string => {
+    const parts = inNewYork.formatToParts(at);
+    return ['year', 'month', 'day'].map(type => parts.find(part => part.type === type)?.value ?? '').join('');
+  };
   const days = new Set<string>();
   for (let at = from; at < to; at += 12 * HOUR) {
-    days.add(day.format(at).replace(/-/g, ''));
+    days.add(dayOf(at));
   }
-  days.add(day.format(to).replace(/-/g, ''));
+  days.add(dayOf(to));
   return [...days];
 }
 
