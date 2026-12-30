@@ -1836,7 +1836,12 @@
   },
   "sport": {
     "settings": "Športi in kanali",
-    "first": "Športi, ki so prvi, v tem vrstnem redu",
+    "first": "Športi, ki jih spremljate, v tem vrstnem redu",
+    "pick": "Katere športe spremljate?",
+    "pickBody": "Stran Šport prikazuje te, ostali so en klik stran. Izbiro lahko pozneje spremenite pod »Športi in kanali«.",
+    "others": "Ostali športi ({{count}})",
+    "onlyMine": "Samo športi, ki jih spremljam",
+    "noneFollowed": "V naslednjih 24 urah ni ničesar iz športov, ki jih spremljate.",
     "channelLanguages": "Jeziki kanalov",
     "yourLanguages": "Vaši jeziki ({{languages}})",
     "allLanguages": "Vsi jeziki",

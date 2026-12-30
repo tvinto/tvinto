@@ -1,6 +1,6 @@
 import { boardDays, boardAddresses, fixtureOf, readBoard, Fixture } from './fixtures';
 import { Airing, sportItems, sportSections } from './page';
-import { channelInLanguages, readSportSettings, writeSportSettings } from './settings';
+import { channelInLanguages, readSportSettings, sportAsked, writeSportSettings } from './settings';
 import { isAboutSport, isSportChannel, saysLive, sportNamed, sportOf, SportId } from './sports';
 import { competitionOf, isTeam, matchKey, teamsOf } from './teams';
 
@@ -203,7 +203,7 @@ describe('the settings', () => {
     const chosen = { follow: ['tennis', 'football'] as SportId[], languages: ['hr', 'en'] };
     expect(readSportSettings(writeSportSettings(chosen))).toEqual(chosen);
     expect(readSportSettings(writeSportSettings({ follow: [], languages: [] }))).toEqual({ follow: [], languages: [] });
-    expect(writeSportSettings({ follow: [], languages: null })).toBe('');
+    expect([null, '', '{"follow":["tennis"]}', writeSportSettings({ follow: [], languages: null })].map(sportAsked)).toEqual([false, false, false, true]);
     expect(readSportSettings('{"follow":["chess","tennis"],"languages":["xx"]}')).toEqual({ follow: ['tennis'], languages: null });
     expect(readSportSettings('nonsense')).toEqual({ follow: [], languages: null });
   });

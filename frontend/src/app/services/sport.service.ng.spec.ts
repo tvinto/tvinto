@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { Stream } from '@shared/types';
+import { AccountService } from './account.service';
 import { ClockService } from './clock.service';
 import { GuideService } from './guide.service';
 import { LanguagesService } from './languages.service';
@@ -36,15 +37,18 @@ describe('SportService', () => {
     ]
   };
 
+  const loaded = signal(true);
   const build = (sport: string | null, answer: () => Promise<{ ok: boolean; json(): Promise<unknown> }>) => {
     const settings = signal<string | null>(sport);
+    loaded.set(true);
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         { provide: ClockService, useValue: { minute: signal(now) } },
-        { provide: GuideService, useValue: { lastReport: signal(null) } },
+        { provide: GuideService, useValue: { supported: true, lastReport: signal(null) } },
+        { provide: AccountService, useValue: { getToken: () => 'token' } },
         { provide: LanguagesService, useValue: { languages: signal(['hr', 'en']), prefer4k: signal(true) } },
-        { provide: SettingsService, useValue: { get: () => settings(), set: (_key: string, value: string) => settings.set(value) } },
+        { provide: SettingsService, useValue: { loaded, get: () => settings(), set: (_key: string, value: string) => settings.set(value) } },
         {
           provide: XtreamService,
           useValue: {
@@ -102,6 +106,16 @@ describe('SportService', () => {
     expect(service.sections().map(section => section.sport)).toEqual(['football']);
     service.save({ follow: [], languages: ['fr'] });
     expect(service.hiddenByLanguage()).toBe(true);
+  });
+
+  it('asks which sports once, and only when the account has been read', () => {
+    const { service } = build(null, async () => ({ ok: true, json: async () => board }));
+    expect(service.ask()).toBe(true);
+    loaded.set(false);
+    expect(service.ask()).toBe(false);
+    loaded.set(true);
+    service.save({ follow: [], languages: null });
+    expect(service.ask()).toBe(false);
   });
 
   it('shows the guide alone when the scoreboard does not answer', async () => {

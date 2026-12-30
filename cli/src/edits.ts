@@ -391,7 +391,7 @@ export function languagesChange(pulled: PullResult, codes: string[]): Change {
   };
 }
 
-/** The sports that come first on the Sport page, in this order (shared/sport/settings.ts); 'none' for none. */
+/** The sports the Sport page keeps to, in this order (shared/sport/settings.ts); 'none' for every sport. */
 export function sportsChange(pulled: PullResult, sports: string[]): Change {
   const list = sports.length === 1 && sports[0] === 'none' ? [] : sports;
   const unknown = list.filter(sport => !isSportId(sport));
@@ -401,7 +401,7 @@ export function sportsChange(pulled: PullResult, sports: string[]): Change {
   const follow = [...new Set(list.filter(isSportId))];
   const value = writeSportSettings({ ...readSportSettings(settingOf(pulled, SETTING_KEYS.sport)), follow });
   return {
-    lines: [[follow.length ? `First on the Sport page, in this order: ${follow.join(', ')}.` : 'No sport comes first on the Sport page.']],
+    lines: [[follow.length ? `The Sport page shows, in this order: ${follow.join(', ')} (the others on a press).` : 'The Sport page shows every sport.']],
     ...withBefore(pulled, [{ kind: 'setting', key: SETTING_KEYS.sport, value }])
   };
 }

@@ -46,12 +46,22 @@ export class SportComponent {
 
   readonly settingsOpen = signal(false);
   private readonly settingsButton = viewChild<ElementRef<HTMLElement>>('settingsButton');
+  /** Whether the sports not followed are shown too. */
+  readonly withOthers = signal(false);
   private readonly whole = signal<ReadonlySet<SportId>>(new Set());
+
+  /** The sports followed, which is the page's filter; every one where none are, or when asked for. */
+  private readonly shown = computed(() => {
+    const all = this.sport.sections();
+    return this.withOthers() || !this.sport.settings().follow.length ? all : all.filter(section => section.followed);
+  });
+  /** How many sports the filter keeps back, or would. */
+  readonly others = computed(() => (this.sport.settings().follow.length ? this.sport.sections().filter(section => !section.followed).length : 0));
 
   readonly sections = computed(() => {
     const now = this.clock.minute();
     this.reminders.all();
-    return this.sport.sections().map(section => {
+    return this.shown().map(section => {
       const shown = this.whole().has(section.sport) ? section.items : section.items.slice(0, IN_A_ROW);
       return {
         ...section,

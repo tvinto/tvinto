@@ -1756,7 +1756,12 @@
   },
   "sport": {
     "settings": "Deportes y canales",
-    "first": "Deportes que salen primero, en este orden",
+    "first": "Deportes que sigues, en este orden",
+    "pick": "¿Qué deportes sigues?",
+    "pickBody": "La página Deportes muestra esos, y el resto está a un clic. Puedes cambiarlo más tarde en «Deportes y canales».",
+    "others": "Otros deportes ({{count}})",
+    "onlyMine": "Solo los deportes que sigo",
+    "noneFollowed": "No hay nada de los deportes que sigues en las próximas 24 horas.",
     "channelLanguages": "Idiomas de los canales",
     "yourLanguages": "Tus idiomas ({{languages}})",
     "allLanguages": "Todos los idiomas",

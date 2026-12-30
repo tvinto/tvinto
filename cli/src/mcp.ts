@@ -433,7 +433,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'sports',
-    description: `The sports that come first on the Sport page, in this order: ${SPORT_IDS.join(', ')}; or ["none"]. ${PREVIEW}`,
+    description: `The sports a person follows, which the Sport page shows in this order, the others on a press: ${SPORT_IDS.join(', ')}; or ["none"]. ${PREVIEW}`,
     properties: { sports: { type: 'array', items: { type: 'string' } } },
     required: ['sports'],
     readOnly: true,

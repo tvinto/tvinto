@@ -455,7 +455,7 @@ export interface SettingsView {
   prefer4k: boolean;
   /** Copies and trailers in this order; empty for the app's language, then English. */
   languages: string[];
-  /** The Sport page: sports first, and its channels' languages (null for Your languages, empty for every one). */
+  /** The Sport page: sports followed, and its channels' languages (null for Your languages, empty for every one). */
   sport: SportSettings;
   player: PlayerPreferences;
 }

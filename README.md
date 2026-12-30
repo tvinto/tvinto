@@ -47,7 +47,7 @@ test provider in `tools/qa/fake-xtream.js --demo`.</sub>
   hand, and the fix syncs to your other devices.
 - **Sport on one page.** What is on now and in the next day, by sport, from
   your own guides: pick the sports you follow and the languages of the
-  channels, see each match once with every channel of yours that shows it, and
+  channels the first time you open it, see each match once with every channel of yours that shows it, and
   press it to watch or to be reminded. What is really live, and the score,
   come from ESPN's public scoreboard where it covers the match.
 - **Films and series.** Providers often list the same film many times, once

@@ -5,7 +5,7 @@ import { SportId, isSportId } from './sports';
 
 /**
  * What a person chose for the Sport page (SETTING_KEYS.sport), an account
- * setting: the sports they follow, which come first in this order, and the
+ * setting: the sports they follow, which the page keeps to, in this order, and the
  * languages of the channels it offers.
  */
 export interface SportSettings {
@@ -35,9 +35,12 @@ function parsedObject(raw: string | null | undefined): Record<string, unknown> {
   }
 }
 
-/** The value to store; '' when nothing is chosen. */
+/** The value to store, which also says the person has been asked, even when they chose nothing. */
 export const writeSportSettings = ({ follow, languages }: SportSettings): string =>
-  follow.length || languages ? JSON.stringify({ follow, ...(languages ? { languages } : {}) }) : '';
+  JSON.stringify({ follow, ...(languages ? { languages } : {}), asked: true });
+
+/** Whether the sports followed have been asked about, as the Sport page does the first time it is opened. */
+export const sportAsked = (raw: string | null | undefined): boolean => parsedObject(raw)['asked'] === true;
 
 /**
  * Whether a channel is in one of these languages, by the tag in front of its

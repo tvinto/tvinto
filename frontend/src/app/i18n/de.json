@@ -1756,7 +1756,12 @@
   },
   "sport": {
     "settings": "Sportarten und Sender",
-    "first": "Sportarten zuerst, in dieser Reihenfolge",
+    "first": "Sportarten, die du verfolgst, in dieser Reihenfolge",
+    "pick": "Welche Sportarten verfolgst du?",
+    "pickBody": "Die Seite Sport zeigt diese, die übrigen sind einen Klick entfernt. Ändern kannst du das später unter „Sportarten und Sender“.",
+    "others": "Andere Sportarten ({{count}})",
+    "onlyMine": "Nur meine Sportarten",
+    "noneFollowed": "In den nächsten 24 Stunden läuft nichts aus deinen Sportarten.",
     "channelLanguages": "Sprachen der Sender",
     "yourLanguages": "Deine Sprachen ({{languages}})",
     "allLanguages": "Alle Sprachen",

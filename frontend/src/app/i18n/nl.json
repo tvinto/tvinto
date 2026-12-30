@@ -1756,7 +1756,12 @@
   },
   "sport": {
     "settings": "Sporten en zenders",
-    "first": "Sporten die eerst komen, in deze volgorde",
+    "first": "Sporten die je volgt, in deze volgorde",
+    "pick": "Welke sporten volg je?",
+    "pickBody": "De pagina Sport toont deze, de rest is één klik verder. Je kunt dit later wijzigen onder ‘Sporten en zenders’.",
+    "others": "Andere sporten ({{count}})",
+    "onlyMine": "Alleen sporten die ik volg",
+    "noneFollowed": "Niets uit de sporten die je volgt in de komende 24 uur.",
     "channelLanguages": "Talen van de zenders",
     "yourLanguages": "Jouw talen ({{languages}})",
     "allLanguages": "Alle talen",

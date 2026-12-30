@@ -1760,7 +1760,12 @@
   },
   "sport": {
     "settings": "Sportovi i kanali",
-    "first": "Sportovi koji su prvi, ovim redom",
+    "first": "Sportovi koje pratite, ovim redom",
+    "pick": "Koje sportove pratite?",
+    "pickBody": "Stranica Sport prikazuje njih, a ostali su na jedan klik. Odabir kasnije možete promijeniti pod „Sportovi i kanali“.",
+    "others": "Ostali sportovi ({{count}})",
+    "onlyMine": "Samo sportovi koje pratim",
+    "noneFollowed": "U sljedeća 24 sata nema ničega iz sportova koje pratite.",
     "channelLanguages": "Jezici kanala",
     "yourLanguages": "Vaši jezici ({{languages}})",
     "allLanguages": "Svi jezici",

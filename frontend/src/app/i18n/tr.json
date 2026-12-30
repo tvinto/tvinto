@@ -1756,7 +1756,12 @@
   },
   "sport": {
     "settings": "Sporlar ve kanallar",
-    "first": "Önce gösterilen sporlar, bu sırayla",
+    "first": "Takip ettiğiniz sporlar, bu sırayla",
+    "pick": "Hangi sporları takip ediyorsunuz?",
+    "pickBody": "Spor sayfası bunları gösterir, diğerleri bir tık uzakta. Bunu daha sonra “Sporlar ve kanallar” altında değiştirebilirsiniz.",
+    "others": "Diğer sporlar ({{count}})",
+    "onlyMine": "Yalnızca takip ettiğim sporlar",
+    "noneFollowed": "Önümüzdeki 24 saatte takip ettiğiniz sporlardan bir şey yok.",
     "channelLanguages": "Kanalların dilleri",
     "yourLanguages": "Dilleriniz ({{languages}})",
     "allLanguages": "Tüm diller",

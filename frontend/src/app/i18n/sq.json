@@ -1756,7 +1756,12 @@
   },
   "sport": {
     "settings": "Sportet dhe kanalet",
-    "first": "Sportet që shfaqen të parat, në këtë renditje",
+    "first": "Sportet që ndiqni, në këtë renditje",
+    "pick": "Cilat sporte ndiqni?",
+    "pickBody": "Faqja Sport i shfaq ato, të tjerat janë një klikim larg. Mund ta ndryshoni më vonë te “Sportet dhe kanalet”.",
+    "others": "Sporte të tjera ({{count}})",
+    "onlyMine": "Vetëm sportet që ndjek",
+    "noneFollowed": "Asgjë nga sportet që ndiqni për 24 orët e ardhshme.",
     "channelLanguages": "Gjuhët e kanaleve",
     "yourLanguages": "Gjuhët tuaja ({{languages}})",
     "allLanguages": "Të gjitha gjuhët",

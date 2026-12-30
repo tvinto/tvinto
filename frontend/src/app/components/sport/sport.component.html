@@ -13,19 +13,27 @@
     </button>
   </header>
 
+  @if (sport.ask()) {
+    <app-sport-settings [first]="true" />
+  }
+
   @if (settingsOpen()) {
     <app-sport-settings (closed)="closeSettings()" />
   }
 
   @if (!guide.supported) {
     <p class="text-muted-foreground">{{ 'sport.notHere' | t }}</p>
-  } @else if (sport.ready() && !sections().length && !sport.looking()) {
+  } @else if (sport.ready() && !sections().length && !others() && !sport.looking()) {
     <div class="flex flex-col items-start gap-3" data-sport-none>
       <p class="text-muted-foreground">{{ (sport.hiddenByLanguage() ? 'sport.noneInLanguages' : 'sport.none') | t }}</p>
       @if (!sport.hiddenByLanguage()) {
         <a hlmBtn size="sm" routerLink="/guides">{{ 'nav.guidesTitle' | t }}</a>
       }
     </div>
+  }
+
+  @if (sport.ready() && !sections().length && others()) {
+    <p class="text-muted-foreground" data-sport-none-followed>{{ 'sport.noneFollowed' | t }}</p>
   }
 
   @for (section of sections(); track section.sport) {
@@ -69,5 +77,13 @@
         }
       </div>
     </section>
+  }
+
+  @if (others()) {
+    <div>
+      <button hlmBtn size="sm" type="button" (click)="withOthers.set(!withOthers())" data-sport-others data-focus-key="sport-others">
+        {{ withOthers() ? ('sport.onlyMine' | t) : ('sport.others' | t: { count: others() }) }}
+      </button>
+    </div>
   }
 </section>

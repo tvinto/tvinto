@@ -1729,7 +1729,12 @@
   },
   "sport": {
     "settings": "Sports and channels",
-    "first": "Sports shown first, in this order",
+    "first": "Sports you follow, in this order",
+    "pick": "Which sports do you follow?",
+    "pickBody": "The Sport page shows those, and the rest are one press away. You can change this later under “Sports and channels”.",
+    "others": "Other sports ({{count}})",
+    "onlyMine": "Only sports I follow",
+    "noneFollowed": "Nothing from the sports you follow in the next 24 hours.",
     "channelLanguages": "Languages of the channels",
     "yourLanguages": "Your languages ({{languages}})",
     "allLanguages": "Every language",

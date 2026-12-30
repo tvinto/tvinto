@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
 import { Stream } from '@shared/types';
 import { SportItem, SportSection } from '@shared/sport/page';
+import { SportId } from '@shared/sport/sports';
 import { ClockService } from '../../services/clock.service';
 import { GuideService } from '../../services/guide.service';
 import { LanguagesService } from '../../services/languages.service';
@@ -25,7 +26,7 @@ describe('SportComponent', () => {
   let toggled: unknown[][];
   let went: unknown[][];
 
-  const build = (items: SportItem<Stream>[], picked = 1) => {
+  const build = (items: SportItem<Stream>[], picked = 1, follow: SportId[] = []) => {
     toggled = [];
     went = [];
     const sections: SportSection<Stream>[] = items.length ? [{ sport: 'football', followed: false, items }] : [];
@@ -40,7 +41,7 @@ describe('SportComponent', () => {
         { provide: ChoicePanelService, useValue: { choose: (_title: string, choices: { value: unknown }[]) => Promise.resolve({ value: choices[picked].value }) } },
         {
           provide: SportService,
-          useValue: { enter: () => undefined, leave: () => undefined, sections: signal(sections), ready: signal(true), looking: signal(false), hiddenByLanguage: signal(false), languageOf: () => 'hr' }
+          useValue: { enter: () => undefined, leave: () => undefined, sections: signal(sections), settings: signal({ follow, languages: null }), save: () => undefined, ask: signal(false), ready: signal(true), looking: signal(false), hiddenByLanguage: signal(false), languageOf: () => 'hr' }
         }
       ]
     });
@@ -70,6 +71,16 @@ describe('SportComponent', () => {
     await build([later]).componentInstance.activate(later);
     expect(went).toEqual([]);
     expect(toggled[0]).toEqual([later.airings[0].channel, { title: 'Fulham – Arsenal', start: now + HOUR, stop: now + 3 * HOUR }]);
+  });
+
+  it('keeps to the sports followed, the others on a press', () => {
+    const fixture = build([item({})], 1, ['tennis']);
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('[data-sport-card]')).toBeNull();
+    expect(page.querySelector('[data-sport-none-followed]')).toBeTruthy();
+    page.querySelector<HTMLElement>('[data-sport-others]')!.click();
+    fixture.detectChanges();
+    expect(page.querySelector('[data-sport-card]')).toBeTruthy();
   });
 
   it('says so when there is no sport', () => {

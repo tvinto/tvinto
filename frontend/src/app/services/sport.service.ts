@@ -4,9 +4,10 @@ import { GuideProgramme } from '@shared/xtream/guide';
 import { copyLanguage, orderCopies } from '@shared/tmdb/copies';
 import { Fixture, boardAddresses, readBoard } from '@shared/sport/fixtures';
 import { Airing, sportItems, sportSections } from '@shared/sport/page';
-import { SportSettings, channelInLanguages, readSportSettings, writeSportSettings } from '@shared/sport/settings';
+import { SportSettings, channelInLanguages, readSportSettings, sportAsked, writeSportSettings } from '@shared/sport/settings';
 import { SportId, sportOf } from '@shared/sport/sports';
 import { firstValueFrom } from 'rxjs';
+import { AccountService } from './account.service';
 import { ClockService } from './clock.service';
 import { GuideService } from './guide.service';
 import { LanguagesService } from './languages.service';
@@ -39,8 +40,13 @@ export class SportService {
   private readonly clock = inject(ClockService);
   private readonly settingsStore = inject(SettingsService);
   private readonly yourLanguages = inject(LanguagesService);
+  private readonly accounts = inject(AccountService);
 
   readonly settings = computed(() => readSportSettings(this.settingsStore.get(SETTING_KEYS.sport)));
+  /** Not asked yet which sports, on any device: known once the account's own settings are here. */
+  readonly ask = computed(
+    () => this.guide.supported && !sportAsked(this.settingsStore.get(SETTING_KEYS.sport)) && (this.settingsStore.loaded() || !this.accounts.getToken())
+  );
   /** The channels' languages in effect; empty for every one. */
   readonly languages = computed(() => this.settings().languages ?? this.yourLanguages.languages());
 

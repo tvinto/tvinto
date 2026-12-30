@@ -168,7 +168,7 @@ Changes answer with what they will do and a code; nothing changes until
   tvinto my-languages-only <on|off>            TMDB's rows: only titles made in Your languages, or with a copy in one
   tvinto prefer-4k <on|off>                    Play starts with a 4K copy, or Full HD first
   tvinto languages <code...|default>          copies and trailers in this order, up to 3
-  tvinto sports <sport...|none>                first on the Sport page, in this order: football,
+  tvinto sports <sport...|none>                the Sport page shows these, in this order: football,
                                                basketball, tennis, handball, ...
   tvinto sport-languages <code...|all|default> the channels the Sport page offers, by language
   tvinto tmdb-key [remove]                     the account's own TMDB key, typed at a terminal
@@ -516,7 +516,7 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
             `Only titles in my languages: ${onOff(view.myLanguagesOnly)}${view.myLanguagesOnly && !view.languages.length ? ' (no languages chosen, so every title)' : ''}`,
             `Prefer 4K: ${onOff(view.prefer4k)}`,
             `Your languages: ${view.languages.length ? view.languages.join(', ') : "the app's, then English"}`,
-            `Sports first: ${view.sport.follow.length ? view.sport.follow.join(', ') : 'none chosen'}`,
+            `Sports followed: ${view.sport.follow.length ? view.sport.follow.join(', ') : 'none chosen, so every sport'}`,
             `Sport channels: ${view.sport.languages === null ? 'in your languages' : view.sport.languages.length ? view.sport.languages.join(', ') : 'every language'}`,
             `Age lock: ${view.ageLock.limit ? `${view.ageLock.limit} and over, by ${view.ageLock.country}'s ratings` : 'off'}`,
             `Subtitles: ${onOff(player.subtitlesEnabled)}, ${player.subtitleScale}%, ${player.subtitleLanguage || 'any language'}`,
