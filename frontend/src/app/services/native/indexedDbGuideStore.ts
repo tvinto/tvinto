@@ -1,3 +1,4 @@
+import { breather } from '@shared/breathe';
 import {
   ChannelRef,
   GuideChannel,
@@ -8,7 +9,7 @@ import {
   GuideTotals,
   KnownChannel
 } from '@shared/xtream/guide';
-import { titleMatches } from '@shared/xtream/guideSearch';
+import { MIN_QUERY, foldText } from '@shared/xtream/guideSearch';
 import { whenRunningOut } from '@shared/xtream/guideReload';
 
 /**
@@ -457,7 +458,18 @@ export class IndexedDbGuideStore implements GuideStore {
    * at once. Ending order is close enough to starting order to stop early
    * once enough are found; the result is sorted by start before it is given.
    */
-  async searchProgrammes(query: string, from: number, to: number, limit: number): Promise<GuideHit[]> {
+  searchProgrammes(query: string, from: number, to: number, limit: number): Promise<GuideHit[]> {
+    return this.searchProgrammesForAny([query], from, to, limit);
+  }
+
+  async searchProgrammesForAny(queries: readonly string[], from: number, to: number, limit: number): Promise<GuideHit[]> {
+    const wanted = queries.map(foldText).filter(query => query.length >= MIN_QUERY);
+    const matches = (title: string): boolean => {
+      const folded = foldText(title);
+      return wanted.some(query => folded.includes(query));
+    };
+    // A television reads two thousand titles slowly enough to be felt.
+    const breathe = breather();
     const loaded = new Set(
       (await done(this.open([LOADS], 'readonly').objectStore(LOADS).getAllKeys())).map(String)
     );
@@ -472,7 +484,8 @@ export class IndexedDbGuideStore implements GuideStore {
         break;
       }
       for (const row of batch) {
-        if (row.start < to && loaded.has(row.sourceId) && titleMatches(row.title, query)) {
+        await breathe();
+        if (row.start < to && loaded.has(row.sourceId) && matches(row.title)) {
           const { sourceId, channel, start, stop, title, description, category } = row;
           found.set(`${sourceId} ${channel} ${start}`, { sourceId, channel, start, stop, title, description, category });
         }

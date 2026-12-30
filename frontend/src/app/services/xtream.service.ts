@@ -33,7 +33,8 @@ import {
 } from '@shared/xtream/guideMatching';
 import { GuideService } from './guide.service';
 import { noteShowTitles } from '../utils/held-titles';
-import { KnownChannel } from '@shared/xtream/guide';
+import { GuideProgramme, KnownChannel } from '@shared/xtream/guide';
+import { SPORT_SEARCH_LIMIT, SPORT_SEARCH_WORDS, isSportChannel } from '@shared/sport/sports';
 import { GUIDE_SEARCH_AHEAD_MS, GUIDE_SEARCH_LIMIT, GuideFind, linkGuideHits } from '../utils/guide-search.utils';
 import { GuideSourcesService } from './guide-sources.service';
 import { ServiceKindService } from './service-kind.service';
@@ -1837,13 +1838,24 @@ export class XtreamService {
     if (!hits.length) {
       return [];
     }
-    // Only the streams that could be on the channels found: matchToGuide
-    // decides among them exactly as among all of them.
     const guideChannels = await this.guide.allChannels();
-    const hitChannels = new Set(hits.map(hit => normaliseChannelId(hit.channel)));
-    const keys = guideCandidates(guideChannels.filter(channel => hitChannels.has(normaliseChannelId(channel.id))));
+    const streams = await this.streamsOnGuideChannels(new Set(hits.map(hit => normaliseChannelId(hit.channel))), guideChannels);
+    if (!streams.length) {
+      return [];
+    }
+    const { streamsByChannel } = this.matchToGuide(streams, guideChannels);
+    return linkGuideHits(hits, streamsByChannel, new Map(streams.map(stream => [String(stream.stream_id), stream])), now, limit);
+  }
+
+  /**
+   * The live streams that could be on these guide channels, and only those:
+   * matchToGuide decides among them exactly as among all of them. None from a
+   * category the parental lock keeps out.
+   */
+  private async streamsOnGuideChannels(wanted: ReadonlySet<string>, guideChannels: KnownChannel[]): Promise<Stream[]> {
+    const keys = guideCandidates(guideChannels.filter(channel => wanted.has(normaliseChannelId(channel.id))));
     const mapped = Object.entries(this.guideSources.allMappings())
-      .filter(([, mapping]) => hitChannels.has(normaliseChannelId(mapping.channelId)))
+      .filter(([, mapping]) => wanted.has(normaliseChannelId(mapping.channelId)))
       .map(([streamId]) => untagged(streamId));
     const direct = await this.provider.direct();
     const streams: Stream[] = [];
@@ -1856,11 +1868,38 @@ export class XtreamService {
         }
       }
     }
+    return streams;
+  }
+
+  /**
+   * What this device's guides have on for the Sport page, on channels here
+   * that can be watched, each with every copy of its channel. 'channels' reads
+   * the sports channels whole; 'others' finds sport by the words in a title on
+   * every other one, which is slower. Nothing asked of the provider.
+   */
+  async sportProgrammes(part: 'channels' | 'others', from: number, to: number): Promise<{ programme: GuideProgramme; copies: Stream[] }[]> {
+    if (!this.guide.supported || !this.isAuthenticated()) {
+      return [];
+    }
+    const guideChannels = await this.guide.allChannels();
+    const onSport = new Set(guideChannels.filter(channel => isSportChannel(channel.name ?? '', channel.id)).map(channel => normaliseChannelId(channel.id)));
+    const hits: GuideProgramme[] = [];
+    if (part === 'others') {
+      const found = await this.guide.searchProgrammesForAny(SPORT_SEARCH_WORDS, from, to, SPORT_SEARCH_LIMIT);
+      hits.push(...found.filter(hit => !onSport.has(normaliseChannelId(hit.channel))));
+    }
+    const wanted = part === 'channels' ? onSport : new Set(hits.map(hit => normaliseChannelId(hit.channel)));
+    const streams = wanted.size ? await this.streamsOnGuideChannels(wanted, guideChannels) : [];
     if (!streams.length) {
       return [];
     }
-    const { streamsByChannel } = this.matchToGuide(streams, guideChannels);
-    return linkGuideHits(hits, streamsByChannel, new Map(streams.map(stream => [String(stream.stream_id), stream])), now, limit);
+    const byId = new Map(streams.map(stream => [String(stream.stream_id), stream]));
+    const matched = [...this.matchToGuide(streams, guideChannels).streamsByChannel].filter(([channel]) => wanted.has(normaliseChannelId(channel)));
+    const copiesOn = new Map(matched.map(([channel, { streamIds }]) => [normaliseChannelId(channel), streamIds.flatMap(id => byId.get(id) ?? [])]));
+    const programmes = part === 'channels' ? await this.guide.programmesFor(matched.map(([, { ref }]) => ref), from, to) : hits;
+    return programmes.flatMap(programme => {
+      const copies = copiesOn.get(normaliseChannelId(programme.channel)) ?? [];
+      return copies.length ? [{ programme, copies }] : [];
+    });
   }
-
 }

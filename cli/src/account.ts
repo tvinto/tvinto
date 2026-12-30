@@ -14,6 +14,7 @@ import { nodeKdf } from './nodeKdf';
 import { Fetch, ServiceError, SyncService } from './service';
 import { readAgeLock } from '../../shared/tmdb/age';
 import { readLanguages } from '../../shared/languages';
+import { SportSettings, readSportSettings } from '../../shared/sport/settings';
 import {
   Config,
   Credentials,
@@ -454,6 +455,8 @@ export interface SettingsView {
   prefer4k: boolean;
   /** Copies and trailers in this order; empty for the app's language, then English. */
   languages: string[];
+  /** The Sport page: sports followed, and its channels' languages (null for Your languages, empty for every one). */
+  sport: SportSettings;
   player: PlayerPreferences;
 }
 
@@ -485,6 +488,7 @@ export async function settings(current: Session): Promise<SettingsView> {
     myLanguagesOnly: myLanguagesOnly(value(SETTING_KEYS.myLanguagesOnly)),
     prefer4k: prefers4kSetting(value(SETTING_KEYS.prefer4k)),
     languages: value(SETTING_KEYS.languages) ? readLanguages(value(SETTING_KEYS.languages), 'en') : [],
+    sport: readSportSettings(value(SETTING_KEYS.sport)),
     ageLock: lock ? readAgeLock(value(SETTING_KEYS.ageLock)) : { limit: 0, country: readAgeLock(null).country },
     player: readPlayerPreferences(value(SETTING_KEYS.player))
   };

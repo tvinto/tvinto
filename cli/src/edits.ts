@@ -14,6 +14,8 @@ import { errorReportsValue } from '../../shared/errorReports';
 import { myLanguagesOnlyValue } from '../../shared/tmdb/myLanguages';
 import { prefer4kValue } from '../../shared/prefer4k';
 import { LANGUAGES_MAX, LANGUAGE_CHOICES, readLanguages, writeLanguages } from '../../shared/languages';
+import { readSportSettings, writeSportSettings } from '../../shared/sport/settings';
+import { SPORT_IDS, isSportId } from '../../shared/sport/sports';
 import { AGE_COUNTRIES, AGE_LIMITS, AgeLock, loosens, readAgeLock, writeAgeLock } from '../../shared/tmdb/age';
 import { categoryScope } from '../../shared/xtream/ordering';
 import { guideSourceId } from '../../shared/xtream/guideSourceId';
@@ -386,6 +388,37 @@ export function languagesChange(pulled: PullResult, codes: string[]): Change {
   return {
     lines: [[reset ? "Copies and trailers in the app's language, then English." : `Copies and trailers in this order: ${list.join(', ')}.`]],
     ...withBefore(pulled, [{ kind: 'setting', key: SETTING_KEYS.languages, value: writeLanguages(list) }])
+  };
+}
+
+/** The sports the Sport page keeps to, in this order (shared/sport/settings.ts); 'none' for every sport. */
+export function sportsChange(pulled: PullResult, sports: string[]): Change {
+  const list = sports.length === 1 && sports[0] === 'none' ? [] : sports;
+  const unknown = list.filter(sport => !isSportId(sport));
+  if (unknown.length) {
+    throw new Error(`Not a sport here: ${unknown.join(', ')}. One of ${SPORT_IDS.join(', ')}.`);
+  }
+  const follow = [...new Set(list.filter(isSportId))];
+  const value = writeSportSettings({ ...readSportSettings(settingOf(pulled, SETTING_KEYS.sport)), follow });
+  return {
+    lines: [[follow.length ? `The Sport page shows, in this order: ${follow.join(', ')} (the others on a press).` : 'The Sport page shows every sport.']],
+    ...withBefore(pulled, [{ kind: 'setting', key: SETTING_KEYS.sport, value }])
+  };
+}
+
+/** The languages of the channels the Sport page offers; 'all' for every one, 'default' for Your languages. */
+export function sportLanguagesChange(pulled: PullResult, codes: string[]): Change {
+  const word = codes.length === 1 ? codes[0].toLowerCase() : '';
+  const list = word === 'all' || word === 'default' ? [] : [...new Set(codes.map(code => code.toLowerCase()))];
+  const unknown = list.filter(code => !(LANGUAGE_CHOICES as readonly string[]).includes(code));
+  if (unknown.length) {
+    throw new Error(`Not a language here: ${unknown.join(', ')}. One of ${LANGUAGE_CHOICES.join(', ')}.`);
+  }
+  const languages = word === 'default' ? null : list;
+  const value = writeSportSettings({ ...readSportSettings(settingOf(pulled, SETTING_KEYS.sport)), languages });
+  return {
+    lines: [[`The Sport page offers channels in ${languages === null ? 'Your languages' : list.length ? list.join(', ') : 'every language'}.`]],
+    ...withBefore(pulled, [{ kind: 'setting', key: SETTING_KEYS.sport, value }])
   };
 }
 

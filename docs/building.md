@@ -105,6 +105,17 @@ npm run publish:cli                           # build, test, npm publish --dry-r
 `electron:make` builds it too (`npm run build:cli`) and packages it into the
 installer's `resources/cli`, where the app runs it with its own executable.
 
+### The test app for Windows
+
+`npm run electron:test` (in `frontend/electron`, after `cap copy electron`)
+makes `dist/Tvinto-Test-<version>.zip`: "Tvinto Test", unpacked and run beside
+the installed Tvinto, with its own data and no updates (`src/testApp.ts`). It
+builds on Linux too, once `resources/mpv/` holds the two files `fetch:mpv`
+takes from the archives below, `tvinto-player.exe` is built there with Zig
+0.17.1 and the flags in `scripts/build-player.js`, and
+`cli/node_modules/@napi-rs/keyring-win32-x64-msvc` is unpacked by hand: npm
+installs only this machine's.
+
 ### mpv
 
 The desktop app plays video with mpv: `mpv.exe`, and `libmpv-2.dll` for

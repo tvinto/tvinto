@@ -551,6 +551,7 @@
     "tomorrowAt": "Amanhã {{time}}"
   },
   "nav": {
+    "sport": "Esportes",
     "shows": "Séries de TV",
     "guidesTitle": "Guias de TV",
     "guides": "Guias",
@@ -1752,5 +1753,51 @@
   "prefer4k": {
     "title": "Preferir 4K",
     "body": "Desligado: Full HD primeiro, para uma ligação lenta ou uma TV que não é 4K"
+  },
+  "sport": {
+    "settings": "Esportes e canais",
+    "first": "Esportes que você segue, nesta ordem",
+    "pick": "Quais esportes você segue?",
+    "pickBody": "A página Esportes mostra esses, e os outros ficam a um clique. Você pode mudar isso depois em “Esportes e canais”.",
+    "others": "Outros esportes ({{count}})",
+    "onlyMine": "Só os esportes que sigo",
+    "noneFollowed": "Nada dos esportes que você segue nas próximas 24 horas.",
+    "channelLanguages": "Idiomas dos canais",
+    "yourLanguages": "Seus idiomas ({{languages}})",
+    "allLanguages": "Todos os idiomas",
+    "chosenLanguages": "Escolher idiomas",
+    "untagged": "Os canais sem idioma no nome são sempre mostrados.",
+    "live": "Ao vivo",
+    "onNow": "No ar",
+    "repeat": "Repetição",
+    "until": "até às {{time}}",
+    "watchOn": "Em que canal?",
+    "remindOn": "Lembrete para qual canal?",
+    "looking": "Procurando no guia de TV…",
+    "none": "Não há esporte nos seus guias de TV nas próximas 24 horas.",
+    "noneInLanguages": "Há esporte nos seus guias de TV, mas em nenhum canal nos idiomas escolhidos.",
+    "notHere": "Esta página lê o guia de TV do dispositivo, o que um navegador não consegue fazer. Abra o Tvinto em um celular, TV ou computador.",
+    "names": {
+      "football": "Futebol",
+      "basketball": "Basquete",
+      "tennis": "Tênis",
+      "handball": "Handebol",
+      "hockey": "Hóquei no gelo",
+      "volleyball": "Vôlei",
+      "motorsport": "Automobilismo",
+      "combat": "Esportes de combate",
+      "winter": "Esportes de inverno",
+      "cycling": "Ciclismo",
+      "athletics": "Atletismo",
+      "waterpolo": "Polo aquático",
+      "americanFootball": "Futebol americano",
+      "baseball": "Beisebol",
+      "rugby": "Rúgbi",
+      "cricket": "Críquete",
+      "golf": "Golfe",
+      "darts": "Dardos",
+      "snooker": "Sinuca",
+      "horses": "Corridas de cavalos"
+    }
   }
 }

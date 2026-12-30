@@ -3,6 +3,7 @@ import { Deps, VERSION, run } from './cli';
 import { pendingLines } from './changes';
 import { PROFILE_ANIMALS } from '../../shared/profilePicture';
 import { DESCRIPTION_LANGUAGES } from '../../shared/tmdb/describe';
+import { SPORT_IDS } from '../../shared/sport/sports';
 
 /**
  * `tvinto mcp`: the CLI as an MCP server, on stdin and stdout, for an AI
@@ -61,6 +62,14 @@ const ids = (args: Args, what = 'category'): string[] => {
   const value = args['ids'];
   if (!Array.isArray(value) || !value.length || value.some(id => typeof id !== 'string' || !id || /\s/.test(id) || id.startsWith('-'))) {
     throw new Error(`ids must be a list of ${what} ids, from the ${what === 'channel' ? 'channels' : 'categories'} tool`);
+  }
+  return value as string[];
+};
+
+/** A list of single words, none of which may pass for a flag: `--for=x` would be read as one. */
+const wordsIn = (value: unknown, name: string): string[] => {
+  if (!Array.isArray(value) || value.some(word => typeof word !== 'string' || !word || /\s/.test(word) || word.startsWith('-'))) {
+    throw new Error(`${name} must be a list of single words, none starting with -`);
   }
   return value as string[];
 };
@@ -421,6 +430,22 @@ export const TOOLS: Tool[] = [
       }
       return ['languages', ...(codes as string[])];
     }
+  },
+  {
+    name: 'sports',
+    description: `The sports a person follows, which the Sport page shows in this order, the others on a press: ${SPORT_IDS.join(', ')}; or ["none"]. ${PREVIEW}`,
+    properties: { sports: { type: 'array', items: { type: 'string' } } },
+    required: ['sports'],
+    readOnly: true,
+    argv: args => ['sports', ...wordsIn(args['sports'], 'sports')]
+  },
+  {
+    name: 'sport_languages',
+    description: `The languages of the channels the Sport page offers -- language codes, ["all"] for every language, or ["default"] for Your languages. ${PREVIEW}`,
+    properties: { codes: { type: 'array', items: { type: 'string' } } },
+    required: ['codes'],
+    readOnly: true,
+    argv: args => ['sport-languages', ...wordsIn(args['codes'], 'codes')]
   },
   {
     name: 'age_lock',

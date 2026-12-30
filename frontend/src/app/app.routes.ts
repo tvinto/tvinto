@@ -2,6 +2,7 @@ import { RecordingsComponent } from './components/recordings/recordings.componen
 import { Routes } from '@angular/router';
 import { LoginComponent } from './components/login/login.component';
 import { GuidesComponent } from './components/guides/guides.component';
+import { SportComponent } from './components/sport/sport.component';
 import { SectionComponent } from './components/section/section.component';
 import { SeriesDetailComponent } from './components/series-detail/series-detail.component';
 import { ShellComponent } from './components/shell/shell.component';
@@ -56,6 +57,8 @@ export const routes: Routes = [
       { path: 'film/:id', component: FilmComponent, canActivate: [subscriptionGuard] },
       { path: 'film/:id/copies', component: FilmCopiesComponent, canActivate: [subscriptionGuard] },
       { path: 'tv', component: SectionComponent, data: { type: 'live' }, canActivate: [subscriptionGuard] },
+      // What sport is on, by sport, and the channels here that show it.
+      { path: 'sport', component: SportComponent, canActivate: [subscriptionGuard] },
       { path: 'movies', component: SectionComponent, data: { type: 'vod' }, canActivate: [subscriptionGuard] },
       { path: 'shows', component: SectionComponent, data: { type: 'series' }, canActivate: [subscriptionGuard] },
       { path: 'series/:id', component: SeriesDetailComponent, canActivate: [subscriptionGuard] },

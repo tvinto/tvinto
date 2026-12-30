@@ -551,6 +551,7 @@
     "tomorrowAt": "Yarın {{time}}"
   },
   "nav": {
+    "sport": "Spor",
     "shows": "Diziler",
     "guidesTitle": "Program rehberleri",
     "guides": "Rehberler",
@@ -1752,5 +1753,51 @@
   "prefer4k": {
     "title": "4K'yı tercih et",
     "body": "Kapalı: önce Full HD, yavaş bağlantı veya 4K olmayan bir TV için"
+  },
+  "sport": {
+    "settings": "Sporlar ve kanallar",
+    "first": "Takip ettiğiniz sporlar, bu sırayla",
+    "pick": "Hangi sporları takip ediyorsunuz?",
+    "pickBody": "Spor sayfası bunları gösterir, diğerleri bir tık uzakta. Bunu daha sonra “Sporlar ve kanallar” altında değiştirebilirsiniz.",
+    "others": "Diğer sporlar ({{count}})",
+    "onlyMine": "Yalnızca takip ettiğim sporlar",
+    "noneFollowed": "Önümüzdeki 24 saatte takip ettiğiniz sporlardan bir şey yok.",
+    "channelLanguages": "Kanalların dilleri",
+    "yourLanguages": "Dilleriniz ({{languages}})",
+    "allLanguages": "Tüm diller",
+    "chosenLanguages": "Dil seç",
+    "untagged": "Adında dil yazmayan kanallar her zaman gösterilir.",
+    "live": "Canlı",
+    "onNow": "Şu an yayında",
+    "repeat": "Tekrar",
+    "until": "bitiş {{time}}",
+    "watchOn": "Hangi kanalda?",
+    "remindOn": "Hangi kanal için hatırlatma?",
+    "looking": "Program rehberi taranıyor…",
+    "none": "Program rehberlerinizde önümüzdeki 24 saatte spor yok.",
+    "noneInLanguages": "Program rehberlerinizde spor var, ama seçilen dillerdeki kanallarda yok.",
+    "notHere": "Bu sayfa program rehberini cihazdan okur, tarayıcı bunu yapamaz. Tvinto'yu telefonda, televizyonda veya bilgisayarda açın.",
+    "names": {
+      "football": "Futbol",
+      "basketball": "Basketbol",
+      "tennis": "Tenis",
+      "handball": "Hentbol",
+      "hockey": "Buz hokeyi",
+      "volleyball": "Voleybol",
+      "motorsport": "Motor sporları",
+      "combat": "Dövüş sporları",
+      "winter": "Kış sporları",
+      "cycling": "Bisiklet",
+      "athletics": "Atletizm",
+      "waterpolo": "Su topu",
+      "americanFootball": "Amerikan futbolu",
+      "baseball": "Beyzbol",
+      "rugby": "Ragbi",
+      "cricket": "Kriket",
+      "golf": "Golf",
+      "darts": "Dart",
+      "snooker": "Snooker",
+      "horses": "At yarışı"
+    }
   }
 }

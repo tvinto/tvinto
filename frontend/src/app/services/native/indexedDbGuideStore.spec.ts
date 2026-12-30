@@ -425,7 +425,8 @@ describe('IndexedDbGuideStore', () => {
       }));
       await load(store, 'hr', [{ id: 'hrt1.hr', name: 'HRT 1' }], many);
 
-      const found = await store.searchProgrammes('dnevnik', at(0), at(0) + 30 * 60_000, 100);
+      const found = await store.searchProgrammesForAny(['no such title', 'dnevnik'], at(0), at(0) + 30 * 60_000, 100);
+      expect(found).toEqual(await store.searchProgrammes('dnevnik', at(0), at(0) + 30 * 60_000, 100));
       expect(found).toHaveLength(12);
       expect(found.map(hit => hit.start)).toEqual([...found.map(hit => hit.start)].sort((a, b) => a - b));
       expect(await store.searchProgrammes('dnevnik', at(0), at(0) + 30 * 60_000, 3)).toHaveLength(3);

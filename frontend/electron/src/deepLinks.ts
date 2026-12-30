@@ -2,6 +2,7 @@ import { toPage } from './pageChannel';
 import { fromAppPage } from './appPage';
 import type { BrowserWindow } from 'electron';
 import { app, ipcMain } from 'electron';
+import { isTestApp } from './testApp';
 
 /**
  * tvinto:// links on the desktop: how `tvinto sign-in` opens the app on its
@@ -47,7 +48,7 @@ export function setupDeepLinks(getWindow: () => BrowserWindow | null): boolean {
     return false;
   }
   windowOf = getWindow;
-  if (app.isPackaged) {
+  if (app.isPackaged && !isTestApp()) {
     app.setAsDefaultProtocolClient(SCHEME);
   }
 

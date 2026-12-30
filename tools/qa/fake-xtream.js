@@ -11,7 +11,7 @@
  * seasons and one of none), and answers every stream address with 404:
  * nothing can play.
  *
- *   node tools/qa/fake-xtream.js [--port 8767] [--play <local .ts file>] [--art <image address>] [--demo] [--slow <seconds>] [--pad <films>] [--pad-guide <programmes>] [--library-kbps <n>] [--redirect http|https [--tls <folder>]] [--series-ids-from <n>] [--name-prefix <text>] [--episode-fails]
+ *   node tools/qa/fake-xtream.js [--port 8767] [--play <local .ts file>] [--art <image address>] [--demo] [--slow <seconds>] [--pad <films>] [--pad-guide <programmes>] [--library-kbps <n>] [--redirect http|https [--tls <folder>]] [--series-ids-from <n>] [--name-prefix <text>] [--guide <file.json>] [--episode-fails]
  *
  * --demo answers with demo-catalogue.js instead: a believable, invented
  * line-up with drawn posters and logos, for screenshots people will see.
@@ -434,6 +434,20 @@ const HOURLY = [['Nogomet - Europa liga', 0, 1], ['Nogomet - Europa liga: Celta 
   live[live.length - 1].guide = guide;
 });
 
+// --guide <file.json>: more channels with a guide of their own, for the Sport
+// page: [{ "category": "HR| Sport", "name": "HR| Arena Sport 1 HD",
+// "programmes": [{ "title", "desc", "start", "stop" }] }], times in ms.
+const GUIDE_FILE = process.argv.includes('--guide') ? process.argv[process.argv.indexOf('--guide') + 1] : null;
+for (const { category, name, programmes } of GUIDE_FILE ? JSON.parse(require('fs').readFileSync(GUIDE_FILE, 'utf8')) : []) {
+  let held = liveCategories.find(one => one.category_name === category);
+  if (!held) {
+    held = { category_id: String(50 + liveCategories.length), category_name: category, parent_id: 0 };
+    liveCategories.push(held);
+  }
+  channel(held.category_id, name);
+  live[live.length - 1].programmes = programmes;
+}
+
 const vodCategories = [
   { category_id: '11', category_name: 'Films', parent_id: 0 },
   { category_id: '12', category_name: 'EN| 4K Films', parent_id: 0 }
@@ -607,6 +621,10 @@ function xmltv() {
       const hour = start.getTime() + 2 * 3600000;
       xml += `  <programme start="${time(new Date(hour + from * 3600000))}" stop="${time(new Date(hour + to * 3600000))}" channel="${entry.epg_channel_id}"><title>${esc(title)}</title><desc>${esc(sentence(10))}</desc></programme>\n`;
     }
+    for (const { title, desc = '', start: from, stop } of entry.programmes ?? []) {
+      xml += `  <programme start="${time(new Date(from))}" stop="${time(new Date(stop))}" channel="${entry.epg_channel_id}"><title>${esc(title)}</title><desc>${esc(desc)}</desc></programme>\n`;
+    }
+    if (entry.programmes) continue;
     for (let i = 0; !entry.guide && DEMO && at < end; i++) {
       const programme = DEMO.programmeOf(entry, i);
       const to = new Date(at.getTime() + programme.minutes * 60000);

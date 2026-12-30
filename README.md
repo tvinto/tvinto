@@ -45,6 +45,11 @@ test provider in `tools/qa/fake-xtream.js --demo`.</sub>
   and programme reminders. The guide can come from your provider or from any
   XMLTV source. If a channel is matched to the wrong guide, you can fix it by
   hand, and the fix syncs to your other devices.
+- **Sport on one page.** What is on now and in the next day, by sport, from
+  your own guides: pick the sports you follow and the languages of the
+  channels the first time you open it, see each match once with every channel of yours that shows it, and
+  press it to watch or to be reminded. What is really live, and the score,
+  come from ESPN's public scoreboard where it covers the match.
 - **Films and series.** Providers often list the same film many times, once
   per language and quality ("EN| Dune 4K", "HR| Dune", "DE| Dune HD").
   Tvinto shows it as one film, with every copy side by side, and plays the

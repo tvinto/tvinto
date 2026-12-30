@@ -34,6 +34,8 @@ import {
   prefer4kChange,
   ageLockChange,
   languagesChange,
+  sportLanguagesChange,
+  sportsChange,
   previewChange,
   ageLockLoosens,
   lockChange,
@@ -166,6 +168,9 @@ Changes answer with what they will do and a code; nothing changes until
   tvinto my-languages-only <on|off>            TMDB's rows: only titles made in Your languages, or with a copy in one
   tvinto prefer-4k <on|off>                    Play starts with a 4K copy, or Full HD first
   tvinto languages <code...|default>          copies and trailers in this order, up to 3
+  tvinto sports <sport...|none>                the Sport page shows these, in this order: football,
+                                               basketball, tennis, handball, ...
+  tvinto sport-languages <code...|all|default> the channels the Sport page offers, by language
   tvinto tmdb-key [remove]                     the account's own TMDB key, typed at a terminal
                                                (not a change: kept at once, sealed)
   tvinto age-lock <off|12|16|18> [HR|DE|US|GB] films and shows by age rating (opening up: the PIN)
@@ -511,6 +516,8 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
             `Only titles in my languages: ${onOff(view.myLanguagesOnly)}${view.myLanguagesOnly && !view.languages.length ? ' (no languages chosen, so every title)' : ''}`,
             `Prefer 4K: ${onOff(view.prefer4k)}`,
             `Your languages: ${view.languages.length ? view.languages.join(', ') : "the app's, then English"}`,
+            `Sports followed: ${view.sport.follow.length ? view.sport.follow.join(', ') : 'none chosen, so every sport'}`,
+            `Sport channels: ${view.sport.languages === null ? 'in your languages' : view.sport.languages.length ? view.sport.languages.join(', ') : 'every language'}`,
             `Age lock: ${view.ageLock.limit ? `${view.ageLock.limit} and over, by ${view.ageLock.country}'s ratings` : 'off'}`,
             `Subtitles: ${onOff(player.subtitlesEnabled)}, ${player.subtitleScale}%, ${player.subtitleLanguage || 'any language'}`,
             `Audio: ${player.audioLanguage || 'any language'}`,
@@ -924,6 +931,24 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
         }
         const current = await acting();
         preview(current, languagesChange(await current.service.pull(), args));
+        return 0;
+      }
+
+      case 'sports': {
+        if (!args.length) {
+          throw new Error('tvinto sports <sport...|none>, e.g. tvinto sports football tennis');
+        }
+        const current = await acting();
+        preview(current, sportsChange(await current.service.pull(), args));
+        return 0;
+      }
+
+      case 'sport-languages': {
+        if (!args.length) {
+          throw new Error('tvinto sport-languages <code...|all|default>, e.g. tvinto sport-languages hr en de');
+        }
+        const current = await acting();
+        preview(current, sportLanguagesChange(await current.service.pull(), args));
         return 0;
       }
 

@@ -551,6 +551,7 @@
     "tomorrowAt": "Morgen {{time}}"
   },
   "nav": {
+    "sport": "Sport",
     "shows": "Serien",
     "guidesTitle": "Programmführer",
     "guides": "Programmführer",
@@ -1752,5 +1753,51 @@
   "prefer4k": {
     "title": "4K bevorzugen",
     "body": "Aus: zuerst Full HD, für eine langsame Verbindung oder einen Fernseher ohne 4K"
+  },
+  "sport": {
+    "settings": "Sportarten und Sender",
+    "first": "Sportarten, die du verfolgst, in dieser Reihenfolge",
+    "pick": "Welche Sportarten verfolgst du?",
+    "pickBody": "Die Seite Sport zeigt diese, die übrigen sind einen Klick entfernt. Ändern kannst du das später unter „Sportarten und Sender“.",
+    "others": "Andere Sportarten ({{count}})",
+    "onlyMine": "Nur meine Sportarten",
+    "noneFollowed": "In den nächsten 24 Stunden läuft nichts aus deinen Sportarten.",
+    "channelLanguages": "Sprachen der Sender",
+    "yourLanguages": "Deine Sprachen ({{languages}})",
+    "allLanguages": "Alle Sprachen",
+    "chosenLanguages": "Sprachen wählen",
+    "untagged": "Sender ohne Sprache im Namen werden immer angezeigt.",
+    "live": "Live",
+    "onNow": "Läuft gerade",
+    "repeat": "Wiederholung",
+    "until": "bis {{time}}",
+    "watchOn": "Auf welchem Sender?",
+    "remindOn": "Erinnerung für welchen Sender?",
+    "looking": "Programmführer wird durchsucht…",
+    "none": "Kein Sport in den Programmführern für die nächsten 24 Stunden.",
+    "noneInLanguages": "In den Programmführern gibt es Sport, aber auf keinem Sender in den gewählten Sprachen.",
+    "notHere": "Diese Seite liest den Programmführer auf dem Gerät, was ein Browser nicht kann. Öffne Tvinto auf Handy, Fernseher oder Computer.",
+    "names": {
+      "football": "Fußball",
+      "basketball": "Basketball",
+      "tennis": "Tennis",
+      "handball": "Handball",
+      "hockey": "Eishockey",
+      "volleyball": "Volleyball",
+      "motorsport": "Motorsport",
+      "combat": "Kampfsport",
+      "winter": "Wintersport",
+      "cycling": "Radsport",
+      "athletics": "Leichtathletik",
+      "waterpolo": "Wasserball",
+      "americanFootball": "American Football",
+      "baseball": "Baseball",
+      "rugby": "Rugby",
+      "cricket": "Cricket",
+      "golf": "Golf",
+      "darts": "Darts",
+      "snooker": "Snooker",
+      "horses": "Pferderennen"
+    }
   }
 }
