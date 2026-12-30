@@ -82,7 +82,7 @@ describe('SportService', () => {
     for (let i = 0; i < 20; i++) {
       await Promise.resolve();
     }
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise(resolve => setTimeout(resolve, 350));
   };
 
   afterEach(() => TestBed.inject(SportService).leave());

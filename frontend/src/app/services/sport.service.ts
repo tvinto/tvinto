@@ -3,9 +3,9 @@ import { SETTING_KEYS, Stream } from '@shared/types';
 import { GuideProgramme } from '@shared/xtream/guide';
 import { copyLanguage, orderCopies } from '@shared/tmdb/copies';
 import { Fixture, boardAddresses, readBoard } from '@shared/sport/fixtures';
-import { Airing, sportItems, sportSections } from '@shared/sport/page';
+import { Airing, sportItems, sportSections, sportShown } from '@shared/sport/page';
 import { SportSettings, channelInLanguages, readSportSettings, sportAsked, writeSportSettings } from '@shared/sport/settings';
-import { SportId, sportOf } from '@shared/sport/sports';
+import { SportId } from '@shared/sport/sports';
 import { firstValueFrom } from 'rxjs';
 import { AccountService } from './account.service';
 import { ClockService } from './clock.service';
@@ -25,6 +25,7 @@ const GUIDE_EVERY = 15 * MINUTE;
 const SCORES_EVERY = MINUTE;
 const FIXTURES_EVERY = 10 * MINUTE;
 const ANSWER_WITHIN = 10_000;
+const TOGETHER = 300;
 
 type OnChannel = { programme: GuideProgramme; copies: Stream[] };
 
@@ -68,6 +69,8 @@ export class SportService {
   private readonly onSportChannels = signal<OnChannel[]>([]);
   private readonly onOtherChannels = signal<OnChannel[]>([]);
   private readonly categories = signal<ReadonlyMap<string, string>>(new Map());
+  private readonly found = new Map<SportId, readonly Fixture[]>();
+  private telling: ReturnType<typeof setTimeout> | null = null;
   private readonly fixtures = signal<ReadonlyMap<SportId, readonly Fixture[]>>(new Map());
 
   /** Each programme on the best copy of its channel, in the languages chosen. */
@@ -189,7 +192,7 @@ export class SportService {
     const now = Date.now();
     const onNow = new Map<SportId, boolean>();
     for (const airing of this.airings()) {
-      const sport = airing.stop > now ? sportOf(airing) : null;
+      const sport = airing.stop > now ? sportShown(airing) : null;
       if (sport) {
         onNow.set(sport, onNow.get(sport) || airing.start <= now);
       }
@@ -214,7 +217,13 @@ export class SportService {
       return;
     }
     const fresh = new Set(read.map(fixture => fixture.id));
-    this.fixtures.update(all => new Map(all).set(sport, [...(all.get(sport) ?? []).filter(fixture => !fresh.has(fixture.id) && fixture.start > from - AHEAD), ...read]));
+    this.found.set(sport, [...(this.found.get(sport) ?? []).filter(fixture => !fresh.has(fixture.id) && fixture.start > from - AHEAD), ...read]);
+    // The answers come one by one within a moment, and the whole page is
+    // worked out again for each time it hears of any: once for those together.
+    this.telling ??= setTimeout(() => {
+      this.telling = null;
+      this.fixtures.set(new Map(this.found));
+    }, TOGETHER);
   }
 
   /** One scoreboard, or null: the page goes on from the guide alone. */

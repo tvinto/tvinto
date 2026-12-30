@@ -65,6 +65,23 @@ interface Read<C> {
   status: SportStatus;
 }
 
+type Words = { sport: SportId; teams: Teams | null; folded: string } | null;
+/** What a programme's own words say, read once: the page is worked out again every minute and with every score. */
+const words = new WeakMap<object, Words>();
+
+function wordsOf(airing: Airing<unknown>): Words {
+  let read = words.get(airing);
+  if (read === undefined) {
+    const sport = sportOf(airing);
+    read = sport && !isAboutSport(airing.title) ? { sport, teams: teamsOf(sport, airing.title, airing.description), folded: foldText(airing.title) } : null;
+    words.set(airing, read);
+  }
+  return read;
+}
+
+/** The sport an airing is of, or null for none and for programmes about one. */
+export const sportShown = (airing: Airing<unknown>): SportId | null => wordsOf(airing)?.sport ?? null;
+
 function statusOf(airing: Airing<unknown>, fixture: Fixture | null, now: number): SportStatus {
   const onNow = airing.start <= now && airing.stop > now;
   if (fixture && showsFixture(airing, fixture)) {
@@ -87,12 +104,12 @@ function statusOf(airing: Airing<unknown>, fixture: Fixture | null, now: number)
 export function sportItems<C>(airings: readonly Airing<C>[], fixtures: ReadonlyMap<SportId, readonly Fixture[]>, now: number): SportItem<C>[] {
   const groups = new Map<string, Read<C>[]>();
   for (const airing of [...airings].sort((a, b) => a.start - b.start)) {
-    const sport = airing.stop > now ? sportOf(airing) : null;
-    if (!sport || isAboutSport(airing.title)) {
+    const said = airing.stop > now ? wordsOf(airing) : null;
+    if (!said) {
       continue;
     }
-    const teams = teamsOf(sport, airing.title, airing.description);
-    const fixture = fixtureOf(fixtures.get(sport) ?? [], teams, foldText(airing.title), airing.start);
+    const { sport, teams, folded } = said;
+    const fixture = fixtureOf(fixtures.get(sport) ?? [], teams, folded, airing.start);
     const read: Read<C> = { airing, sport, teams, fixture, status: statusOf(airing, fixture, now) };
     const key = groupKey(read, groups);
     groups.set(key, [...(groups.get(key) ?? []), read]);
