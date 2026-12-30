@@ -40,10 +40,17 @@ const LOADS = 'loads';
 /** Programmes by when they end, which is all pruning ever asks about. */
 const BY_STOP = 'stop';
 
-/** Rows read at a time when searching titles. */
+/** About how many rows are read at a time for the titles a search looks through. */
 const SEARCH_BATCH = 2000;
 
-const DAY = 24 * 60 * 60 * 1000;
+/** Rows a search goes through before it asks whether the page has waited long enough. */
+const ROWS_PER_BREATH = 1000;
+
+const MINUTE = 60 * 1000;
+const DAY = 24 * 60 * MINUTE;
+
+/** The first stretch of time read for titles; the next are fitted to SEARCH_BATCH. */
+const FIRST_SLICE = 30 * MINUTE;
 
 /**
  * Which load wrote a row. Absent on rows written before reloads kept the
@@ -71,6 +78,30 @@ interface LoadRow extends GuideTotals {
    * out as the load finished. Absent on a load from before it was kept.
    */
   runsOutAt?: number | null;
+}
+
+/** A programme as a search looks through it; `title` is its place in `HeldTitles.titles`. */
+interface TitledRow {
+  sourceId: string;
+  channel: string;
+  start: number;
+  stop: number;
+  title: number;
+}
+
+/** The titles of what ends after `since`, by when it ends, read as far as `upto`. */
+interface HeldTitles {
+  since: number;
+  upto: number;
+  /** How long a stretch to read next, ms. */
+  slice: number;
+  /** Nothing ends later than what is held. */
+  complete: boolean;
+  /** Each different title once, folded, and where each is in the list. */
+  titles: string[];
+  known: Map<string, number>;
+  rows: TitledRow[];
+  reading: Promise<void> | null;
 }
 
 /** A request as a promise. */
@@ -262,6 +293,11 @@ export class IndexedDbGuideStore implements GuideStore {
     }
 
     await committed(transaction);
+    // A load's own are looked for once it has finished; reading the titles
+    // again after each of its hundreds of writes would be the slow search back.
+    if (!this.generations.has(sourceId)) {
+      this.heldTitles = null;
+    }
   }
 
   async finishLoad(sourceId: string, at: string, totals?: GuideTotals): Promise<void> {
@@ -324,6 +360,7 @@ export class IndexedDbGuideStore implements GuideStore {
     transaction.objectStore(LOADS).put(row);
 
     await committed(transaction);
+    this.heldTitles = null;
   }
 
   /**
@@ -349,6 +386,7 @@ export class IndexedDbGuideStore implements GuideStore {
       }
     }
     await committed(transaction);
+    this.heldTitles = null;
   }
 
   async dropSource(sourceId: string): Promise<void> {
@@ -357,6 +395,7 @@ export class IndexedDbGuideStore implements GuideStore {
     transaction.objectStore(PROGRAMMES).delete(wholeSource(sourceId));
     transaction.objectStore(LOADS).delete(sourceId);
     await committed(transaction);
+    this.heldTitles = null;
   }
 
   async lastLoadedAt(sourceId: string): Promise<string | null> {
@@ -452,11 +491,10 @@ export class IndexedDbGuideStore implements GuideStore {
   }
 
   /**
-   * Titles found by walking the programmes in the window by when they end,
-   * a batch at a time: IndexedDB has no way to look inside a title, and one
-   * read of a guide's quarter of a million rows would hold them all in memory
-   * at once. Ending order is close enough to starting order to stop early
-   * once enough are found; the result is sorted by start before it is given.
+   * Titles found in `heldTitles`, by when they end, and only the programmes
+   * found read whole: IndexedDB has no way to look inside a title. Ending
+   * order is close enough to starting order to stop early once enough are
+   * found; the result is sorted by start before it is given.
    */
   searchProgrammes(query: string, from: number, to: number, limit: number): Promise<GuideHit[]> {
     return this.searchProgrammesForAny([query], from, to, limit);
@@ -464,48 +502,107 @@ export class IndexedDbGuideStore implements GuideStore {
 
   async searchProgrammesForAny(queries: readonly string[], from: number, to: number, limit: number): Promise<GuideHit[]> {
     const wanted = queries.map(foldText).filter(query => query.length >= MIN_QUERY);
-    const matches = (title: string): boolean => {
-      const folded = foldText(title);
-      return wanted.some(query => folded.includes(query));
-    };
-    // A television reads two thousand titles slowly enough to be felt.
+    if (!wanted.length) {
+      return [];
+    }
+    const matches = (folded: string): boolean => wanted.some(query => folded.includes(query));
+    // A television goes through a whole guide slowly enough to be felt.
     const breathe = breather();
     const loaded = new Set(
       (await done(this.open([LOADS], 'readonly').objectStore(LOADS).getAllKeys())).map(String)
     );
-    const found = new Map<string, GuideHit>();
-    let after = from;
-    let afterInclusive = false;
 
-    while (found.size < limit * 2) {
-      const index = this.open([PROGRAMMES], 'readonly').objectStore(PROGRAMMES).index(BY_STOP);
-      const batch = await done<ProgrammeRow[]>(index.getAll(IDBKeyRange.lowerBound(after, !afterInclusive), this.searchBatch));
-      if (!batch.length) {
-        break;
+    if (!this.heldTitles || from < this.heldTitles.since) {
+      this.heldTitles = { since: from, upto: from, slice: FIRST_SLICE, complete: false, titles: [], known: new Map(), rows: [], reading: null };
+    }
+    const held = this.heldTitles;
+    const titled: boolean[] = [];
+    const hits: TitledRow[] = [];
+    for (let at = 0; hits.length < limit * 2; at += 1) {
+      while (at >= held.rows.length && !held.complete && held.upto <= to + DAY) {
+        await this.readMoreTitles(held);
       }
-      for (const row of batch) {
-        await breathe();
-        if (row.start < to && loaded.has(row.sourceId) && matches(row.title)) {
-          const { sourceId, channel, start, stop, title, description, category } = row;
-          found.set(`${sourceId} ${channel} ${start}`, { sourceId, channel, start, stop, title, description, category });
-        }
-      }
-      const last = batch[batch.length - 1].stop;
+      const row = held.rows[at];
       // Past the window by its end: nothing after this starts inside it, as no
       // programme is longer than a day.
-      if (batch.length < this.searchBatch || last > to + DAY) {
+      if (!row || row.stop > to + DAY) {
         break;
       }
-      // Rows sharing the last batch's final stop are read again rather than
-      // skipped; the map keeps each once.
-      after = last;
-      afterInclusive = true;
-      if (batch.every(row => row.stop === last)) {
-        afterInclusive = false;
+      titled[row.title] ??= matches(held.titles[row.title]);
+      if (titled[row.title] && row.start < to && row.stop > from && loaded.has(row.sourceId)) {
+        hits.push(row);
+      }
+      if (at % ROWS_PER_BREATH === 0) {
+        await breathe();
       }
     }
+    if (!hits.length) {
+      return [];
+    }
 
-    return [...found.values()].sort((left, right) => left.start - right.start).slice(0, limit);
+    const store = this.open(PROGRAMMES, 'readonly').objectStore(PROGRAMMES);
+    const found = await Promise.all(
+      hits.map(hit => done<ProgrammeRow | undefined>(store.get([hit.sourceId, hit.channel, hit.start])))
+    );
+    return found
+      // Pruned, or replaced by a load under way, since its title was read.
+      .filter((row): row is ProgrammeRow => !!row && row.stop > from && matches(foldText(row.title)))
+      .map(({ sourceId, channel, start, stop, title, description, category }) => ({ sourceId, channel, start, stop, title, description, category }))
+      .sort((left, right) => left.start - right.start)
+      .slice(0, limit);
+  }
+
+  /**
+   * The titles read so far, kept from one search to the next until a load
+   * changes the guide. Reading every row for each search took 7 to 9 s over
+   * a guide of 200,000 programmes (30 December).
+   */
+  private heldTitles: HeldTitles | null = null;
+
+  /** Reads the next stretch of titles, once for every search waiting for it. */
+  private readMoreTitles(held: HeldTitles): Promise<void> {
+    held.reading ??= this.readTitles(held).finally(() => {
+      held.reading = null;
+    });
+    return held.reading;
+  }
+
+  /**
+   * By a stretch of time rather than a number of rows: hundreds of programmes
+   * end on the same minute, and a count cutting through them has to read them
+   * all again.
+   */
+  private async readTitles(held: HeldTitles): Promise<void> {
+    const index = this.open(PROGRAMMES, 'readonly').objectStore(PROGRAMMES).index(BY_STOP);
+    const end = held.upto + held.slice;
+    const batch = await done<ProgrammeRow[]>(index.getAll(IDBKeyRange.bound(held.upto, end, true)));
+    if (!batch.length) {
+      const next = await done(index.openKeyCursor(IDBKeyRange.lowerBound(end, true)));
+      if (next) {
+        held.upto = Number(next.key) - 1;
+      } else {
+        held.complete = true;
+      }
+      return;
+    }
+
+    const breathe = breather();
+    for (const { sourceId, channel, start, stop, title } of batch) {
+      await breathe();
+      // A title is shown many times over, so each is folded and kept once.
+      let at = held.known.get(title);
+      if (at === undefined) {
+        at = held.titles.push(foldText(title)) - 1;
+        held.known.set(title, at);
+      }
+      held.rows.push({ sourceId, channel, start, stop, title: at });
+    }
+    held.upto = end;
+    if (batch.length > this.searchBatch) {
+      held.slice = Math.max(MINUTE, held.slice / 2);
+    } else if (batch.length < this.searchBatch / 2) {
+      held.slice *= 2;
+    }
   }
 
   /**
@@ -551,10 +648,12 @@ export class IndexedDbGuideStore implements GuideStore {
     transaction.objectStore(PROGRAMMES).clear();
 
     await committed(transaction);
+    this.heldTitles = null;
   }
 
   /** Lets go of the database, for a window shutting down or a test. */
   close(): void {
+    this.heldTitles = null;
     this.database?.close();
     this.database = null;
   }

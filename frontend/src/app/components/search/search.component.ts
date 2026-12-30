@@ -363,7 +363,9 @@ export class SearchComponent {
     }
 
     this.working.set(null);
-    lastSearch = { ...kept, at: Date.now(), live: this.live(), vod: this.vod(), series: this.series(), categories: this.categories() };
+    // `kept` itself, not a copy: the guide's part can come after the libraries,
+    // and a copy never got it -- Back showed the search without its programmes.
+    lastSearch = Object.assign(kept, { at: Date.now(), live: this.live(), vod: this.vod(), series: this.series(), categories: this.categories() });
   }
 
   /**

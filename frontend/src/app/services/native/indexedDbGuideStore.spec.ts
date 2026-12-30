@@ -439,6 +439,27 @@ describe('IndexedDbGuideStore', () => {
 
       expect(await store.searchProgrammes('dnevnik', at(0), at(23), 10)).toEqual([]);
     });
+
+    it('finds what a reload brought and not what it took away, after searching before it', async () => {
+      const store = await freshStore();
+      const titles = async (query: string) => (await store.searchProgrammes(query, at(0), at(23), 10)).map(hit => hit.title);
+      const channel = [{ id: 'n1.hr', name: 'N1' }];
+      await load(store, 'hr', channel, [programme('n1.hr', 9, 10, 'Dnevnik'), programme('n1.hr', 11, 12, 'Vijesti')]);
+      expect(await titles('dnevnik')).toEqual(['Dnevnik']);
+
+      await store.beginLoad('hr');
+      await store.writeProgrammes('hr', [programme('n1.hr', 9, 10, 'Tenis'), programme('n1.hr', 13, 14, 'Dnevnik 2')]);
+      // Part way: a programme already replaced is not given under its old title.
+      expect(await titles('dnevnik')).toEqual([]);
+      await store.finishLoad('hr', '2026-12-30T10:00:00Z');
+
+      expect(await titles('dnevnik')).toEqual(['Dnevnik 2']);
+      expect(await titles('tenis')).toEqual(['Tenis']);
+      expect(await titles('vijesti')).toEqual([]);
+
+      await store.dropSource('hr');
+      expect(await titles('tenis')).toEqual([]);
+    });
   });
 });
 

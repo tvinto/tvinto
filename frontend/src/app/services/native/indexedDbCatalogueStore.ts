@@ -52,6 +52,12 @@ interface MarkRow {
   at: string;
 }
 
+/** Rows and their names, in one order of their own: whoever is handed a category's list may sort it. */
+interface SearchNames {
+  streams: Stream[];
+  names: string[];
+}
+
 const done = <T>(request: IDBRequest<T>): Promise<T> =>
   new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -115,6 +121,15 @@ export class IndexedDbCatalogueStore implements CatalogueStore {
   private readonly categories = new Map<StreamType, Category[]>();
   private readonly streams = new Map<string, Stream[]>();
   private readonly marks = new Map<string, string>();
+
+  /**
+   * Each category's names as a search compares them, worked out at the first
+   * search and kept as long as its rows: over 200,000 films every pass took
+   * 0.3 to 0.7 s to fold them again, and 9 ms once folded (30 December). By
+   * the list of rows, which a write replaces, so a new list is folded anew.
+   */
+  private readonly foldedNames = new WeakMap<Stream[], SearchNames>();
+  private readonly joinedNames = new WeakMap<Stream[], SearchNames>();
 
   constructor(
     /** Which subscription these rows belong to: two lines number films differently. */
@@ -199,10 +214,11 @@ export class IndexedDbCatalogueStore implements CatalogueStore {
       if (!key.startsWith(`${type}:`)) {
         continue;
       }
-      for (const stream of streams) {
-        const name = joined ? searchable(foldText(stream.name ?? '')) : foldText(stream.name ?? '');
+      const held = joined ? this.joined(streams) : this.folded(streams);
+      for (let at = 0; at < held.names.length; at += 1) {
+        const name = held.names[at];
         if (words.every(word => name.includes(word))) {
-          found.push(stream);
+          found.push(held.streams[at]);
           if (found.length >= limit) {
             return found;
           }
@@ -211,6 +227,25 @@ export class IndexedDbCatalogueStore implements CatalogueStore {
     }
 
     return found;
+  }
+
+  private folded(streams: Stream[]): SearchNames {
+    let held = this.foldedNames.get(streams);
+    if (!held) {
+      held = { streams: [...streams], names: streams.map(stream => foldText(stream.name ?? '')) };
+      this.foldedNames.set(streams, held);
+    }
+    return held;
+  }
+
+  private joined(streams: Stream[]): SearchNames {
+    let held = this.joinedNames.get(streams);
+    if (!held) {
+      const folded = this.folded(streams);
+      held = { streams: folded.streams, names: folded.names.map(searchable) };
+      this.joinedNames.set(streams, held);
+    }
+    return held;
   }
 
   async allStreams(type: StreamType): Promise<Stream[]> {
