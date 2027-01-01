@@ -45,7 +45,7 @@ describe('NativePlayerService, saving progress along the way', () => {
   });
 
   it('keeps what it plays on the device while the player is open, passes positions on, and clears up after', async () => {
-    const reached: [string, number, number][] = [];
+    const reached: [string, number, number, string?][] = [];
     const checkpoint: PlaybackCheckpoint = {
       entries: () => ({ f1: film }),
       reached: (...args) => reached.push(args)
@@ -55,14 +55,14 @@ describe('NativePlayerService, saving progress along the way', () => {
       storedWhilePlaying = localStorage.getItem(PLAYING_KEY);
       expect(request.reportProgress).toBe(true);
       expect(request.progressItemId).toBe('f1');
-      heard?.({ itemId: 'f1', positionSeconds: 600, durationSeconds: 7200 });
+      heard?.({ itemId: 'f1', positionSeconds: 600, durationSeconds: 7200, at: 2_000 });
       return { positionSeconds: 900, durationSeconds: 7200, played: true, errorCode: null };
     });
 
     await service.play({ url: 'http://x/f1.mkv', title: 'Dune', startAtSeconds: 0, item: { type: 'vod', id: 'f1' }, checkpoint });
 
     expect(JSON.parse(storedWhilePlaying!).entries).toEqual({ f1: film });
-    expect(reached).toEqual([['f1', 600, 7200]]);
+    expect(reached).toEqual([['f1', 600, 7200, new Date(2_000).toISOString()]]);
     expect(removed).toHaveBeenCalled();
     expect(localStorage.getItem(PLAYING_KEY)).toBeNull();
   });
@@ -98,7 +98,7 @@ describe('NativePlayerService, saving progress along the way', () => {
         return { positionSeconds: 1830, durationSeconds: 7200, played: true, errorCode: null };
       }
     };
-    const reached: [string, number, number][] = [];
+    const reached: [string, number, number, string?][] = [];
 
     await desktop.play({
       url: 'http://x/f1.mkv',

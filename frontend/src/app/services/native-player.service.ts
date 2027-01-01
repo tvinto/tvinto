@@ -17,7 +17,7 @@ import { DesktopPlayerBridge, SwitchBridge, androidBridge, desktopBridge } from 
 import { tooBigToDecodeInSoftware } from '../utils/failure-messages.utils';
 import { AheadEpisode, EpisodesAhead, FilmPresentation, ShowSeasons } from '../utils/film-presentation.utils';
 import { currentLanguage, nativePlayerWords, t } from '../utils/i18n';
-import { PLAYING_KEY, ProgressEntry, readPlayingRecord, RecoveredViewing, recoveredViewings } from '../utils/playback-checkpoint.utils';
+import { PLAYING_KEY, ProgressEntry, momentOf, reachedAtOf, readPlayingRecord, RecoveredViewing, recoveredViewings } from '../utils/playback-checkpoint.utils';
 import { rememberPlayedTitle } from '../utils/held-titles';
 import { reportFailure } from '../utils/failure-reports';
 import { streamContainer, streamFailure, streamKind } from '@shared/failureReports';
@@ -114,8 +114,8 @@ export interface PlaybackCheckpoint {
    * that never closed can still be saved at the next launch.
    */
   entries(): Record<string, ProgressEntry>;
-  /** The player has got this far into an item, and is still playing. */
-  reached(itemId: string, positionSeconds: number, durationSeconds: number): void;
+  /** The player has got this far into an item; `at` is when (ISO), where the player said. */
+  reached(itemId: string, positionSeconds: number, durationSeconds: number, at?: string): void;
 }
 
 /**
@@ -126,8 +126,8 @@ export interface PlaybackCheckpoint {
 export interface EpisodeRun {
   /** The episodes after this one, with their addresses, whether the season ends there, and the next season's first. */
   ahead(itemId: string): Promise<EpisodesAhead>;
-  /** This episode was left for the next one, having got this far. */
-  left(itemId: string, positionSeconds: number, durationSeconds: number): void;
+  /** This episode was left for the next one, having got this far; `at` is when (ISO), where the player said. */
+  left(itemId: string, positionSeconds: number, durationSeconds: number, at?: string): void;
   /** Every episode of the show by season, for the player's Episodes (PX-TV-3). */
   seasons?(): Promise<ShowSeasons>;
 }
@@ -287,7 +287,7 @@ export class NativePlayerService {
       });
     } else if (this.platform.platform !== 'electron') {
       const handle = await NativePlayer.addListener('progress', event =>
-        checkpoint.reached(event.itemId, event.positionSeconds, event.durationSeconds)
+        checkpoint.reached(event.itemId, event.positionSeconds, event.durationSeconds, momentOf(event.at))
       ).catch(() => null);
       stopListening = () => void handle?.remove();
     }
@@ -436,7 +436,7 @@ export class NativePlayerService {
     const learned = rememberedTracks(result);
 
     if (learned && request.item && this.local.enabled) {
-      this.local.rememberTracks(request.item.type, request.item.id, learned);
+      this.local.rememberTracks(request.item.type, request.item.id, learned, result ? reachedAtOf(result) : undefined);
     }
 
     return result;
@@ -576,7 +576,7 @@ export class NativePlayerService {
   private async listenForEpisodes(run: EpisodeRun, known: Map<string, AheadEpisode>): Promise<() => void> {
     this.episodeOpened = null;
     const handle = await NativePlayer.addListener('episodeChanged', event => {
-      run.left(event.itemId, event.positionSeconds, event.durationSeconds);
+      run.left(event.itemId, event.positionSeconds, event.durationSeconds, momentOf(event.at));
       const now = known.get(event.to);
       if (now) {
         this.episodeOpened = {

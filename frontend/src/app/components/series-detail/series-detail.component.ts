@@ -18,7 +18,7 @@ import { SeriesDetailStore } from '../../stores/series-detail.store';
 import { BackButtonService } from '../../services/back-button.service';
 import { EpisodeRun, NativePlayerService, PlaybackCheckpoint } from '../../services/native-player.service';
 import { NativePlayResult } from '../../services/native/nativePlayer';
-import { ProgressEntry } from '../../utils/playback-checkpoint.utils';
+import { ProgressEntry, reachedAtOf } from '../../utils/playback-checkpoint.utils';
 import { TvNavigationService } from '../../services/tv-navigation.service';
 import { DeviceSyncService } from '../../services/device-sync.service';
 import { ToastService } from '../../services/toast.service';
@@ -1013,6 +1013,13 @@ export class SeriesDetailComponent implements OnInit {
     }
   });
 
+  /** And when a sync brings what another device did: a page left open offered the old place (1 January). */
+  private readonly progressFromElsewhere = effect(() => {
+    if (this.deviceSync.remoteChanges() > 0) {
+      untracked(() => this.seriesId() && this.loadProgress());
+    }
+  });
+
   selectSeason(season: string) {
     this.store.selectSeason(season);
     // A season only another copy has: that copy's newest answer, behind the page.
@@ -1142,7 +1149,7 @@ export class SeriesDetailComponent implements OnInit {
       this.onPlaybackProgress({
         positionSeconds: result.positionSeconds,
         durationSeconds: result.durationSeconds
-      });
+      }, reachedAtOf(result));
     }
 
     this.playingEpisode.set(null);
@@ -1234,16 +1241,16 @@ export class SeriesDetailComponent implements OnInit {
    * into one entry in "continue watching", and what lets the next episode be
    * worked out later.
    */
-  onPlaybackProgress(progress: PlaybackProgress): void {
+  onPlaybackProgress(progress: PlaybackProgress, at?: string): void {
     const episode = this.playingEpisode();
     if (episode) {
-      this.saveProgressFor(episode, progress);
+      this.saveProgressFor(episode, progress, at);
     }
   }
 
-  private saveProgressFor(episode: Episode, progress: PlaybackProgress): void {
+  private saveProgressFor(episode: Episode, progress: PlaybackProgress, at?: string): void {
     this.xtreamService
-      .saveProgress({ ...this.progressEntry(episode), positionSeconds: progress.positionSeconds, durationSeconds: progress.durationSeconds })
+      .saveProgress({ ...this.progressEntry(episode), positionSeconds: progress.positionSeconds, durationSeconds: progress.durationSeconds }, at)
       .subscribe();
   }
 
@@ -1274,10 +1281,10 @@ export class SeriesDetailComponent implements OnInit {
     const reachable = all.some(one => String(one.id) === String(episode.id)) ? all : [episode];
     return {
       entries: () => Object.fromEntries(reachable.map(one => [String(one.id), this.progressEntry(one)])),
-      reached: (itemId, positionSeconds, durationSeconds) => {
+      reached: (itemId, positionSeconds, durationSeconds, at) => {
         const now = reachable.find(one => String(one.id) === itemId);
         if (now) {
-          this.saveProgressFor(now, { positionSeconds, durationSeconds });
+          this.saveProgressFor(now, { positionSeconds, durationSeconds }, at);
         }
       }
     };
@@ -1313,10 +1320,10 @@ export class SeriesDetailComponent implements OnInit {
           : [show, endOfSeason === null ? t('show.endOfSeason') : t('show.endOfSeasonN', { season: endOfSeason })].filter(Boolean).join(' · ');
         return { ahead, end, nextSeason };
       },
-      left: (itemId: string, positionSeconds: number, durationSeconds: number) => {
+      left: (itemId: string, positionSeconds: number, durationSeconds: number, at?: string) => {
         const left = episodes.find(one => String(one.id) === itemId);
         if (left && positionSeconds > 0) {
-          this.saveProgressFor(left, { positionSeconds, durationSeconds });
+          this.saveProgressFor(left, { positionSeconds, durationSeconds }, at);
         }
       },
       seasons: async (): Promise<ShowSeasons> => ({

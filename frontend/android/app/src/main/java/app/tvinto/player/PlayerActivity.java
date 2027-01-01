@@ -1882,6 +1882,7 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
     private void closeOutOfSight() {
         PlaybackReports.closedOutOfSight();
         publishPosition();
+        PlaybackCheckpoint.closedOutOfSight();
         sleptOut = true;
         if (player != null) {
             player.setPlayWhenReady(false);

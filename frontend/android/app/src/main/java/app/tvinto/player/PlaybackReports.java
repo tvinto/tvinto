@@ -34,12 +34,16 @@ public final class PlaybackReports {
             return;
         }
 
-        last = new PlaybackReport(positionSeconds, durationSeconds, null);
+        // The same place reported again keeps its time: a closed screen can be
+        // destroyed long after it closed, when the device wakes.
+        String on = item;
+        boolean same = held != null && held.positionSeconds == positionSeconds && java.util.Objects.equals(held.itemId, on);
+        last = new PlaybackReport(positionSeconds, durationSeconds, null, on, same ? held.at : System.currentTimeMillis());
     }
 
     /** Records that playback stopped because it could not go on. */
     public static void failure(long positionSeconds, String errorCode) {
-        last = new PlaybackReport(positionSeconds, 0L, errorCode);
+        last = new PlaybackReport(positionSeconds, 0L, errorCode, item, System.currentTimeMillis());
     }
 
     /**
@@ -116,6 +120,12 @@ public final class PlaybackReports {
         return at;
     }
 
+    /** The last report, left in place for the end. */
+    @Nullable
+    static PlaybackReport held() {
+        return last;
+    }
+
     @Nullable
     public static PlaybackReport take() {
         PlaybackReport held = last;
@@ -172,11 +182,17 @@ public final class PlaybackReports {
         /** Null when playback ended for any reason other than a failure. */
         @Nullable
         public final String errorCode;
+        @Nullable
+        final String itemId;
+        /** When the playhead got here, in ms since 1970. */
+        public final long at;
 
-        PlaybackReport(long positionSeconds, long durationSeconds, @Nullable String errorCode) {
+        PlaybackReport(long positionSeconds, long durationSeconds, @Nullable String errorCode, @Nullable String itemId, long at) {
             this.positionSeconds = positionSeconds;
             this.durationSeconds = durationSeconds;
             this.errorCode = errorCode;
+            this.itemId = itemId;
+            this.at = at;
         }
     }
 }

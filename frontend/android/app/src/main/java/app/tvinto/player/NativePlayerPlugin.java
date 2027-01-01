@@ -336,6 +336,9 @@ public class NativePlayerPlugin extends Plugin {
         payload.put("durationSeconds", report == null ? 0 : report.durationSeconds);
         payload.put("errorCode", report == null ? null : report.errorCode);
 
+        // When it got there: this can arrive hours later, once the app is in front again.
+        payload.put("reachedAt", report == null ? JSObject.NULL : report.at);
+
         // Whether there is a position worth recording. A failure carries one
         // too -- it is where the stream got to before giving up -- but it is
         // not somewhere the viewer chose to stop, so it should not become a

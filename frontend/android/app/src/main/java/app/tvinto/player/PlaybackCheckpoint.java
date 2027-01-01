@@ -70,24 +70,48 @@ final class PlaybackCheckpoint {
         if (!reporting || itemId == null || itemId.isEmpty() || durationSeconds <= 0 || positionSeconds <= 0) {
             return;
         }
+        PlaybackReports.PlaybackReport held = PlaybackReports.held();
+        long at = held != null && held.errorCode == null ? held.at : System.currentTimeMillis();
 
         context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
             .edit()
             .putString("itemId", itemId)
             .putLong("positionSeconds", positionSeconds)
             .putLong("durationSeconds", durationSeconds)
-            .putLong("at", System.currentTimeMillis())
+            .putLong("at", at)
             .apply();
 
         long now = SystemClock.elapsedRealtime();
         if (now - lastSentAt >= SEND_EVERY_MS) {
             lastSentAt = now;
-            JSObject data = new JSObject();
-            data.put("itemId", itemId);
-            data.put("positionSeconds", positionSeconds);
-            data.put("durationSeconds", durationSeconds);
-            NativePlayerPlugin.emit("progress", data);
+            NativePlayerPlugin.emit("progress", progress(itemId, positionSeconds, durationSeconds, at));
         }
+    }
+
+    /** Dated, as a frozen page reads it only once it runs again. */
+    private static JSObject progress(String itemId, long positionSeconds, long durationSeconds, long at) {
+        JSObject data = new JSObject();
+        data.put("itemId", itemId);
+        data.put("positionSeconds", positionSeconds);
+        data.put("durationSeconds", durationSeconds);
+        data.put("at", at);
+        return data;
+    }
+
+    /**
+     * The player is closing because nobody can see it: a tablet locked, Home,
+     * the television off. Android hands the page the player's result only when
+     * the app is in front again, so the position stayed on this device until
+     * then, and the television went on from an older one (1 January). Sent at
+     * once instead, with the page woken to save and sync it. On the main thread.
+     */
+    static void closedOutOfSight() {
+        PlaybackReports.PlaybackReport held = PlaybackReports.held();
+        if (!reporting || held == null || held.errorCode != null || held.itemId == null || held.itemId.isEmpty()
+            || held.durationSeconds <= 0 || held.positionSeconds <= 0) {
+            return;
+        }
+        NativePlayerPlugin.ask("progress", progress(held.itemId, held.positionSeconds, held.durationSeconds, held.at));
     }
 
     /**
@@ -104,7 +128,7 @@ final class PlaybackCheckpoint {
         JSONArray left;
         try {
             left = new JSONArray(store.getString("left", "[]"));
-            left.put(new JSONObject(episode.toString()).put("at", System.currentTimeMillis()));
+            left.put(new JSONObject(episode.toString()));
         } catch (JSONException unreadable) {
             return;
         }

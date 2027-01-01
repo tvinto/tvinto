@@ -1974,6 +1974,7 @@ final class FilmControls {
         data.put("itemId", itemId);
         data.put("positionSeconds", player.positionMs() / 1000L);
         data.put("durationSeconds", player.durationMs() / 1000L);
+        data.put("at", System.currentTimeMillis());
         data.put("to", coming.itemId);
         player.stop();
         stoppedAt = android.os.SystemClock.uptimeMillis();
@@ -2779,6 +2780,7 @@ final class FilmControls {
         data.put("itemId", itemId);
         data.put("positionSeconds", player.positionMs() / 1000L);
         data.put("durationSeconds", player.durationMs() / 1000L);
+        data.put("at", System.currentTimeMillis());
         data.put("to", chosen.ahead.itemId);
         player.stop();
         stoppedAt = android.os.SystemClock.uptimeMillis();
