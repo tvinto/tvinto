@@ -101,9 +101,25 @@ const ALSO_CALLED: Record<string, string> = {
   sporting: 'sporting cp', kopenhagen: 'copenhagen', 'atletico madrid': 'atletico madrid', 'inter milan': 'internazionale', inter: 'internazionale', dinamo: 'dinamo zagreb'
 };
 
-const spelt = (name: string): string[] => {
-  const words = wordsOf(name);
-  return ALSO_CALLED[words.join(' ')]?.split(' ') ?? words;
+/**
+ * Names already spelt: every programme is held against every match of its
+ * sport, and working each name out anew stood an older television's browser
+ * still for seconds. Emptied when full, so a device left on does not hoard.
+ */
+const SPELT = new Map<string, readonly string[]>();
+const SPELT_KEPT = 5000;
+
+const spelt = (name: string): readonly string[] => {
+  let words = SPELT.get(name);
+  if (!words) {
+    const own = wordsOf(name);
+    words = ALSO_CALLED[own.join(' ')]?.split(' ') ?? own;
+    if (SPELT.size >= SPELT_KEPT) {
+      SPELT.clear();
+    }
+    SPELT.set(name, words);
+  }
+  return words;
 };
 
 /** At most one letter added, left out or changed, for the words long enough that it cannot be another club. */
