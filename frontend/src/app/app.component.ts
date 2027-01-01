@@ -189,7 +189,7 @@ export class AppComponent {
       reports.noticeIfNeeded(
         event.urlAfterRedirects,
         open => toasts.info(t('errorReports.noticeTitle'), t('errorReports.noticeBody'), { label: t('errorReports.noticeAction'), run: open }),
-        () => void router.navigate(['/account'], { queryParams: { section: 'subtitles' } })
+        () => void router.navigate(['/account'], { queryParams: { section: 'app' } })
       )
     );
   }

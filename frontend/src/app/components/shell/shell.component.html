@@ -42,18 +42,13 @@
     -->
     <nav class="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto md:flex">
       @for (section of sections; track section.path) {
-        <!-- D-1: words, and on the section you are in a pill with a dot in
-             that library's colour -- live green, films blue, shows violet. -->
+        <!-- Words, and the section you are in a filled pill: the same mark as
+             the phone's tabs and the television's rail. -->
         <a
           [routerLink]="section.path"
-          [class.font-bold]="isHere(section.path)"
-          [class.text-foreground]="isHere(section.path)"
           [attr.aria-current]="isHere(section.path) ? 'page' : null"
-          class="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-[var(--glass-quiet)] hover:text-foreground"
+          class="nav-pill shrink-0 whitespace-nowrap"
         >
-          @if (isHere(section.path)) {
-            <span class="h-1.5 w-1.5 rounded-full" [class]="section.dot" aria-hidden="true"></span>
-          }
           {{ section.label | t }}
         </a>
       }
@@ -87,72 +82,30 @@
       @if (!tv.isTelevision()) {
         <app-activity />
       }
-      <!--
-        No badge on it. A guide this account uses and this device has not got
-        is worth saying on the Guides page, where the sentence and the button
-        that fixes it are; a dot in the corner of a button only asks a question
-        it cannot answer, and it asked it of somebody who opened the app to
-        watch something.
-      -->
-      <a
-        hlmBtn
-       
-        size="sm"
-        class="hidden md:inline-flex"
-        routerLink="/guides"
-        routerLinkActive="bg-secondary text-foreground"
-        [title]="'nav.guidesTitle' | t"
-      >
-        {{ 'nav.guides' | t }}
-      </a>
+      <!-- Who is watching, and what is behind them: the others in the
+           household, TV guides, light or dark, and Settings. One button for
+           what were three in this bar, two of them seldom pressed. -->
       <button
         hlmBtn
-       
-        size="icon"
+        size="sm"
         type="button"
-        (click)="toggleTheme()"
-        [title]="(theme.isDark() ? 'shell.lightTheme' : 'shell.darkTheme') | t"
+        class="gap-2"
+        data-profile-chip
+        aria-haspopup="dialog"
+        [title]="accounts.account() ? ('shell.signedInAs' | t: { name: accountName() }) : ('local.chip' | t)"
+        (click)="openProfiles()"
       >
-        <ng-icon [name]="theme.isDark() ? 'lucideSun' : 'lucideMoon'" size="18" />
+        <ng-container *ngTemplateOutlet="chipFace" />
       </button>
-      <!-- The account as a chip with its picture (profileFace), or an
-           initial with no account. With other people in the household it
-           opens a panel to switch to one of them or go to Account (a user,
-           2 November); otherwise it is the way to Account. Signing out is on
-           the Account page (D-10), beside the password, not a bare icon here. -->
-      @if (hasProfiles()) {
-        <button
-          hlmBtn
-          size="sm"
-          type="button"
-          class="gap-2"
-          data-profile-chip
-          [title]="'shell.signedInAs' | t: { name: accountName() }"
-          (click)="openProfiles()"
-        >
-          <ng-container *ngTemplateOutlet="chipFace" />
-        </button>
-      } @else {
-        <a
-          hlmBtn
-          size="sm"
-          routerLink="/account"
-          routerLinkActive="bg-secondary text-foreground"
-          class="gap-2"
-          [title]="accounts.account() ? ('shell.signedInAs' | t: { name: accountName() }) : ('local.chip' | t)"
-        >
-          <ng-container *ngTemplateOutlet="chipFace" />
-        </a>
-      }
       <ng-template #chipFace>
         @if (accounts.account(); as user) {
           @let face = faceOf(nameOf(user), user.picture);
-          <span class="flex h-5 w-5 items-center justify-center overflow-hidden rounded-full" [style.background]="face.background" aria-hidden="true">
+          <span class="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full" [style.background]="face.background" aria-hidden="true">
             <img [src]="face.picture" alt="" [class]="face.own ? 'size-full object-cover' : 'size-[80%] object-contain'" draggable="false" />
           </span>
         } @else {
           <span
-            class="flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-[10px] font-bold text-background uppercase"
+            class="flex h-6 w-6 items-center justify-center rounded-full bg-foreground text-xs font-bold text-background uppercase"
             aria-hidden="true"
           >
             {{ ('local.chip' | t).charAt(0) }}
@@ -185,113 +138,99 @@
   <div class="flex min-h-0 flex-1" data-shell-body (keydown)="onShellKey($event)">
 
     <!--
-      The edge, on a screen that has no panel of its own.
+      The menu, on a television: a narrow rail of icons beside every page, the
+      one you are in filled, and the same rail with its words once Left or Back
+      has gone into it.
 
-      The browse screen draws its own: 80 pixels of rail carrying the arrow and
-      the category you are in. Everywhere else was a page against the left edge
-      of the screen with nothing to say a press of Left would do anything at
-      all, which is a way out that only somebody who already knew would find.
-      Not focusable, for the same reason as the other one: it is what Left aims
-      at, never what a press lands on.
+      It was an arrow and a name written sideways, which said that Left did
+      something and not what. The icons are not stops while the page has focus
+      (`inert`): the arrows cross from the page into the menu by opening it, so
+      focus is never on a picture with no words.
+
+      Opened, it lies over the page's edge rather than pushing the page along.
+      It is a focus scope, so the arrows cannot leave it by geometry, and a
+      guide that had to be laid out again at every open and close stuttered.
     -->
-    @if (tv.isTelevision() && drawer.level() === "closed" && !drawer.offersCategories()) {
-      <span data-tv-drawer-rail aria-hidden="true">
-        <span data-tv-drawer-arrow>◄</span>
-        <span data-tv-drawer-name>{{ pageTitle() | t }}</span>
-      </span>
-    }
-
-    <!-- A television has no bar, so what is loading is said at the foot of the
-         edge, where no page has anything: in the page's corner it lay over the
-         page's own buttons (3 December). Never focusable. -->
     @if (tv.isTelevision()) {
-      <app-activity class="activity-corner" [hidden]="drawer.level() !== 'closed'" />
-    }
-
-    @if (drawer.level() === "navigation" && tv.isTelevision()) {
-      <nav
-        data-tv-nav-panel
-        class="flex min-h-0 shrink-0 flex-col rounded-2xl bg-card p-3"
-        data-focus-scope
-        (keydown)="onPanelKey($event)"
-      >
-        <span data-tv-nav-brand>
-          <app-tvinto-mark data-tv-nav-mark />
-          Tvinto
-        </span>
-
-        <!-- Who is watching, Netflix-style (task 50): the chip of the top bar,
-             which a television does not have. With a household it opens the
-             same panel as the chip; without one it is the way to Account. -->
-        @if (hasProfiles()) {
-          <button type="button" data-tv-nav-item data-tv-nav-profile (click)="openProfiles()">
-            <ng-container *ngTemplateOutlet="menuFace" />
-          </button>
-        } @else {
-          <a routerLink="/account" data-tv-nav-item data-tv-nav-profile (click)="drawer.shut()">
-            <ng-container *ngTemplateOutlet="menuFace" />
-          </a>
-        }
-        <ng-template #menuFace>
-          @if (accounts.account(); as user) {
-            @let face = faceOf(nameOf(user), user.picture);
-            <span data-tv-nav-face [style.background]="face.background" aria-hidden="true">
-              <img [src]="face.picture" alt="" [class]="face.own ? 'size-full object-cover' : 'size-[80%] object-contain'" draggable="false" />
-            </span>
-            <span class="min-w-0 truncate">{{ nameOf(user) }}</span>
-          } @else {
-            <span data-tv-nav-face class="bg-foreground font-bold text-background uppercase" aria-hidden="true">
-              {{ ('local.chip' | t).charAt(0) }}
-            </span>
-            <span class="min-w-0 truncate">{{ 'local.chip' | t }}</span>
-          }
-        </ng-template>
-
-        @for (section of sections; track section.path) {
-          <a
-            [routerLink]="section.path"
-            [attr.data-tv-nav-here]="isHere(section.path) ? '' : null"
-            data-tv-nav-item
-            (click)="drawer.shut()"
-          >
-            <span class="h-1.5 w-1.5 rounded-full" [class]="section.dot" aria-hidden="true"></span>
-            {{ section.label | t }}
-          </a>
-        }
-
-        <!-- SR-TV-1: a place to go, like the libraries above it, and the one
-             item with an icon, so it reads as a different kind of thing. -->
-        <a
-          routerLink="/search"
-          [attr.data-tv-nav-here]="isHere('/search') ? '' : null"
-          data-tv-nav-item
-          data-tv-nav-search
-          (click)="drawer.shut()"
+      <div data-tv-menu [attr.data-open]="menuOpen() ? '' : null">
+        <nav
+          data-tv-nav-panel
+          [attr.data-focus-scope]="menuOpen() ? '' : null"
+          [attr.inert]="menuOpen() ? null : ''"
+          [attr.aria-label]="'nav.sections' | t"
+          (keydown)="onPanelKey($event)"
         >
-          <ng-icon name="lucideSearch" size="18" aria-hidden="true" />
-          {{ 'nav.search' | t }}
-        </a>
+          <!-- Who is watching, Netflix-style (task 50): the chip of the top bar,
+               which a television does not have. With a household it opens the
+               same panel as the chip; without one it is the way to Account. -->
+          @if (hasProfiles()) {
+            <button type="button" data-tv-nav-item data-tv-nav-profile (click)="openProfiles()">
+              <ng-container *ngTemplateOutlet="menuFace" />
+            </button>
+          } @else {
+            <a routerLink="/account" data-tv-nav-item data-tv-nav-profile (click)="chosen('/account')">
+              <ng-container *ngTemplateOutlet="menuFace" />
+            </a>
+          }
+          <ng-template #menuFace>
+            @if (accounts.account(); as user) {
+              @let face = faceOf(nameOf(user), user.picture);
+              <span data-tv-nav-face [style.background]="face.background" aria-hidden="true">
+                <img [src]="face.picture" alt="" [class]="face.own ? 'size-full object-cover' : 'size-[80%] object-contain'" draggable="false" />
+              </span>
+              <span data-tv-nav-word>{{ nameOf(user) }}</span>
+            } @else {
+              <span data-tv-nav-face class="bg-foreground font-bold text-background uppercase" aria-hidden="true">
+                {{ ('local.chip' | t).charAt(0) }}
+              </span>
+              <span data-tv-nav-word>{{ 'local.chip' | t }}</span>
+            }
+          </ng-template>
 
-        <span data-tv-nav-rule aria-hidden="true"></span>
+          <!-- Search last of the places to go (SR-TV-1). -->
+          @for (tab of tabs; track tab.path) {
+            <a
+              [routerLink]="tab.path"
+              [attr.data-tv-nav-here]="isHere(tab.path) ? '' : null"
+              [attr.aria-current]="isHere(tab.path) ? 'page' : null"
+              data-tv-nav-item
+              (click)="chosen(tab.path)"
+            >
+              <span data-tv-nav-icon><ng-icon [name]="tab.icon" aria-hidden="true" /></span>
+              <span data-tv-nav-word>{{ (tab.long ?? tab.label) | t }}</span>
+            </a>
+          }
 
-        @for (destination of destinations; track destination.path) {
-          <a
-            [routerLink]="destination.path"
-            data-tv-nav-item
-            data-tv-nav-quiet
-            (click)="drawer.shut()"
-          >
-            {{ destination.label | t }}
-          </a>
-        }
+          <span data-tv-nav-gap aria-hidden="true">
+            <!-- What is loading, in the rail's own room, where no page has
+                 anything: in the page's corner it lay over the page's own
+                 buttons (3 December). Never focusable. -->
+            <app-activity class="activity-corner" [hidden]="menuOpen()" />
+          </span>
 
-        <!-- Starting the app again, which a television otherwise hides in its
-             system settings. Takes a waiting update with it. -->
-        <button type="button" data-tv-nav-item data-tv-nav-quiet data-tv-restart (click)="webUpdate.restart()">
-          {{ webUpdate.waiting() ? ('update.restartTo' | t: { version: webUpdate.waiting() }) : ('update.restartApp' | t) }}
-        </button>
+          @for (destination of destinations; track destination.path) {
+            <a
+              [routerLink]="destination.path"
+              [attr.data-tv-nav-here]="isHere(destination.path) ? '' : null"
+              data-tv-nav-item
+              (click)="chosen(destination.path)"
+            >
+              <span data-tv-nav-icon><ng-icon [name]="destination.icon" aria-hidden="true" /></span>
+              <span data-tv-nav-word>{{ destination.label | t }}</span>
+            </a>
+          }
 
-      </nav>
+          <!-- Starting the app again, which a television otherwise hides in its
+               system settings. Takes a waiting update with it. Only once the
+               menu is open: it is not a place to go. -->
+          @if (menuOpen()) {
+            <button type="button" data-tv-nav-item data-tv-restart (click)="webUpdate.restart()">
+              <span data-tv-nav-icon><ng-icon name="lucideRotateCw" aria-hidden="true" /></span>
+              <span data-tv-nav-word>{{ webUpdate.waiting() ? ('update.restartTo' | t: { version: webUpdate.waiting() }) : ('update.restartApp' | t) }}</span>
+            </button>
+          }
+        </nav>
+      </div>
     }
 
     <!-- Scrolls itself, for the pages that do not (a show, Guides): otherwise
@@ -303,27 +242,18 @@
     </div>
   </div>
 
-  <!-- P-1 – P-7: the sections as tabs at the bottom, where a thumb is, with a
-       dot over the one you are in. Search is the fifth (SR-P-1); Guides,
-       which it replaced, is a row on Account. -->
+  <!-- P-1 – P-7: the sections as tabs at the bottom, where a thumb is, each an
+       icon over its name, the one you are in filled. Search is the last
+       (SR-P-1); Guides, which it replaced, is behind the picture at the top. -->
   <nav
-    class="relative z-40 flex shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+    class="relative z-40 flex shrink-0 border-t border-border bg-background px-1 pb-[env(safe-area-inset-bottom)] md:hidden"
     [attr.aria-label]="'nav.sections' | t"
     data-phone-tabs
   >
     @for (tab of tabs; track tab.path) {
-      <a
-        [routerLink]="tab.path"
-        [class.text-foreground]="isHere(tab.path)"
-        [attr.aria-current]="isHere(tab.path) ? 'page' : null"
-        class="relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground"
-      >
-        <span
-          class="h-1.5 w-1.5 rounded-full"
-          [class]="isHere(tab.path) ? tab.dot : 'bg-transparent'"
-          aria-hidden="true"
-        ></span>
-        {{ tab.label | t }}
+      <a [routerLink]="tab.path" [attr.aria-current]="isHere(tab.path) ? 'page' : null" class="phone-tab">
+        <span class="phone-tab-icon"><ng-icon [name]="tab.icon" aria-hidden="true" /></span>
+        <span class="w-full truncate text-center">{{ tab.label | t }}</span>
       </a>
     }
   </nav>

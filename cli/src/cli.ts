@@ -513,7 +513,7 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
             `Open into the last channel: ${onOff(view.openLastChannel)}`,
             `Channel preview on a television: ${onOff(view.channelPreview)}`,
             `Error reports: ${onOff(view.errorReports)}`,
-            `Only titles in my languages: ${onOff(view.myLanguagesOnly)}${view.myLanguagesOnly && !view.languages.length ? ' (no languages chosen, so every title)' : ''}`,
+            `Only titles in my languages: ${onOff(view.myLanguagesOnly)}${view.myLanguagesOnly && !view.languages.length ? " (none chosen: the app's language, then English)" : ''}`,
             `Prefer 4K: ${onOff(view.prefer4k)}`,
             `Your languages: ${view.languages.length ? view.languages.join(', ') : "the app's, then English"}`,
             `Sports followed: ${view.sport.follow.length ? view.sport.follow.join(', ') : 'none chosen, so every sport'}`,

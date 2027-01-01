@@ -49,6 +49,41 @@ export class DrawerService {
    */
   private cameFrom: { key: string | null; element: HTMLElement | null } | null = null;
 
+  /**
+   * Whether Back opened the menu, from a page with nothing before it. Back
+   * again then goes on outwards -- to For You, and from there out of the app --
+   * where a menu opened with Left is only closed by it.
+   */
+  readonly openedByBack = signal(false);
+
+  /**
+   * The page the menu last opened, by path. Back on it opens the menu rather
+   * than stepping through whichever pages were visited before it.
+   */
+  readonly root = signal<string | null>(null);
+
+  /** Straight to the menu, past the categories: Back with nothing left to undo. */
+  toMenu(): boolean {
+    if (!this.tv.isTelevision()) {
+      return false;
+    }
+    if (this.level() === 'closed') {
+      this.noteWhereFocusIs();
+    }
+    this.openedByBack.set(true);
+    this.level.set('navigation');
+    return true;
+  }
+
+  private noteWhereFocusIs(): void {
+    const active = document.activeElement as HTMLElement | null;
+    const element = active && active !== document.body ? active : null;
+    this.cameFrom = {
+      key: element?.closest<HTMLElement>('[data-focus-key]')?.getAttribute('data-focus-key') ?? null,
+      element
+    };
+  }
+
   /** One level further open. Returns false when there is nowhere further. */
   deeper(): boolean {
     if (!this.tv.isTelevision()) {
@@ -61,12 +96,7 @@ export class DrawerService {
     }
 
     if (at === 'closed') {
-      const active = document.activeElement as HTMLElement | null;
-      const element = active && active !== document.body ? active : null;
-      this.cameFrom = {
-        key: element?.closest<HTMLElement>('[data-focus-key]')?.getAttribute('data-focus-key') ?? null,
-        element
-      };
+      this.noteWhereFocusIs();
     }
 
     if (at === 'closed' && this.offersCategories()) {
@@ -85,7 +115,8 @@ export class DrawerService {
       return false;
     }
 
-    this.level.set(at === 'navigation' && this.offersCategories() ? 'categories' : 'closed');
+    this.level.set(at === 'navigation' && this.offersCategories() && !this.openedByBack() ? 'categories' : 'closed');
+    this.openedByBack.set(false);
     if (this.level() === 'closed') {
       this.returnFocus();
     }
@@ -95,6 +126,7 @@ export class DrawerService {
   /** Shut without giving focus back: the caller is putting it somewhere new. */
   shut(): void {
     this.cameFrom = null;
+    this.openedByBack.set(false);
     this.level.set('closed');
   }
 

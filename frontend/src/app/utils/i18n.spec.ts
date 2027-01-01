@@ -132,7 +132,7 @@ describe('t', () => {
 
   it('speaks Croatian once told to', () => {
     setCurrentLanguage('hr');
-    expect(t('account.title')).toBe('Račun');
+    expect(t('account.title')).toBe('Postavke');
   });
 
   it('chooses the Croatian plural by its own rules', () => {

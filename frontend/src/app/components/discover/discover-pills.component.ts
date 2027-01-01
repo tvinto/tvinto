@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TmdbGenre, TmdbKind, listGenre } from '@shared/tmdb/client';
-import { HlmButton } from '@spartan-ng/helm/button';
 import { DiscoverService } from '../../services/discover.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { lastInput, whenQuiet } from '../../utils/quiet.utils';
@@ -16,15 +15,15 @@ import { lastInput, whenQuiet } from '../../utils/quiet.utils';
 @Component({
   selector: 'app-discover-pills',
   standalone: true,
-  imports: [HlmButton, TPipe],
+  imports: [TPipe],
   host: { class: 'contents' },
   template: `
     @if (genres().length) {
-      <button hlmBtn size="sm" type="button" class="shrink-0" [attr.aria-pressed]="chosen() === 'top'" (click)="toggle('top')" data-focus-key="discover-chip-top" data-discover-chip data-front-pill>
+      <button type="button" class="tab" [attr.aria-pressed]="chosen() === 'top'" (click)="toggle('top')" data-focus-key="discover-chip-top" data-discover-chip>
         {{ 'discover.topRated' | t }}
       </button>
       @for (genre of genres(); track genre.id) {
-        <button hlmBtn size="sm" type="button" class="shrink-0" [attr.aria-pressed]="chosen() === 'genre-' + genre.id" (click)="toggle('genre-' + genre.id)" [attr.data-focus-key]="'discover-chip-' + genre.id" data-discover-chip data-front-pill>
+        <button type="button" class="tab" [attr.aria-pressed]="chosen() === 'genre-' + genre.id" (click)="toggle('genre-' + genre.id)" [attr.data-focus-key]="'discover-chip-' + genre.id" data-discover-chip>
           {{ genre.name }}
         </button>
       }

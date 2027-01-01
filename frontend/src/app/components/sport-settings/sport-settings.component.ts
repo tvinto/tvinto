@@ -1,12 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { LANGUAGE_CHOICES } from '@shared/languages';
-import { isEverySport, writeSportSettings } from '@shared/sport/settings';
+import { isEverySport } from '@shared/sport/settings';
 import { SPORT_IDS, SportId } from '@shared/sport/sports';
 import { ChoiceChipsComponent, OrderChipsComponent } from '../../ui/choice-chips.component';
+import { ChoicePanelService, PanelChoice } from '../../ui/choice-panel.service';
 import { DialogShellComponent } from '../../ui/dialog-shell.component';
-import { SettingGroupComponent } from '../../ui/setting-row.component';
+import { SettingGroupComponent, SettingRowComponent } from '../../ui/setting-row.component';
 import { SportService } from '../../services/sport.service';
 import { LanguagesService } from '../../services/languages.service';
 import { TPipe } from '../../pipes/t.pipe';
@@ -15,16 +16,24 @@ import { t } from '../../utils/i18n';
 
 type Whose = 'yours' | 'all' | 'chosen';
 
+/** How many sports are named on the row before it only counts them. */
+const NAMED = 3;
+
+const chosenFirst = <T>(choices: readonly PanelChoice<T>[], chosen: readonly T[]): PanelChoice<T>[] => [
+  ...chosen.flatMap(value => choices.filter(choice => choice.value === value)),
+  ...choices.filter(choice => !chosen.includes(choice.value))
+];
+
 /**
- * The Sport page's settings, on the page itself and under Account: which
- * sports are followed, and the languages of the channels it offers. Nothing
- * applies until Save, as for Your languages. The first time the page is opened
- * it is a dialog that asks (`first`); skipping it is an answer too.
+ * The Sport page's settings, on the page itself and in Settings: which
+ * sports are followed, and the languages of the channels it offers, a row
+ * each. The first time the page is opened it is a dialog that asks, with
+ * everything on it at once (`first`); skipping it is an answer too.
  */
 @Component({
   selector: 'app-sport-settings',
   standalone: true,
-  imports: [TPipe, HlmButton, ChoiceChipsComponent, OrderChipsComponent, SettingGroupComponent, DialogShellComponent, NgTemplateOutlet],
+  imports: [TPipe, HlmButton, ChoiceChipsComponent, OrderChipsComponent, SettingGroupComponent, SettingRowComponent, DialogShellComponent, NgTemplateOutlet],
   host: { class: 'contents' },
   template: `
     @if (first()) {
@@ -37,21 +46,16 @@ type Whose = 'yours' | 'all' | 'chosen';
         <button dialogActions hlmBtn type="button" (click)="skip()" data-sport-skip>{{ 'onboarding.skip' | t }}</button>
       </app-dialog-shell>
     } @else {
-      <app-setting-group [heading]="'sport.settings' | t" data-sport-settings>
-        <div class="setting-block flex flex-col gap-3">
-          <p class="font-semibold">{{ 'sport.first' | t }}</p>
-          <ng-container *ngTemplateOutlet="sportChips" />
-        </div>
-        <div class="setting-block">
-          <ng-container *ngTemplateOutlet="languageChips" />
-        </div>
-        @if (changed()) {
-          <div class="setting-block flex flex-wrap items-center gap-3">
-            <button hlmBtn variant="primary" size="sm" type="button" [disabled]="incomplete()" (click)="save()" data-sport-save>{{ 'cat.save' | t }}</button>
-            <button hlmBtn variant="quiet" size="sm" type="button" (click)="cancel()">{{ 'cat.cancel' | t }}</button>
-            <span class="text-sm text-muted-foreground">{{ 'lock.age.unsaved' | t }}</span>
-          </div>
-        }
+      <app-setting-group data-sport-settings>
+        <app-setting-row [label]="'sport.followed' | t" [value]="followedLine()" focusKey="sport-follow" (activate)="chooseSports()" data-sport-follow />
+        <app-setting-row
+          [label]="'sport.channelLanguages' | t"
+          [sub]="'sport.untagged' | t"
+          [value]="languagesLine()"
+          focusKey="sport-languages"
+          (activate)="chooseLanguages()"
+          data-sport-languages
+        />
       </app-setting-group>
     }
 
@@ -77,12 +81,10 @@ type Whose = 'yours' | 'all' | 'chosen';
 export class SportSettingsComponent {
   private readonly sport = inject(SportService);
   private readonly yours = inject(LanguagesService);
+  private readonly panels = inject(ChoicePanelService);
 
   /** Asked in a dialog, the first time. */
   readonly first = input(false);
-
-  /** Saved or cancelled, for the page that opened it. */
-  readonly closed = output<void>();
 
   /** Following none is stored for following every one, so all of them are shown chosen then. */
   readonly follow = linkedSignal<SportId[]>(() => this.followed());
@@ -96,8 +98,6 @@ export class SportSettingsComponent {
     follow: isEverySport(this.follow()) ? [] : this.follow(),
     languages: this.whose() === 'yours' ? null : this.whose() === 'all' ? [] : this.codes()
   }));
-  readonly changed = computed(() => writeSportSettings(this.draft()) !== writeSportSettings(this.sport.settings()));
-
   readonly incomplete = computed(() => !this.follow().length || (this.whose() === 'chosen' && !this.codes().length));
 
   readonly sports = computed(() => SPORT_IDS.map(id => ({ value: id, label: t(`sport.names.${id}`) })));
@@ -122,20 +122,59 @@ export class SportSettingsComponent {
 
   save(): void {
     this.sport.save(this.draft());
-    this.closed.emit();
   }
 
   /** Asked and not answered: what was in force stays, and it is not asked again. */
   skip(): void {
     this.sport.save(this.sport.settings());
-    this.closed.emit();
   }
 
-  cancel(): void {
+  /** "All", up to three by name, or how many. */
+  readonly followedLine = computed(() => {
+    const { follow } = this.sport.settings();
+    if (!follow.length || isEverySport(follow)) {
+      return t('sport.all');
+    }
+    return follow.length > NAMED ? t('sport.chosenCount', { count: follow.length }) : follow.map(id => t(`sport.names.${id}`)).join(', ');
+  });
+
+  readonly languagesLine = computed(() => {
     const { languages } = this.sport.settings();
-    this.follow.set(this.followed());
-    this.whose.set(languages === null ? 'yours' : languages.length ? 'chosen' : 'all');
-    this.codes.set(languages ?? []);
-    this.closed.emit();
+    if (!languages) {
+      return t('sport.yourLanguages', { languages: this.yours.names() });
+    }
+    const name = languageNames();
+    return languages.length ? languages.map(name).join(', ') : t('sport.allLanguages');
+  });
+
+  /** The ones followed first, in their order, so they are on screen when the panel opens. */
+  async chooseSports(): Promise<void> {
+    const now = this.followed();
+    const chosen = await this.panels.chooseMany(t('sport.followed'), chosenFirst(this.sports(), now), now, {
+      note: t('sport.followOrder'),
+      min: 1,
+      all: true
+    });
+    if (chosen) {
+      this.sport.save({ ...this.sport.settings(), follow: isEverySport(chosen) ? [] : chosen });
+    }
+  }
+
+  async chooseLanguages(): Promise<void> {
+    const settings = this.sport.settings();
+    const title = t('sport.channelLanguages');
+    const answer = await this.panels.choose(title, this.whoseChoices(), this.whose());
+    if (!answer) {
+      return;
+    }
+    if (answer.value !== 'chosen') {
+      this.sport.save({ ...settings, languages: answer.value === 'yours' ? null : [] });
+      return;
+    }
+    const now = settings.languages ?? [];
+    const languages = await this.panels.chooseMany(title, chosenFirst(this.languages(), now), now, { note: t('sport.untagged'), min: 1 });
+    if (languages) {
+      this.sport.save({ ...settings, languages });
+    }
   }
 }

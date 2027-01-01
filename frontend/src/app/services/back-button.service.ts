@@ -1,10 +1,24 @@
-import { Injectable, Signal, effect, inject, untracked } from '@angular/core';
+import { DestroyRef, Injectable, Signal, effect, inject, untracked } from '@angular/core';
 import { Location } from '@angular/common';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 
 /** Undoes one thing. Returned by `whileOpen` so it can be taken back. */
 type Dismiss = () => void;
+
+/**
+ * What a remote's Back does before it leaves a page (the remote, 1 January):
+ * first up to the page's controls, then out -- to the page before, or, on a
+ * page the menu opened, into the menu. Given by the shell, which knows the menu.
+ */
+export interface RemoteBack {
+  /** Focus to the controls above the list, or the top of the page. False when it is there already. */
+  toControls(): boolean;
+  /** Whether this page was opened from the menu, so there is no page before it. */
+  fromMenu(): boolean;
+  /** Opens the menu. False when there is none. */
+  toMenu(): boolean;
+}
 
 /**
  * What the back key means.
@@ -30,7 +44,28 @@ export class BackButtonService {
   /** Newest last. */
   private readonly layers: Dismiss[] = [];
 
+  /** Of those, the ones that are a page rather than something over it: Back reaches a page's controls first. */
+  private readonly pages = new Set<Dismiss>();
+
+  /** Set on a television only. */
+  private remote: RemoteBack | null = null;
+
   private installed = false;
+
+  /** What Back does on a remote, until the function it returns is called. */
+  useRemote(remote: RemoteBack): () => void {
+    this.remote = remote;
+    return () => {
+      if (this.remote === remote) {
+        this.remote = null;
+      }
+    };
+  }
+
+  /** Out of the app. */
+  leaveApp(): void {
+    void App.exitApp();
+  }
 
   install(): void {
     if (this.installed || !Capacitor.isNativePlatform()) {
@@ -70,8 +105,16 @@ export class BackButtonService {
    * what is actually on the screen.
    *
    * Must be called from an injection context, so a component constructor.
+   *
+   * `page`: a place rather than a layer over one -- an open category -- so a
+   * remote's Back goes to its controls before it leaves.
    */
-  bindTo(open: Signal<boolean>, dismiss: Dismiss): void {
+  bindTo(open: Signal<boolean>, dismiss: Dismiss, options: { page?: boolean } = {}): void {
+    if (options.page) {
+      this.pages.add(dismiss);
+      inject(DestroyRef).onDestroy(() => this.pages.delete(dismiss));
+    }
+
     let release: (() => void) | null = null;
 
     effect(onCleanup => {
@@ -124,9 +167,21 @@ export class BackButtonService {
       return;
     }
 
-    const top = this.layers.pop();
-    if (top) {
+    const top = this.layers.at(-1);
+    if (top && !this.pages.has(top)) {
+      this.layers.pop();
       top();
+      return;
+    }
+    if (this.remote?.toControls()) {
+      return;
+    }
+    if (top) {
+      this.layers.pop();
+      top();
+      return;
+    }
+    if (this.remote?.fromMenu() && this.remote.toMenu()) {
       return;
     }
 
@@ -141,6 +196,6 @@ export class BackButtonService {
 
     // Nothing left to undo. Only here does back mean what Capacitor assumed it
     // always meant.
-    void App.exitApp();
+    this.leaveApp();
   }
 }

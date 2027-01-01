@@ -75,12 +75,11 @@
      preset derives Tailwind's whole scale from it, so `rounded-sm` is 0.6 of
      it, `rounded-lg` is it, `rounded-xl` is 1.4 of it, and so on.
 
-     Down from 0.625rem, which made a card's corners 14px and read as soft
-     where the app wants dense -- most of what is on screen is a rectangle of
-     information, and a rectangle with a 14px corner spends four of its own
-     corners saying nothing. At 6px the corner is still there and stops being
-     the first thing about a card. */
-  --radius: 0.375rem;
+     12px, and its rungs 7, 10 and 17: a row 10, a card 12, a button a pill.
+     It was 6 for a while, to read as dense, and what it read as was three
+     apps in one: the pills and the settings rows are round, and beside them
+     every card, field and hover was nearly square (1 January). */
+  --radius: 0.75rem;
   /* A faint slate, not white. With the page and a card both pure white, a card
      drawn without a border -- the favourite tiles, the Browse and Arrange
      cards, the continue cards -- simply was not there in light mode. */
@@ -95,9 +94,13 @@
   --secondary: oklch(0.968 0.007 247.896);
   --secondary-foreground: oklch(0.208 0.042 265.755);
   --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
+  --muted-foreground: oklch(0.5 0.046 257.417); /* 4.5:1 on the background too, not only on white */
   --accent: oklch(0.968 0.007 247.896);
   --accent-foreground: oklch(0.208 0.042 265.755);
+  /* Where you are: the page in the menu, the half of a switch that is on.
+     Light's accent is the grey of a hover, which on white says nothing. */
+  --chosen: oklch(0.885 0.055 262);
+  --chosen-foreground: oklch(0.208 0.042 265.755);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: oklch(0.929 0.013 255.508);
@@ -203,6 +206,8 @@
   --muted-foreground: oklch(0.77 0.018 262);
   --accent: oklch(0.325 0.075 261.756);
   --accent-foreground: oklch(0.947 0.021 261.771);
+  --chosen: var(--accent);
+  --chosen-foreground: var(--accent-foreground);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: oklch(0.325 0.075 261.756);
@@ -301,6 +306,16 @@
   a[href] {
     cursor: pointer;
   }
+  /* Nothing that lights up under a pointer or takes focus has square corners,
+     whether or not its template thought of it. In this layer, so a `rounded-*`
+     on the element still decides. */
+  button,
+  [role='button'],
+  a[href],
+  summary,
+  [tabindex] {
+    border-radius: calc(var(--radius) - 4px);
+  }
   /* A control's label is not text to copy. Holding a button on the phone
      selected its words and brought up Android's Copy / Share bar -- and on a
      card, holding is how the actions panel opens, so the two fought.
@@ -348,7 +363,9 @@
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   box-shadow: none;
-  border-radius: calc(var(--radius) - 2px);
+  /* And the element keeps its own corners: this once set one radius for all,
+     and a round thing turned square as it took focus. What has none of its
+     own gets one in the base layer. */
   /* The ring arrives with the key, not 150 ms after it: the colour
      transitions the cards carry include the outline's colour.
      It may still fade on the way out. */
@@ -845,21 +862,6 @@ html:not(.tv) [data-arrange-rows] {
   gap: 2rem;
 }
 
-/* An episode: a 16:9 picture 320 wide, then its name and length. */
-.tv [data-tv-episode-card] {
-  width: 20rem;
-}
-.tv [data-tv-episode-thumb] {
-  aspect-ratio: 16 / 9;
-}
-.tv [data-tv-episode-number] {
-  font-size: 3rem;
-  line-height: 1;
-}
-.tv [data-tv-episode-caption] {
-  font-size: 1.25rem;
-}
-
 /* A name too long for its box, sliding while focused (MarqueeDirective). Still,
    the text is inline so the box's ellipsis applies to it; moving, it is an
    inline block, since a transform does nothing to an inline -- and the
@@ -886,13 +888,23 @@ html:not(.tv) [data-arrange-rows] {
 }
 
 /* A page the board draws edge to edge, which the desktop caps for reading. */
+/* Every page begins at the same place on the left: 24 on a computer, 16 on a
+   phone, and on a television beside the menu's rail, which is a margin itself. */
+.page-width {
+  width: 100%;
+  padding-inline: 1rem;
+}
+@media (min-width: 640px) {
+  .page-width {
+    padding-inline: 1.5rem;
+  }
+}
+.tv .page-width {
+  padding-inline: 1.25rem 3rem;
+}
 .tv [data-tv-wide] {
   max-width: none;
-  padding: 1.5rem 3rem;
-}
-
-.tv [data-tv-show-poster] {
-  width: 13.5rem; /* 216: the episodes row fits under it */
+  padding-block: 1.5rem;
 }
 
 /* A channel with no guide: a deliberate band, not an outline that reads as a
@@ -1014,7 +1026,7 @@ html:not(.tv) [data-arrange-rows] {
    three deep: active, one back at 62%, two back at 34%. Dim enough to say
    "not here", legible enough to still answer what is in Sport. */
 .tv [data-tv-columns][data-drawer='closed'] {
-  grid-template-columns: 5rem minmax(0, 1fr); /* 80, and the guide takes 1840 */
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .tv [data-tv-columns][data-drawer='categories'] {
@@ -1025,16 +1037,9 @@ html:not(.tv) [data-arrange-rows] {
   opacity: 0.62;
 }
 
-/* Left twice: 480 of navigation, 520 of categories, and the guide down to a
-   920 stub. It pushes rather than stacks, so all three are on screen and the
-   arrows never cross a gap; the three opacities are the depth of the stack,
-   made literal.
-
-   Two columns here, not three: the navigation is the shell's now, drawn beside
-   the whole page rather than inside this grid, so what is left to divide is the
-   categories and the stub. */
+/* Left twice: the menu lies over the categories' edge, which stay as they were. */
 .tv [data-tv-columns][data-drawer='navigation'] {
-  grid-template-columns: 32.5rem minmax(0, 1fr); /* 520, and the stub */
+  grid-template-columns: 35rem minmax(0, 1fr);
 }
 
 /* The actions panel docked (TV-3) while the drawer is in any state: its own
@@ -1044,7 +1049,7 @@ html:not(.tv) [data-arrange-rows] {
    inside the 80-pixel rail, and the guide lost its rows below the first two
    (Hold OK on a programme, 25 September). */
 .tv [data-tv-columns][data-docked][data-drawer='closed'] {
-  grid-template-columns: 5rem minmax(0, 1fr) 38.75rem;
+  grid-template-columns: minmax(0, 1fr) 38.75rem;
 }
 
 .tv [data-tv-columns][data-docked][data-drawer='categories'] {
@@ -1052,27 +1057,15 @@ html:not(.tv) [data-arrange-rows] {
 }
 
 .tv [data-tv-columns][data-docked][data-drawer='navigation'] {
-  grid-template-columns: 32.5rem minmax(0, 1fr) 38.75rem;
-}
-
-.tv [data-tv-nav-panel] {
-  width: 30rem; /* 480 */
+  grid-template-columns: 35rem minmax(0, 1fr) 38.75rem;
 }
 
 /* The way back is Right, or Back, from anywhere -- so a button that only says
    so takes a place in the D-pad's path and a press to step over. Both of them
    go: the browse screen's, which named the section it came from, and the one
    on Guides. */
-.tv [data-screen-back] {
+.tv :is([data-screen-back], [data-back-line]) {
   display: none;
-}
-
-.tv [data-tv-columns][data-drawer='navigation'] [data-tv-sidebar] {
-  opacity: 0.62;
-}
-
-.tv [data-tv-columns][data-drawer='navigation'] > section {
-  opacity: 0.34;
 }
 
 /* No navigation bar on a television, anywhere.
@@ -1082,77 +1075,88 @@ html:not(.tv) [data-arrange-rows] {
    in the drawer, two Lefts away from wherever you are, and a row of links
    across the top of a set is a row the D-pad has to walk through to reach
    anything below it. It was the first half of the fault that started this
-   audit.
-
-   The browse screen's own heading goes only while the navigation is open,
-   where the panel replaces it. Written with `:has` so the panel can say that
-   about an ancestor it does not own.
-
-   It goes from every television screen, not just this one. Every item in it is
-   in the drawer, two Lefts from wherever you are, and a row of links across the
-   top of a set is a row the D-pad has to walk through to reach anything below
-   it -- the first half of the fault that started this audit. That is only safe
-   because the drawer lives in the shell now: a page that could not open one
-   would be a page with no way out of it. */
-.tv [data-shell-header],
-.tv:has([data-tv-columns][data-drawer='navigation']) [data-tv-title-row] {
+   audit. That is only safe
+   because the menu lives in the shell: a page that could not open it would be
+   a page with no way out of it. */
+.tv [data-shell-header] {
   display: none;
 }
 
+/* The menu: a rail of icons, 104 wide, and the same rail opened over the page
+   with its words. The rail's width is the page's margin, so a page has none of
+   its own on that side. */
+.tv [data-tv-menu] {
+  position: relative;
+  z-index: 50;
+  flex: 0 0 6.5rem; /* 104 */
+}
 .tv [data-tv-nav-panel] {
-  gap: 0.5rem;
-  margin-right: 0.5rem;
-}
-
-.tv [data-tv-nav-brand] {
+  position: absolute;
+  inset: 0 auto 0 0;
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0.75rem 1rem;
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-
-.tv [data-tv-nav-mark] {
-  height: 2.5rem;
-  width: 2.5rem;
-}
-
-/* Who is watching, at the top of the menu (task 50): one of its pills, with
-   the person's picture where the others have a dot, a little apart from the
-   places below it. */
-.tv [data-tv-nav-profile] {
-  margin-bottom: 0.75rem;
-  padding-left: 0.75rem;
-  color: var(--foreground);
-}
-.tv [data-tv-nav-face] {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
+  width: 6.5rem;
+  flex-direction: column;
+  gap: 0.375rem;
   overflow: hidden;
-  height: 2.75rem;
-  width: 2.75rem;
-  border-radius: 999px;
-  font-size: 1.125rem;
+  border-radius: 1.25rem;
+  padding: 0.5rem;
 }
-
-/* The menu's places (round 14): grey, the one you are on white and bold,
-   focus the white fill -- the player's pills, where they were a blue fill. */
+.tv [data-tv-menu][data-open] [data-tv-nav-panel] {
+  width: 27rem; /* 432 */
+  background: var(--card-2);
+  box-shadow: 0 0 5rem 1rem oklch(0.1 0.03 260 / 0.75);
+}
+/* The page behind steps back while the menu has the arrows. */
+.tv [data-shell-body]:has([data-tv-menu][data-open]) main {
+  opacity: 0.4;
+}
 .tv [data-tv-nav-item] {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 0.75rem;
-  border-radius: 999px;
-  padding: 0.875rem 1.25rem;
-  font-size: 1.25rem;
-  font-weight: 600;
+  gap: 1rem;
+  height: 4.75rem;
+  width: 100%;
+  border-radius: 1.125rem;
   color: var(--muted-foreground);
+  font-size: 1.625rem; /* 26 */
+  font-weight: 600;
+  text-align: left;
+}
+.tv [data-tv-nav-icon],
+.tv [data-tv-nav-face] {
+  display: flex;
+  flex: 0 0 5.5rem;
+  align-items: center;
+  justify-content: center;
+}
+.tv [data-tv-nav-icon] ng-icon {
+  width: 2.125rem;
+  height: 2.125rem;
+}
+.tv [data-tv-nav-face] {
+  flex: 0 0 3.25rem;
+  height: 3.25rem;
+  margin-inline: 1.125rem;
+  overflow: hidden;
+  border-radius: 999px;
+  font-size: 1.5rem;
+}
+.tv [data-tv-nav-word] {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  padding-right: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv [data-tv-menu]:not([data-open]) [data-tv-nav-word] {
+  display: none;
 }
 .tv [data-tv-nav-item][data-tv-nav-here] {
+  background: var(--chosen);
   color: var(--foreground);
-  font-weight: 800;
+  font-weight: 700;
 }
 .tv [data-tv-nav-item]:focus {
   outline: none;
@@ -1160,72 +1164,21 @@ html:not(.tv) [data-arrange-rows] {
   background: var(--foreground);
   color: var(--on-focus);
 }
-
-.tv [data-tv-nav-quiet] {
-  font-weight: 500;
-  color: var(--muted-foreground);
-}
-
-.tv [data-tv-nav-rule] {
-  margin: 0.75rem 1rem;
-  border-top: 1px solid var(--border-2);
-}
-
-/* Restart sits at the foot of the panel, apart from the places to go. */
-.tv [data-tv-restart] {
-  width: 100%;
-  margin-top: auto;
-  text-align: left;
-}
-
-/* The drawer's collapsed rail: an affordance and a label, and nothing
-   focusable, so that Left has something to aim at and no press ever lands *on*
-   it. The name is set vertically because 80 pixels is the width of about three
-   characters.
-
-   Deliberately not `data-tv-rail`, which this first borrowed and which already
-   means something else: a horizontal rail of cards, on For You, in the search
-   results and at the top of every section. Giving that name a second meaning
-   with `flex-direction: column` on it turned every card rail in the app into a
-   single column. */
-.tv [data-tv-drawer-rail] {
+.tv [data-tv-nav-gap] {
   display: flex;
   flex: 1;
   min-height: 0;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.75rem 0;
-  color: var(--dim-foreground);
-}
-
-/* In the browse screen the rail is a grid cell already 80 wide, and `flex: 1`
-   makes it fill that cell's height. In the shell it is a flex child of a row,
-   where the same rule would let it eat the page -- so there it is given the
-   width the cell would have given it. */
-.tv [data-shell-body] > [data-tv-drawer-rail] {
-  flex: 0 0 5rem; /* 80 */
-  width: 5rem;
-}
-
-.tv [data-tv-drawer-arrow] {
-  font-size: 1.25rem;
-  line-height: 1;
-}
-
-.tv [data-tv-drawer-name] {
-  writing-mode: vertical-rl;
-  min-height: 0;
+  align-items: flex-end;
+  justify-content: center;
   overflow: hidden;
-  font-size: 1.125rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--muted-foreground);
 }
 
+/* The categories' place in the columns while they are shut: none. Which
+   category this is stands at the head of the page, as a button that opens
+   them (1 January); it was a strip with its name written sideways. */
+.tv [data-drawer='closed'] [data-tv-sidebar] {
+  display: none;
+}
 .tv [data-tv-sidebar] {
   padding: 0.25rem;
   margin-right: 0.5rem;
@@ -1337,12 +1290,12 @@ html.tv ::-webkit-scrollbar {
    and the words underneath stay plain. A layer over the poster rather than an
    outline on it: the artwork and the no-artwork plate are drawn over the
    poster's own outline, and an outline outside it is cut off by the rail. */
-.tv :is([data-tv-poster-card], [data-tv-favourite-poster] > button, [data-fy-poster], [data-tv-episode-card]):focus {
+.tv :is([data-tv-poster-card], [data-tv-favourite-poster] > button, [data-fy-poster]):focus {
   outline: none;
   box-shadow: none;
 }
-.tv :is([data-tv-poster-card], [data-tv-favourite-poster] > button, [data-fy-poster], [data-tv-episode-card]):focus
-  :is([data-tv-poster], [data-fy-poster-image], [data-tv-episode-thumb])::after {
+.tv :is([data-tv-poster-card], [data-tv-favourite-poster] > button, [data-fy-poster]):focus
+  :is([data-tv-poster], [data-fy-poster-image])::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -1352,14 +1305,14 @@ html.tv ::-webkit-scrollbar {
   border-radius: inherit;
   pointer-events: none;
 }
-.tv :is([data-tv-poster-card], [data-tv-favourite-poster] > button, [data-fy-poster], [data-tv-episode-card]):focus
-  :is([data-tv-poster], [data-fy-poster-image], [data-tv-episode-thumb]) {
+.tv :is([data-tv-poster-card], [data-tv-favourite-poster] > button, [data-fy-poster]):focus
+  :is([data-tv-poster], [data-fy-poster-image]) {
   transform: scale(1.04);
   box-shadow: 0 0.75rem 1.75rem oklch(0 0 0 / 0.45);
   z-index: 1;
 }
 
-/* A missing poster: a hatched plate with a coloured spine and big initials --
+/* A missing poster: a hatched plate with big initials in the kind's colour --
    deliberate, so a row with gaps still reads as a row. It once also said "no
    artwork", which the plate already says (26 September). */
 .poster-placeholder {
@@ -1372,25 +1325,12 @@ html.tv ::-webkit-scrollbar {
 
 /* The shows front page (TV-12): a 410-wide Continue card with a small poster
    in it, 180x270 favourite posters, and the Browse tile beside them. */
-.tv [data-tv-continue] {
-  width: 25.625rem; /* 410 */
-}
-
-.tv [data-tv-continue-poster] {
-  width: 6.5rem;
-  height: 9.75rem;
-}
-
 .tv [data-tv-favourite-poster] {
   width: 11.25rem; /* 180 */
 }
 
 .tv [data-tv-favourite-poster] [data-tv-poster] {
   height: 16.875rem; /* 270 */
-}
-
-.tv [data-tv-browse-tile]:not([data-front-pill]) {
-  min-width: 25rem;
 }
 
 /* Arrange (TV-14): the rows, and a 460-wide keypad column beside them. The
@@ -1461,18 +1401,8 @@ html.tv ::-webkit-scrollbar {
   background: var(--card-3);
 }
 
-/* Show detail: the synopsis beside the poster on a television (TV-6), under it
-   on a desktop and a phone (D-5, P-5); seasons as "S3" on a television and a
+/* Show detail: seasons as "S3" on a television and a
    phone, "Season 3" with room for it. */
-[data-plot-beside] {
-  display: none;
-}
-.tv [data-plot-beside] {
-  display: block;
-}
-.tv [data-plot-below] {
-  display: none;
-}
 [data-season-long] {
   display: none;
 }
@@ -1530,32 +1460,42 @@ html.tv ::-webkit-scrollbar {
   background: transparent;
 }
 
-/* For You (FY-TV, FY-D, FY-P).
-
-   The ways in and the favourites are rows on a television and a phone and a
-   side column on a desktop, so each is drawn twice and one copy shown. */
-[data-fy-inline] {
-  display: none;
-}
-:root.tv [data-fy-inline],
-:root:not(.tv) [data-for-you] [data-fy-inline] {
+/* The favourite channels on now, on For You: a grid, as many as fit in two rows. */
+[data-fy-rail] {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
 }
-:root.tv section[data-fy-inline],
-:root:not(.tv) [data-for-you] section[data-fy-inline]:not(.grid) {
-  display: flex;
-}
-@media (min-width: 1024px) {
-  :root:not(.tv) [data-for-you] [data-fy-inline],
-  :root:not(.tv) [data-for-you] section[data-fy-inline]:not(.grid) {
-    display: none;
+@media (min-width: 1200px) {
+  [data-fy-rail] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-.tv [data-fy-side] {
-  display: none;
+.tv [data-fy-rail] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
 }
-.tv [data-fy-columns] {
-  grid-template-columns: minmax(0, 1fr);
+/* The way to all of them: beside the heading for a pointer, after the grid for
+   a remote, whose Down would otherwise meet it before the channels. */
+[data-fy-all-channels] {
+  position: absolute;
+  top: -0.25rem;
+  right: 0;
+}
+.tv [data-fy-all-channels] {
+  position: static;
+  align-self: flex-start;
+}
+.tv [data-fy-channel] {
+  padding: 1.125rem;
+  gap: 1.125rem;
+}
+.tv [data-fy-channel-logo] {
+  width: 5rem;
+  height: 5rem;
+}
+.tv [data-fy-channel-bar] {
+  height: 0.3125rem;
 }
 
 /* A television's cards at FY-TV's size: 340x150, the ways in a row of four.
@@ -1573,19 +1513,12 @@ html.tv ::-webkit-scrollbar {
   display: none;
 }
 
+/* A poster is one size wherever it is: 180x270. */
 .tv [data-fy-poster] {
-  width: 12.5rem; /* 200 */
+  width: 11.25rem;
 }
 .tv [data-fy-poster-image] {
-  height: 18.75rem; /* 300 */
-}
-/* On a library's front page TMDB's rows are the size of its other posters,
-   so the rows read as one shelf (14 November). */
-.tv [data-front] [data-fy-poster] {
-  width: 11.25rem; /* 180 */
-}
-.tv [data-front] [data-fy-poster-image] {
-  height: 16.875rem; /* 270 */
+  height: 16.875rem;
 }
 /* Popular this week (FY-TV-2, FY-D-2, FY-P-2): the way to the rest of the list
    differs by surface -- two end cards on a television, two links in the
@@ -1600,24 +1533,15 @@ html.tv ::-webkit-scrollbar {
   display: none;
 }
 
-/* A film's page (TV-27, D-19, P-16): the copies are a button that opens them
-   on a television and a phone, and a list on the page itself on a desktop. */
-[data-film-copies-inline] {
-  display: none;
+/* A film's copies, as many to a row as fit. */
+[data-film-copies-grid] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
 }
-:root:not(.tv) [data-film-copies-inline] {
-  display: flex;
+.tv [data-film-copies-grid] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-:root:not(.tv) [data-film-copy-button] {
-  display: none;
-}
-@media (max-width: 767px), (max-height: 379px) {
-  :root:not(.tv) [data-film-copies-inline] {
-    display: none;
-  }
-  :root:not(.tv) [data-film-copy-button] {
-    display: inline-flex;
-  }
+.tv [data-film-copy-row] {
+  padding-block: 1rem;
 }
 
 /* Choosing a copy (TV-28): what the page is for on the left, never moving, the list on the right. */
@@ -1669,39 +1593,16 @@ html.tv ::-webkit-scrollbar {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-.tv [data-fy-way] {
-  padding-block: 1.75rem;
-}
-.tv [data-for-you] section.grid[data-fy-inline] {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-/* A phone: every rail a list, in the same order (FY-P). */
+/* A phone: one channel to a line (FY-P). */
 @media (max-width: 767px), (max-height: 379px) {
-  :root:not(.tv) [data-for-you] [data-fy-rail] {
-    flex-direction: column;
-    overflow: visible;
+  :root:not(.tv) [data-fy-rail] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
   }
-  /* A short list per rail, as FY-P draws it; the rest is a tab away. */
-  :root:not(.tv) [data-for-you] [data-fy-rail] > :nth-child(n + 5) {
-    display: none;
+  :root:not(.tv) [data-fy-all-channels] {
+    position: static;
+    align-self: flex-start;
   }
-  :root:not(.tv) [data-for-you] [data-fy-rail] > [data-fy-item],
-  :root:not(.tv) [data-for-you] [data-fy-rail] > [data-fy-card],
-  :root:not(.tv) [data-for-you] [data-fy-item] > [data-fy-card] {
-    width: 100%;
-  }
-}
-
-/* FY-D · Light theme: a white card on a near-white page gains a 1px border
-   rather than relying on being lighter than its ground. */
-:root:not(.dark) [data-for-you] :is([data-fy-card], [data-fy-way], [data-fy-side] button, [data-fy-doors] button) {
-  border-top: 1px solid var(--border-2);
-  border-right: 1px solid var(--border-2);
-  border-bottom: 1px solid var(--border-2);
-}
-:root:not(.dark) [data-for-you] [data-fy-card] {
-  border-left: 1px solid var(--border-2);
 }
 
 /* A phone held sideways: the phone layout, with every bar as thin as it can be,
@@ -1893,8 +1794,11 @@ html.tv ::-webkit-scrollbar {
   display: none;
 }
 
-.tv [data-search-results] {
-  padding: 0 0.75rem 0.75rem;
+/* Pulled back by as much as it is padded: the cards line up with the field
+   above them, and a focused one at the edge is not cut by what scrolls. */
+.tv :is([data-search-results], [data-search-start]) {
+  margin: 0 -0.75rem;
+  padding: 0.75rem;
 }
 
 /* `a[...]`: the phone's Show all is a pill, whose own display came later and
@@ -1971,15 +1875,16 @@ a[data-search-show-all-phone],
 /* SR-D-2: on a computer the field is the one in the top bar, which shows from
    this width; the page's own would be a second box saying the same words. */
 @media (min-width: 768px) {
-  :root:not(.tv) [data-search-head],
-  :root:not(.tv) [data-library-search] {
+  :root:not(.tv) [data-search-head] {
     display: none;
   }
 }
 
 /* The chips scroll sideways on a phone when they do not fit (SR-P-2), without
    a scrollbar drawn under them: the chip cut at the edge says there is more. */
-[data-search-scopes] {
+[data-search-scopes],
+[data-search-facets],
+[data-sport-tabs] {
   scrollbar-width: none;
 }
 
@@ -2433,13 +2338,9 @@ button.activity-pill[aria-expanded='true'] {
 /* A television: no bar, so it stands at the foot of the edge, written the way
    the edge's own name is. Not a control. */
 app-activity.activity-corner {
-  position: fixed;
-  bottom: 1.5rem;
-  left: 0.5rem;
-  z-index: 30;
   display: flex;
   justify-content: center;
-  width: 5rem; /* the edge's */
+  padding-bottom: 0.75rem;
   pointer-events: none;
 }
 .tv .activity-pill {
@@ -2458,10 +2359,6 @@ app-activity.activity-corner {
 .tv .activity-pill-text {
   min-height: 0;
   writing-mode: vertical-rl;
-}
-/* A long category's name ends above it. */
-.tv [data-shell-body]:has([data-activity]) [data-tv-drawer-rail] {
-  padding-bottom: 32rem;
 }
 .tv .activity-ring {
   width: 1.25rem;
@@ -2652,55 +2549,100 @@ app-activity.activity-corner {
   height: 1.625rem;
 }
 
-/* Settings as rows (DS-TV-2): a group under a plain heading, its rows with a
-   hairline between them. `app-setting-group` and `app-setting-row`. */
+/* Settings as rows (DS-TV-2): a group under a heading, its rows on one quiet
+   ground. `app-setting-group` and `app-setting-row`. */
 .setting-group {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: 0.75rem;
   min-width: 0;
 }
 .setting-group-title {
-  font-size: 1rem;
+  padding-inline: 1.125rem;
+  font-size: 1.25rem; /* 20 */
   font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--foreground);
 }
+/* The corners share a centre: the rows' own 0.75rem and the padding round
+   them, so a row under the pointer or in focus is a pill inside the ground. */
 .setting-group-rows {
+  padding: 0.375rem;
+  border-radius: 1.125rem;
+  background: var(--card);
+}
+.dark .setting-group-rows {
+  background: color-mix(in oklch, var(--foreground) 6%, transparent);
+}
+/* A group with nothing in it (each row on its own condition) draws nothing. */
+.setting-group-rows:not(:has(app-setting-row, .setting-block)) {
+  display: none;
+}
+.setting-group-list {
   display: flex;
   flex-direction: column;
+  overflow: hidden; /* before Chrome 90 */
+  overflow: clip;
 }
-/* A hairline above every row but the first. The rows are often a settings
-   component's own (Display size, Storage), inside a host drawn as
-   `display: contents`, so "first" is looked for one level down as well. A
-   `.setting-block` is something in the list that is not a row: a form
-   opened under its row. */
+/* A hairline above each row, lying on the edge of the one before. The list
+   cuts off the first one's, whichever row that turns out to be: many are on a
+   condition, inside components drawn as `display: contents`. A
+   `.setting-block` is something in the list that is not a row: a form opened
+   under its row. */
 .setting-group-rows :is(app-setting-row, .setting-block) {
-  border-top: 1px solid var(--hairline);
+  position: relative;
 }
-.setting-group-rows > :is(app-setting-row, .setting-block):first-child,
-.setting-group-rows > :first-child > :is(app-setting-row, .setting-block):first-child {
-  border-top: 0;
+.setting-group-rows :is(app-setting-row, .setting-block)::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  inset-inline: 0.75rem;
+  height: 1px;
+  background: color-mix(in oklch, var(--foreground) 12%, transparent);
+  pointer-events: none;
+}
+/* Not against the rounded ends of the row under the pointer, or in focus. */
+.setting-group-rows app-setting-row:has(> button.setting-row:is(:hover, :focus-visible))::before,
+.setting-group-rows app-setting-row:has(> button.setting-row:is(:hover, :focus-visible)) + :is(app-setting-row, .setting-block)::before,
+.setting-group-rows :has(> app-setting-row:last-child > button.setting-row:is(:hover, :focus-visible)) + :is(app-setting-row, .setting-block)::before,
+.setting-group-rows :has(> app-setting-row:last-child > button.setting-row:is(:hover, :focus-visible)) + * > app-setting-row:first-child::before,
+.setting-group-rows app-setting-row:has(> button.setting-row:is(:hover, :focus-visible)) + * > app-setting-row:first-child::before {
+  opacity: 0;
 }
 .setting-block {
-  padding-block: 0.75rem;
+  padding-block: 0.875rem;
+}
+.setting-group-rows .setting-block {
+  padding-inline: 0.75rem;
 }
 .tv .setting-block {
   padding-block: 1.25rem;
 }
-/* A row that says something and holds its own controls (Display size's
-   chips): on a phone the controls go under the words when they do not fit. */
+.tv .setting-group-rows .setting-block {
+  padding-inline: 1.5rem;
+}
+/* A row that says something and holds its own controls (a provider's
+   buttons): on a phone the controls go under the words when they do not fit. */
 div.setting-row {
   flex-wrap: wrap;
 }
 .tv .setting-group {
-  gap: 0.625rem;
+  gap: 1rem;
 }
 .tv .setting-group-title {
-  font-size: 1.875rem; /* 30 */
+  padding-inline: 2rem;
+  font-size: 2.125rem; /* 34 */
+}
+.tv .setting-group-rows {
+  padding: 0.5rem;
+  border-radius: 1.25rem;
+}
+.tv .setting-group-rows :is(app-setting-row, .setting-block)::before {
+  inset-inline: 1.5rem;
 }
 
-/* A row is as wide as its group plus its own padding either side, so its words
-   line up with the heading while the white of focus has room round them. */
+/* Outside a group a row is as wide as its column plus its own padding either
+   side, so its words line up with what is above it. */
 .setting-row {
   display: flex;
   align-items: center;
@@ -2718,6 +2660,28 @@ div.setting-row {
 button.setting-row:hover {
   background: var(--glass-quiet);
 }
+.setting-group-rows .setting-row,
+.tv .setting-group-rows .setting-row {
+  width: 100%;
+  margin-inline: 0;
+}
+.setting-row-danger .setting-row-label {
+  color: var(--destructive);
+}
+.tv .setting-row-danger:focus .setting-row-label {
+  color: oklch(0.5 0.2 27);
+}
+.setting-row ng-icon {
+  transition: transform 120ms;
+}
+.setting-row[aria-expanded='true'] .setting-row-end ng-icon {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .setting-row ng-icon {
+    transition: none;
+  }
+}
 .setting-row-text {
   display: flex;
   /* From nothing, so a long grey line wraps inside the words rather than
@@ -2733,7 +2697,7 @@ button.setting-row:hover {
   align-items: center;
   gap: 0.625rem;
   min-width: 0;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -2741,22 +2705,27 @@ button.setting-row:hover {
   gap: 0.875rem;
 }
 .setting-row-sub {
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-wrap: pretty;
   color: var(--muted-foreground);
   overflow-wrap: anywhere;
 }
-/* Shrinks to its ellipsis rather than pushing the row past a phone's edge:
-   "Whatever the stream offers" beside "Subtitle language" did, and the whole
-   Playback page scrolled sideways (13 November). */
+/* Wraps rather than ending in an ellipsis: three languages are what the row is
+   there to say. */
 .setting-row-value {
   flex: 0 1 auto;
   min-width: 0;
   max-width: 50%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  text-align: end;
+  overflow-wrap: break-word;
   color: var(--muted-foreground);
+}
+/* At a row's end by itself (the app's version) it has the room it needs. */
+.setting-row-end > .setting-row-value {
+  max-width: none;
 }
 .setting-row-end {
   display: flex;
@@ -2766,6 +2735,11 @@ button.setting-row:hover {
   align-items: center;
   gap: 0.5rem;
   color: var(--muted-foreground);
+}
+/* Beside a value the words give way, so the value breaks between words and
+   never inside one. */
+button.setting-row > .setting-row-text {
+  min-width: 0;
 }
 /* A row that holds its own choices beside a description: the description
    keeps a readable width, about 45 characters, and the choices go on their
@@ -2796,7 +2770,7 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
   font-size: 1.75rem; /* 28 */
 }
 .tv .setting-row-sub {
-  font-size: 1.375rem; /* 22 */
+  font-size: 1.5rem; /* 24 */
 }
 .tv .setting-row-value {
   font-size: 1.625rem; /* 26 */
@@ -3107,7 +3081,7 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
   text-wrap: balance;
 }
 .tv .page-title {
-  font-size: 4rem; /* 64 */
+  font-size: 3rem; /* 48 */
 }
 .page-facts {
   font-size: 1rem;
@@ -3117,18 +3091,17 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
   font-size: 1.6875rem; /* 27 */
 }
 
-/* A menu of sections down the left (Account's, DS-TV-2): where you are in
-   white, the rest grey, focus the white fill. On a phone, where the menu is
-   the page, its items are rows. */
+/* A menu of sections down the left (Account's, DS-TV-2): where you are on a
+   quiet ground, the rest grey, focus the white fill. On a phone, where the
+   menu is the page, its items are rows on one ground, as settings are. */
 .menu-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.875rem;
   min-height: 2.75rem;
   padding: 0.5rem 1rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: 0.75rem;
   background: transparent;
   color: var(--muted-foreground);
   font-size: 1rem;
@@ -3140,16 +3113,18 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
   color: var(--foreground);
 }
 .menu-item[aria-current='page'] {
+  background: color-mix(in oklch, var(--foreground) 10%, transparent);
   color: var(--foreground);
   font-weight: 700;
 }
 .menu-item-label {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-width: 0;
 }
 .menu-item-sub {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 400;
   color: var(--muted-foreground);
 }
@@ -3157,27 +3132,70 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
   flex: none;
   width: 1.125rem;
   height: 1.125rem;
-  color: var(--muted-foreground);
+  color: inherit;
 }
 .menu-item:focus-visible {
-  border-radius: 999px;
+  border-radius: 0.75rem;
 }
 @media (max-width: 47.99rem), (max-height: 379px) {
   :root:not(.tv) .menu-item {
-    min-height: 3.5rem;
-    /* Square, or the hairline between rows curves up at both ends. */
-    border-radius: 0;
+    min-height: 3.75rem;
+    padding-inline: 0.75rem;
     color: var(--foreground);
     font-weight: 600;
   }
-  :root:not(.tv) .menu-item + .menu-item {
-    border-top: 1px solid var(--hairline);
+  /* The list is the page here, and nothing beside it is open. */
+  :root:not(.tv) .menu-item[aria-current='page']:not(:hover) {
+    background: transparent;
   }
+  :root:not(.tv) .menu-item > ng-icon,
+  :root:not(.tv) .menu-item > span > ng-icon {
+    color: var(--muted-foreground);
+  }
+}
+/* The list of sections: on a phone its rows share one ground. */
+.menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+@media (max-width: 47.99rem), (max-height: 379px) {
+  :root:not(.tv) .menu-list {
+    gap: 0;
+    padding: 0.375rem;
+    border-radius: 1.125rem;
+    background: var(--card);
+  }
+  :root.dark:not(.tv) .menu-list {
+    background: color-mix(in oklch, var(--foreground) 6%, transparent);
+  }
+}
+/* Settings: the list, and a column narrow enough that a name and its value
+   read as one line. On a television room for the list's larger words, and
+   rows wide enough for a sentence. */
+.account-page {
+  gap: 1.5rem;
+  max-width: 64rem;
+}
+@variant md {
+  .account-page {
+    grid-template-columns: 16rem minmax(0, 42rem);
+    gap: 3rem;
+  }
+}
+html.tv .account-page[data-account-page] {
+  grid-template-columns: 27rem minmax(0, 70rem);
+  gap: 5rem;
+  max-width: none;
 }
 .tv .menu-item {
   min-height: 4rem; /* 64 */
   padding-inline: 1.5rem;
-  font-size: 1.875rem; /* 30 */
+  font-size: 1.75rem; /* 28 */
+}
+.tv .menu-item ng-icon {
+  width: 1.75rem;
+  height: 1.75rem;
 }
 
 /* Tailwind's show-and-hide utilities, again, for the pieces. The pieces are
@@ -3270,14 +3288,41 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: color-mix(in oklch, var(--background) 93%, transparent);
+  background: color-mix(in oklch, var(--background) 80%, transparent);
 }
 .panel {
   display: flex;
   flex-direction: column;
   gap: 1rem;
   width: min(28rem, 100%);
-  max-height: calc(100% - 2rem);
+  max-height: min(44rem, 100% - 2rem);
+  padding: 1.375rem 0.75rem 0.75rem;
+  border-radius: 1.375rem;
+  background: var(--card);
+}
+.panel-title,
+.panel-note {
+  padding-inline: 0.875rem;
+}
+.panel-note {
+  margin-top: -0.625rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+.panel-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.25rem 0.875rem 0.625rem;
+}
+.choice-row-place {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+.choice-row[aria-disabled='true'] {
+  opacity: 0.4;
 }
 .panel-title {
   font-size: 1.375rem;
@@ -3295,14 +3340,34 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
   align-items: flex-start;
   justify-content: flex-start;
   padding: 7.5rem 6rem; /* 120, 96: the player's panel */
+  background: color-mix(in oklch, var(--background) 97%, transparent);
 }
 .tv .panel {
   width: 40rem; /* 640 */
   max-height: calc(100vh - 12rem);
   gap: 1.875rem;
+  padding: 0;
+  background: none;
 }
 .tv .panel-title {
   font-size: 2.75rem; /* 44 */
+}
+.tv .panel:has(> .panel-actions) {
+  position: relative;
+}
+.tv .panel-actions {
+  position: absolute;
+  left: calc(100% + 3rem);
+  top: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  width: max-content;
+  gap: 1rem;
+  padding: 0;
+}
+.tv .panel-note {
+  margin-top: -1rem;
+  font-size: 1.5rem; /* 24 */
 }
 
 /* The dialog (DS-TV-8, DialogShellComponent): the question in the middle of
@@ -3386,9 +3451,6 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
     border-radius: 1.375rem 1.375rem 0 0;
     background: var(--card);
     padding: 1.375rem 0.75rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
-  }
-  :root:not(.tv) .panel-title {
-    padding-inline: 0.625rem;
   }
   :root:not(.tv) .dialog {
     align-items: stretch;
@@ -3574,11 +3636,11 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
 }
 @media (min-width: 640px) {
   :root:not(.tv) .nx-title {
-    font-size: 3.75rem;
+    font-size: 3rem;
   }
 }
 .tv .nx-title {
-  font-size: 6.875rem; /* 110 */
+  font-size: 5.5rem; /* 88 */
   line-height: 1;
 }
 
@@ -3648,12 +3710,13 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
   font-size: 1.875rem; /* 30 */
 }
 
-/* The top of a title page fills the first screen on a television, so the
-   first row peeks in at the foot (NX-TV-3, NX-TV-5). */
+/* The top of a title page is half a television's screen, as the billboards are,
+   and its copies or episodes start under it, on the page's own ground. It was
+   the whole screen, with the first row peeking in at the foot. */
 .tv [data-nx-top] {
-  min-height: calc(50rem / var(--ui-scale, 1)); /* 800 at every display size */
-  padding-top: 4rem;
-  gap: 1.5rem;
+  min-height: 50vh;
+  justify-content: flex-end;
+  gap: 1rem;
 }
 
 /* A show's episodes (NX-TV-6, NX-P-3). On a television the seasons stand down
@@ -3670,54 +3733,21 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
 .tv [data-show-season-tabs] button {
   display: none;
 }
-/* The season chips stand over the backdrop's right-hand side, where nothing
-   fades it: at rest, the DS chip's grey words and faint edge vanished into a
-   bright picture (12 November). Here they sit on a veil of the page's own
-   ground, blurred like the film page's glass, with the words in the full
-   colour; the one chosen keeps the chip's white double edge and check and
-   takes a stronger veil, so it is still the different one on a dark picture
-   as on a bright one. */
-[data-show-season-tabs] .chip {
-  border-color: color-mix(in oklch, var(--foreground) 38%, transparent);
-  background: color-mix(in oklch, var(--background) 62%, transparent);
-  color: color-mix(in oklch, var(--foreground) 88%, transparent);
-  -webkit-backdrop-filter: blur(12px) saturate(1.2);
-  backdrop-filter: blur(12px) saturate(1.2);
-}
-[data-show-season-tabs] .chip:hover {
-  border-color: color-mix(in oklch, var(--foreground) 70%, transparent);
-  background: color-mix(in oklch, var(--background) 72%, transparent);
-  color: var(--foreground);
-}
-[data-show-season-tabs] .chip[aria-pressed='true'] {
-  border-color: var(--foreground);
-  background: color-mix(in oklch, var(--background) 86%, transparent);
-  color: var(--foreground);
-}
-
 /* The same for the glass pills over a title page's backdrop -- Back, the row
-   under the description, More, and an episode's Subtitles where there is a pointer:
+   under the description, More:
    white glass on a white picture was white on white. The glass is laid over a
    veil of the page's ground, so on a dark picture it looks as it always has.
    `:where` so a television's focus, the solid fill, still wins. */
-:where([data-show-actions], [data-film-actions], [data-nx-plot-block], [data-desktop-rail]) .pill:not(.pill-primary),
+:where([data-show-actions], [data-film-actions], [data-nx-plot-block]) .pill:not(.pill-primary),
 :where([data-show-page], [data-film-page]) .pill[data-screen-back] {
   background-color: color-mix(in oklch, var(--background) 55%, transparent);
   background-image: linear-gradient(var(--glass), var(--glass));
   -webkit-backdrop-filter: blur(12px) saturate(1.2);
   backdrop-filter: blur(12px) saturate(1.2);
 }
-:where([data-show-actions], [data-film-actions], [data-nx-plot-block], [data-desktop-rail]) .pill:not(.pill-primary):hover,
+:where([data-show-actions], [data-film-actions], [data-nx-plot-block]) .pill:not(.pill-primary):hover,
 :where([data-show-page], [data-film-page]) .pill[data-screen-back]:hover {
   background-image: linear-gradient(var(--glass-strong), var(--glass-strong));
-}
-/* And the episodes' words, which run under the right of the picture too. */
-[data-show-page] header,
-[data-show-season-tabs] .nx-row-title,
-[data-show-episode-list] {
-  text-shadow:
-    0 0 0.75rem color-mix(in oklch, var(--background) 70%, transparent),
-    0 1px 2px color-mix(in oklch, var(--background) 80%, transparent);
 }
 .tv [data-show-season-list] button {
   font-size: 1.75rem; /* 28 */
@@ -3725,9 +3755,8 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
 }
 [data-show-season-list] button[aria-current='true'] {
   color: var(--foreground);
-  font-weight: 800;
-  background: color-mix(in oklch, var(--foreground) 8%, transparent);
-  box-shadow: inset 0.3125rem 0 0 var(--series);
+  font-weight: 700;
+  background: var(--chosen);
 }
 .tv [data-show-episode] {
   gap: 2.125rem;
@@ -3765,32 +3794,43 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
 
 /* For You's billboard (NX-TV-1, NX-P-1): its picture runs to the edges behind
    the top of the page, the first row peeking in under it. */
+:is([data-show-page], [data-film-page]) > .nx-hero,
 [data-fy-hero] {
-  height: min(56.25vw, 85vh);
+  height: min(40vw, 70vh);
 }
-[data-fy-hero] > img {
+:is([data-show-page], [data-film-page]) > .nx-hero > img:not([data-nx-hero-poster]),
+[data-fy-hero] > img:not([data-nx-hero-poster]) {
   height: 100%;
   aspect-ratio: auto;
 }
+.tv :is([data-show-page], [data-film-page]) > .nx-hero,
 .tv [data-fy-hero] {
-  height: 78vh;
+  height: 60vh;
+}
+/* As tall as the spotlight that replaces it, so the first row is whole under
+   it and nothing jumps when focus goes down. */
+@media (min-width: 640px) {
+  :root:not(.tv) [data-fy-billboard] {
+    padding-top: min(8vw, 14vh);
+  }
 }
 .tv [data-fy-billboard] {
-  min-height: calc(46rem / var(--ui-scale, 1)); /* 736: the first row starts at the foot of the picture */
-  justify-content: center;
-  gap: 1.375rem;
+  min-height: 50vh;
+  justify-content: flex-end;
+  gap: 1rem;
 }
-/* Six lines at Standard, four at Larger, three at Largest, so the first row
-   still peeks in under the billboard (card 54). */
+.tv [data-fy-billboard-title] {
+  font-size: calc(5rem / var(--ui-scale, 1)); /* 80, the spotlight's */
+  padding-bottom: 0.08em;
+}
+/* Three lines at Standard, fewer at Larger and Largest, where the words grow
+   and the screen does not (card 54). */
 .tv [data-fy-billboard-overview] {
-  -webkit-line-clamp: calc(6 - (var(--ui-scale, 1) - 1) * 11);
-}
-.tv [data-fy-billboard-kicker] {
-  font-size: 1.375rem; /* 22 */
+  -webkit-line-clamp: calc(3 - (var(--ui-scale, 1) - 1) * 6);
 }
 @media (max-width: 639px) {
   :root:not(.tv) [data-fy-billboard] {
-    padding-top: calc(min(56.25vw, 85vh) - 9rem);
+    padding-top: calc(min(56.25vw, 85vh) - 7rem);
   }
 }
 
@@ -3831,9 +3871,12 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
 .pill ng-icon[name='lucidePlay'] svg {
   fill: currentColor;
 }
-/* No pointer rail on a television, so no room kept for it. */
-.tv [data-show-episode] .md\:pr-60 {
-  padding-right: 0;
+/* No button over the end of the row on a television, so no room kept for it. */
+.tv [data-show-episode] {
+  padding-right: 1.5rem;
+}
+.tv [data-show-episode-watched] {
+  font-size: 1.375rem;
 }
 
 /* A category row's last card, "All 1 240", the size of its posters (NX-TV-7). */
@@ -3856,7 +3899,7 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
 .nx-spotlight {
   position: sticky;
   top: 0;
-  z-index: 5;
+  z-index: 7;
   height: 50vh;
   margin-bottom: -50vh;
   padding: 4.5rem 3rem 0 1.5rem;
@@ -3899,15 +3942,9 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
   overflow: hidden;
 }
 
-/* Other copies on the page itself on a television too (NX-TV-4), each a row
-   that plays it; More still opens the copies page. */
-.tv [data-film-copies-inline] {
-  display: flex;
-}
-
-/* Lined up with each page's own left edge. */
-.tv [data-for-you] .nx-spotlight {
-  padding-left: 3rem; /* 48: the billboard at 136 */
+/* Lined up with the page's own left edge. */
+.tv .nx-spotlight {
+  padding-left: 1.25rem;
 }
 
 /* On a phone upright the main button is the width of the screen, the rest
@@ -3918,9 +3955,7 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
   }
 }
 
-/* A library's front page keeps the spotlight's room at its top on a
-   television, so its first row sits below the band rather than under it
-   (a user's TV, 31 October), and focus moving back up keeps rows clear. */
+/* Room kept for the spotlight where a page has no billboard of its own. */
 [data-nx-spot-room] {
   display: none;
 }
@@ -3928,75 +3963,16 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
   display: block;
   height: 50vh;
 }
-.tv [data-front-spot] {
-  scroll-padding-top: 58vh;
-  /* Half the screen, less what the page's name, the pills and the first row
-     grow by at Larger and Largest, so that row still starts on the screen
-     (card 54). Exactly 50vh at Standard on a 16:9 screen (33.75rem is 540). */
-  --front-band: min(50vh, 100vh - 33.75rem);
-}
-.tv [data-front-spot] [data-nx-spot-room] {
-  height: var(--front-band);
-}
-/* The picture runs up behind the page's name to the top of the screen, as For
-   You's does. Starting under the head it had a hard edge through people's
-   faces (3 December). The head scrolls away with the part behind it. */
-.tv [data-front-spot] {
-  --front-head: 8.25rem;
-}
-.tv [data-front-spot] [data-front-head] {
-  position: relative;
-  z-index: 6;
-  background: transparent;
-}
-.tv [data-front-spot] .nx-spotlight {
-  height: var(--front-band);
-  margin-bottom: calc(-1 * var(--front-band));
-  padding-top: 3rem;
-  overflow: visible;
-  clip-path: inset(calc(-1 * var(--front-head)) 0 0 0);
-}
-.tv [data-front-spot] .nx-spotlight .nx-hero {
-  top: calc(-1 * var(--front-head));
-}
-.tv [data-front-spot] .nx-hero > img:not([data-nx-hero-poster]) {
-  object-position: top; /* faces are in the upper part */
-}
-.tv [data-front-spot] .nx-spotlight::after {
-  content: '';
-  position: absolute;
-  inset: calc(-1 * var(--front-head)) 0 auto;
-  height: 8rem;
-  background: linear-gradient(180deg, var(--background), transparent);
-  pointer-events: none;
-}
-.tv [data-front-ways] {
-  padding-top: 0;
-}
-/* What the list below is filtered by is filled, and focus is an outline (the owner,
-   4 December): filled for focus alone, the chosen pill was the fainter one. */
-:is([data-front-pill], [data-popular-switch] .chip)[aria-pressed='true'] {
-  background: var(--foreground);
-  color: var(--on-focus);
-}
-[data-popular-switch] .chip[aria-pressed='true']::before {
-  content: none;
-}
-.tv :is([data-front-pill], [data-popular-switch] .chip):focus:not([aria-pressed='true']) {
-  outline: 2px solid var(--foreground);
-  outline-offset: -2px;
-  background: var(--glass);
-  color: var(--foreground);
-}
-/* Back up at the pills is back at the top of the page. */
-.tv [data-front-ways] [data-front-pill] {
-  scroll-margin-top: 6rem;
+/* Back up at a page's own controls is back at the top of it. */
+.tv [data-front-ways] .tab {
+  scroll-margin-top: 50vh;
 }
 
 /* A title in the spotlight or the billboard keeps to two lines, so a long one
    never runs into the rows under it. */
 [data-spotlight-title],
 [data-fy-billboard-title] {
+  padding-bottom: 0.12em; /* the tail of a g, which the two lines' edge cut */
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -4141,4 +4117,337 @@ html.tv [data-reader-source] {
 html.tv [data-reader-foot] {
   margin-inline: -3rem;
   padding: 1rem 3rem 2.5rem;
+}
+
+/* ---- One look for every page (1 January) --------------------------------------
+   The audit of 1 January measured eleven left edges, nine heading sizes and six
+   poster sizes across the app's pages. These are the shared ones. */
+
+/* Where you are, and where else you can go, in the bar at the top. */
+.nav-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 2.25rem;
+  padding-inline: 0.875rem;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.nav-pill:hover {
+  background: var(--glass-quiet);
+  color: var(--foreground);
+}
+.nav-pill[aria-current='page'] {
+  background: var(--chosen);
+  color: var(--chosen-foreground);
+}
+
+/* The phone's tabs: an icon on a pill that fills for the one you are in. */
+.phone-tab {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  min-height: 3.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.phone-tab-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 1.75rem;
+  border-radius: 999px;
+}
+.phone-tab ng-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.phone-tab[aria-current='page'] {
+  color: var(--foreground);
+}
+.phone-tab[aria-current='page'] .phone-tab-icon {
+  background: var(--chosen);
+}
+
+/* What a page's list is narrowed to: a row of tabs, the one on filled. Apart
+   from `.chip`, which is a choice being made in a form and keeps its check. */
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.25rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  background: var(--card-2);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tab:hover {
+  background: var(--card-3);
+}
+.tab[aria-pressed='true'],
+.tab[aria-pressed='true']:hover {
+  background: var(--foreground);
+  color: var(--on-focus);
+}
+.tab:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.tab ng-icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+.tab-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+.tv .tab {
+  height: 3.75rem;
+  padding-inline: 1.5rem;
+  gap: 0.625rem;
+  font-size: 1.5rem;
+}
+.tv .tab ng-icon {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+/* From across a room, white is where the remote is and nothing else; the tab
+   that is on is the blue one with an edge. */
+.tv .tab[aria-pressed='true'] {
+  background: var(--chosen);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 0.1875rem var(--primary-bright);
+}
+.tv .tab:focus,
+.tv .tab[aria-pressed='true']:focus {
+  outline: none;
+  box-shadow: none;
+  background: var(--foreground);
+  color: var(--on-focus);
+}
+
+/* Two or three ways of looking at one thing, in one pill. */
+.segments {
+  display: inline-flex;
+  flex: none;
+  padding: 0.1875rem;
+  border-radius: 999px;
+  background: var(--card-2);
+}
+.segments .tab {
+  height: 1.875rem;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+.segments .tab:hover {
+  background: var(--glass-quiet);
+  color: var(--foreground);
+}
+.segments .tab[aria-pressed='true'] {
+  background: var(--chosen);
+  color: var(--chosen-foreground);
+}
+.tv .segments {
+  padding: 0.25rem;
+}
+.tv .segments .tab {
+  height: 3.5rem;
+}
+.tv .segments .tab[aria-pressed='true'] {
+  color: var(--foreground);
+  box-shadow: none;
+}
+.tv .segments .tab:focus {
+  background: var(--foreground);
+  color: var(--on-focus);
+}
+
+/* A button that is only an icon says its name while the remote is on it: there
+   is no pointer to hover with, and four round icons in a row are a guess. */
+.tv [data-tv-says] {
+  position: relative;
+}
+.tv [data-tv-says]:focus::after {
+  content: attr(aria-label);
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 50%;
+  z-index: 40;
+  translate: -50% 0;
+  border-radius: 0.75rem;
+  background: var(--foreground);
+  padding: 0.5rem 1rem;
+  color: var(--on-focus);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* What Back left for the controls, and Down returns to. */
+.tv [data-tv-left-at] {
+  outline: 0.1875rem solid var(--primary-bright);
+  outline-offset: -0.1875rem;
+}
+
+/* The tools over a list, as icons. */
+.tv [data-tv-icon] {
+  width: 3.75rem;
+  height: 3.75rem;
+  flex: none;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0;
+}
+.tv [data-tv-icon] ng-icon {
+  width: 1.75rem !important;
+  height: 1.75rem !important;
+  --ng-icon__size: 1.75rem !important;
+}
+.tv [data-tv-icon-word] {
+  display: none;
+}
+.tv [data-tv-category] {
+  max-width: 34rem;
+  font-size: 1.875rem; /* 30 */
+  font-weight: 700;
+}
+/* A poster is marked as it is when focused: on the picture, not round the words too. */
+.tv [data-tv-left-at]:has([data-tv-poster]) {
+  outline: none;
+}
+.tv [data-tv-left-at] [data-tv-poster] {
+  outline: 0.1875rem solid var(--primary-bright);
+  outline-offset: -0.1875rem;
+}
+
+/* Sport: a grid of matches. */
+[data-sport-grid] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+}
+.tv [data-sport-grid] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.tv [data-sport-card] {
+  padding: 1.375rem;
+}
+.tv [data-sport-title] {
+  font-size: 1.75rem; /* 28 */
+}
+.tv [data-sport-bar] {
+  height: 0.3125rem;
+}
+@media (max-width: 639px) {
+  :root:not(.tv) [data-sport-times] {
+    width: 100%;
+  }
+  :root:not(.tv) [data-sport-times] .tab {
+    min-width: 0;
+    flex: 1;
+    justify-content: center;
+    height: 2.5rem;
+  }
+}
+/* A page's controls stay at the top of a television's screen while its list
+   goes by under them, so it always shows what the list is narrowed to, and
+   Back has somewhere on the screen to go. */
+.tv [data-sport-head] {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin: -1.5rem -0.5rem 0;
+  background: linear-gradient(180deg, var(--background) 88%, transparent);
+  padding: 1.5rem 0.5rem 1rem;
+}
+.tv main:has([data-sport-head]) {
+  scroll-padding-top: 13rem;
+}
+
+/* A list of things on one quiet ground, as the settings have it: what is
+   pressed or pointed at is a rounded row inside it. */
+.list-group {
+  display: flex;
+  flex-direction: column;
+  border-radius: 1rem;
+  background: var(--card);
+  padding: 0.375rem;
+}
+.list-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.625rem 0.75rem;
+}
+.list-press {
+  width: 100%;
+  flex: 1;
+  border-radius: 0.75rem;
+  text-align: left;
+  transition: background-color 120ms;
+}
+@media (hover: hover) {
+  .list-press:hover:not(:disabled) {
+    background: var(--card-2);
+  }
+}
+.tv .list-row {
+  padding: 1rem 1.25rem;
+}
+@media (max-width: 479px) {
+  :root:not(.tv) li.list-row {
+    flex-wrap: wrap;
+  }
+}
+
+/* The first evening, with nothing watched yet: four ways in. */
+.door {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.875rem;
+  border-radius: 1rem;
+  background: var(--card);
+  padding: 1.125rem 1rem;
+  text-align: left;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.door:hover {
+  background: var(--card-2);
+}
+.door ng-icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--primary-bright);
+}
+.tv .door {
+  padding: 1.75rem 1.5rem;
+  font-size: 1.625rem;
+}
+.tv .door ng-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* A quiet pill has no ground to see, so its words line up with the heading
+   under it, not its padding. */
+[data-back-line] {
+  margin-left: -0.875rem;
 }

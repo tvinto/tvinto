@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { SettingGroupComponent, SettingRowComponent } from '../../ui/setting-row.component';
+import { SettingRowComponent } from '../../ui/setting-row.component';
 import { ErrorReportsService } from '../../services/error-reports.service';
 import { TPipe } from '../../pipes/t.pipe';
 
@@ -11,20 +11,19 @@ import { TPipe } from '../../pipes/t.pipe';
 @Component({
   selector: 'app-error-report-settings',
   standalone: true,
-  imports: [TPipe, SettingGroupComponent, SettingRowComponent],
+  imports: [TPipe, SettingRowComponent],
   host: { class: 'contents' },
   template: `
     @if (reports.available) {
-      <app-setting-group [heading]="'errorReports.heading' | t" data-error-report-settings>
-        <app-setting-row
-          [label]="'errorReports.title' | t"
-          [sub]="'errorReports.body' | t"
-          kind="switch"
-          [checked]="reports.on()"
-          focusKey="error-reports-on"
-          (activate)="toggle()"
-        />
-      </app-setting-group>
+      <app-setting-row
+        [label]="'errorReports.title' | t"
+        [sub]="'errorReports.body' | t"
+        kind="switch"
+        [checked]="reports.on()"
+        focusKey="error-reports-on"
+        (activate)="toggle()"
+        data-error-report-settings
+      />
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush

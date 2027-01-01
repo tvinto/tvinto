@@ -114,11 +114,11 @@
                     <button hlmBtn size="sm" type="button" [disabled]="busy() !== null" (click)="setUp(member, 'providers')">
                       {{ 'family.open.providers' | t }}
                     </button>
-                    <button hlmBtn size="sm" type="button" [disabled]="busy() !== null" (click)="setUp(member, 'lock')">
+                    <button hlmBtn size="sm" type="button" [disabled]="busy() !== null" (click)="setUp(member, 'family')">
                       {{ 'family.open.lock' | t }}
                     </button>
-                    <button hlmBtn size="sm" type="button" [disabled]="busy() !== null" (click)="setUp(member, 'subtitles')">
-                      {{ 'account.sections.subtitles' | t }}
+                    <button hlmBtn size="sm" type="button" [disabled]="busy() !== null" (click)="setUp(member, 'playback')">
+                      {{ 'account.sections.playback' | t }}
                     </button>
                   </span>
                 </app-setting-row>

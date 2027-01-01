@@ -45,6 +45,18 @@ const FOCUSABLE = [
 const DRIFT_PENALTY = 3;
 
 /**
+ * The controls above a page's list: its category, its sort, its tabs. Always
+ * on screen, and where a remote's Back goes first (`toControls`).
+ */
+const CONTROLS = '[data-tv-controls]';
+
+/** The thing Back left for the controls, which Down returns to: marked, so it can be seen from up there. */
+const LEFT_AT = 'data-tv-left-at';
+
+/** The remote's channel keys, which turn a page of whatever list has focus. */
+const PAGE_KEYS: Record<string, 1 | -1> = { PageDown: 1, PageUp: -1, ChannelDown: 1, ChannelUp: -1 };
+
+/**
  * How much the centre-to-centre offset counts: enough to break a tie between
  * candidates equally far ahead and equally on the line, never enough to beat
  * one that is actually nearer.
@@ -408,8 +420,12 @@ export class TvNavigationService {
         Array.from(document.querySelectorAll<HTMLElement>(selector)).find(
           element => element.offsetParent !== null
         ) ?? null;
+      // Not the controls above a list: they are what Back goes to, and a guide
+      // opens on its channels.
       const first =
-        shown(`main [${FOCUS_KEY}]`) ??
+        Array.from(document.querySelectorAll<HTMLElement>(`main [${FOCUS_KEY}]`)).find(
+          element => element.offsetParent !== null && !element.closest(CONTROLS)
+        ) ??
         (settle ? shown('main a[href]:not([tabindex="-1"]), main button:not([disabled])') : null);
       if (first) {
         first.focus({ preventScroll: true });
@@ -463,6 +479,11 @@ export class TvNavigationService {
     if (!element || element === document.body || !element.getBoundingClientRect) {
       return;
     }
+    // Back in the list, or off the page: the way back down is done with. A
+    // panel or a dialog opened from the controls is not leaving them.
+    if (this.leftAt && !element.closest(CONTROLS) && element.closest('main') && !element.closest('[data-focus-scope]')) {
+      this.forgetWhereItWas();
+    }
 
     const holder = element.closest<HTMLElement>(`[${FOCUS_KEY}]`);
     const inside = holder ? Array.from(holder.querySelectorAll<HTMLElement>(FOCUSABLE)) : [];
@@ -493,7 +514,7 @@ export class TvNavigationService {
    * a scroll is ordinary, and taking it back would raise the keyboard.
    */
   private readonly onScroll = (): void => {
-    if (!this.isTelevision() || !this.lostFocus()) {
+    if (!this.isTelevision() || this.paging || !this.lostFocus()) {
       return;
     }
     this.restoreFocus();
@@ -534,6 +555,14 @@ export class TvNavigationService {
     if (event.key === 'Enter' && this.isHeldBack(active)) {
       event.preventDefault();
       this.letTheKeyboardIn(active as HTMLElement);
+      return;
+    }
+
+    const page = PAGE_KEYS[event.key];
+    if (page && this.isTelevision() && active && !this.lostFocus()) {
+      if (this.turnPage(active, page)) {
+        event.preventDefault();
+      }
       return;
     }
 
@@ -598,7 +627,9 @@ export class TvNavigationService {
       return;
     }
 
-    const next = this.namedFrom(active as HTMLElement, direction) ?? this.nearestFrom(active as HTMLElement, direction);
+    const nearest = this.namedFrom(active as HTMLElement, direction) ?? this.nearestFrom(active as HTMLElement, direction);
+    const controls = (active as HTMLElement).closest(CONTROLS);
+    const next = direction === 'down' && controls && !(nearest && controls.contains(nearest)) ? (this.whereItWas() ?? nearest) : nearest;
 
     if (!next) {
       // The end of a guide row is a wall, not an edge to scroll past: the
@@ -617,6 +648,143 @@ export class TvNavigationService {
     this.land(next, direction);
     this.column = column && { element: next, rect: column, onAir };
   };
+
+  // --- Back to the controls, and Down to where it was -------------------------
+
+  /** Where focus was when Back took it to the controls. */
+  private leftAt: { key: string | null; element: HTMLElement } | null = null;
+
+  /**
+   * Back, from anywhere in a page: to the controls above its list.
+   *
+   * With a hundred channels and the ring on the eightieth, the category, the
+   * sort and Guide or Grid were eighty presses of Up away (the remote, 1
+   * January). One press of Back reaches them from anywhere, the list stays
+   * where it is, and Down goes back to the very thing that was left. Only a
+   * Back pressed there leaves the page.
+   *
+   * A page with no controls of its own goes to its top instead, and False when
+   * focus is at the top already, or is not in the page at all.
+   */
+  toControls(): boolean {
+    const active = document.activeElement as HTMLElement | null;
+    const main = document.querySelector<HTMLElement>('main');
+    if (!this.isTelevision() || !main || !active || !main.contains(active) || this.scope()) {
+      return false;
+    }
+
+    const controls = Array.from(main.querySelectorAll<HTMLElement>(CONTROLS)).find(one => one.getClientRects().length > 0);
+    if (controls) {
+      if (controls.contains(active) || !(controls.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+        return false;
+      }
+      const target = this.firstControl(controls);
+      if (!target) {
+        return false;
+      }
+      const holder = active.closest<HTMLElement>(`[${FOCUS_KEY}]`) ?? active;
+      this.forgetWhereItWas();
+      this.leftAt = { key: holder.getAttribute(FOCUS_KEY), element: active };
+      active.setAttribute(LEFT_AT, '');
+      this.land(target);
+      return true;
+    }
+
+    const scroller = this.scrollerOf(active, main);
+    if (!scroller || scroller.scrollTop < 40) {
+      return false;
+    }
+    scroller.scrollTop = 0;
+    const top = Array.from(scroller.querySelectorAll<HTMLElement>(FOCUSABLE)).find(one => one.getClientRects().length > 0 && !one.closest('[data-screen-back]'));
+    if (!top) {
+      return false;
+    }
+    this.land(top);
+    scroller.scrollTop = 0;
+    return true;
+  }
+
+  /** The control to land on: the tab chosen in the lowest row, so Down is one press; else the page's first. */
+  private firstControl(controls: HTMLElement): HTMLElement | null {
+    const shown = Array.from(controls.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(one => one.getClientRects().length > 0);
+    return shown.find(one => one.hasAttribute('data-tv-controls-first')) ?? shown.find(one => one.closest('[data-tv-controls-tabs]') && one.getAttribute('aria-pressed') === 'true') ?? shown[0] ?? null;
+  }
+
+  private whereItWas(): HTMLElement | null {
+    const left = this.leftAt;
+    if (!left) {
+      return null;
+    }
+    const element =
+      left.element.isConnected && left.element.hasAttribute(LEFT_AT) && left.element.getClientRects().length
+        ? left.element
+        : left.key
+          ? Array.from(document.querySelectorAll<HTMLElement>(`main [${FOCUS_KEY}]`)).find(one => one.getAttribute(FOCUS_KEY) === left.key)
+          : null;
+    this.forgetWhereItWas();
+    return element ?? null;
+  }
+
+  private forgetWhereItWas(): void {
+    this.leftAt?.element.removeAttribute(LEFT_AT);
+    this.leftAt = null;
+  }
+
+  // --- A page at a time -------------------------------------------------------
+
+  /** A page is being turned: focus lost to a recycled row is put back by the turn, not by the scroll. */
+  private paging = false;
+
+  private scrollerOf(element: HTMLElement, within: HTMLElement): HTMLElement | null {
+    for (let at = element.parentElement; at; at = at.parentElement) {
+      if (at.scrollHeight > at.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(at).overflowY)) {
+        return at;
+      }
+      if (at === within) {
+        break;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Channel Up and Down in a list: a screenful, where an arrow is a row. The
+   * ring stays where it is on the screen and the list moves under it.
+   */
+  private turnPage(from: HTMLElement, way: 1 | -1): boolean {
+    const scroller = this.scrollerOf(from, document.body);
+    if (!scroller || from.closest(CONTROLS)) {
+      return false;
+    }
+    if (this.paging) {
+      return true;
+    }
+    const rect = from.getBoundingClientRect();
+    const before = scroller.scrollTop;
+    this.paging = true;
+    scroller.scrollTop = before + way * Math.max(rect.height, scroller.clientHeight - rect.height * 1.5);
+    const moved = scroller.scrollTop - before;
+    // The rest of the way, at an end of the list, is the ring's.
+    const box = scroller.getBoundingClientRect();
+    const short = Math.abs(moved) < scroller.clientHeight / 3;
+    const aim = short
+      ? new DOMRect(rect.left, way > 0 ? box.bottom - rect.height : box.top, rect.width, rect.height)
+      : rect;
+    // Two frames: a virtual scroller draws the rows it arrives at in the next.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        this.paging = false;
+        const there = this.nearestTo(
+          this.reachable().filter(({ element }) => scroller.contains(element)),
+          aim
+        );
+        if (there) {
+          this.land(there);
+        }
+      })
+    );
+    return true;
+  }
 
   /**
    * Where Up and Down aim from: the column the run of them started in, or, at
@@ -885,6 +1053,15 @@ export class TvNavigationService {
   private nearestFrom(from: HTMLElement, direction: Direction): HTMLElement | null {
     const origin = shownBesideTheNames(from, from.getBoundingClientRect());
     const could = this.couldWin(origin, from, direction);
+
+    // Along the controls: the next of them, however far across. From the
+    // category on the left, a programme in the guide below was nearer than the
+    // sort at the far right, and Right left the row it was going along.
+    const controls = from.closest<HTMLElement>(CONTROLS);
+    if (controls && (direction === 'left' || direction === 'right')) {
+      const along = this.reachable(undefined, could).filter(({ element }) => controls.contains(element));
+      return this.nearestAmong(origin, from, direction, along);
+    }
 
     // Right from a channel's name in the guide: what is on now, not the first
     // programme past the names -- which, with the guide reaching back into
@@ -1231,6 +1408,10 @@ export class TvNavigationService {
     for (const element of roots.flatMap(root => Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)))) {
       // Not rendered at all: nothing to measure.
       if (element.offsetParent === null) {
+        continue;
+      }
+      // The menu's icons, while the menu is shut: Left opens it, not lands in it.
+      if (element.closest('[inert]')) {
         continue;
       }
       const own = element.getBoundingClientRect();

@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideInfo, lucideLoaderCircle, lucidePlay, lucideX } from '@ng-icons/lucide';
+import { lucideEllipsis, lucideFilm, lucideGalleryVerticalEnd, lucideInfo, lucideLoaderCircle, lucidePlay, lucideSearch, lucideTv, lucideX } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Category, Stream, StreamType, WatchProgress } from '@shared/types';
 import { XtreamService } from '../../services/xtream.service';
@@ -11,6 +11,7 @@ import { AccountService } from '../../services/account.service';
 import { GuideService } from '../../services/guide.service';
 import { GuideSourcesService, guideName } from '../../services/guide-sources.service';
 import { DeviceSyncService } from '../../services/device-sync.service';
+import { TvNavigationService } from '../../services/tv-navigation.service';
 import { BackButtonService } from '../../services/back-button.service';
 import { CardGesturesDirective } from '../../directives/card-gestures.directive';
 import { ItemAction, ItemActionsComponent } from '../item-actions/item-actions.component';
@@ -46,11 +47,10 @@ import { ShowNews, newsForRow, newsOrder, showNews } from '@shared/tmdb/episodes
 import { newsChip, newsTileLine } from '../../utils/show-news.utils';
 import { RouterLink } from '@angular/router';
 import { ProviderNamePipe } from '../../pipes/provider-name.pipe';
-import { FilmService } from '../../services/film.service';
-import { DescriptionsService } from '../../services/descriptions.service';
+import { Billboard, BillboardComponent } from '../spotlight/billboard.component';
 import { SpotlightComponent, SpotlightHostDirective } from '../spotlight/spotlight.component';
-import { runtimeLabel } from '../film/film.component';
 import { GuideByStream } from '../../utils/guide.utils';
+import { WIDE_LAYOUT_QUERY, wideLayoutNow } from '../../utils/layout.utils';
 import { oneCardPerTitle } from '../../utils/one-per-title.utils';
 
 /** A favourite, with the library it belongs to. */
@@ -68,16 +68,6 @@ interface NewShow {
   line: string;
   /** Not out yet: "Announced" under the date. */
   announced: boolean;
-}
-
-/** What the billboard shows of the title it is about (NX-TV-1). */
-interface FeaturedDetails {
-  key: string;
-  backdrop: string;
-  overview: string;
-  meta: string;
-  rating: string;
-  vote: number | null;
 }
 
 /** A recently added film or show, with the name of its category. */
@@ -119,8 +109,8 @@ type MenuTarget =
 @Component({
   selector: 'app-for-you',
   standalone: true,
-  imports: [RouterLink, SpotlightComponent, SpotlightHostDirective, StorageBannerComponent, AgeCoverComponent, SlowWaitComponent, TPipe, ProviderNamePipe, NgIcon, HlmButton, CardGesturesDirective, ItemActionsComponent, SubtitlePickerComponent, ChannelTitlePipe, ChannelTagsPipe, ChannelMonogramPipe, PosterTitlePipe],
-  providers: [provideIcons({ lucideInfo, lucideLoaderCircle, lucidePlay, lucideX })],
+  imports: [BillboardComponent, RouterLink, SpotlightComponent, SpotlightHostDirective, StorageBannerComponent, AgeCoverComponent, SlowWaitComponent, TPipe, ProviderNamePipe, NgIcon, HlmButton, CardGesturesDirective, ItemActionsComponent, SubtitlePickerComponent, ChannelTitlePipe, ChannelTagsPipe, ChannelMonogramPipe, PosterTitlePipe],
+  providers: [provideIcons({ lucideEllipsis, lucideFilm, lucideGalleryVerticalEnd, lucideInfo, lucideLoaderCircle, lucidePlay, lucideSearch, lucideTv, lucideX })],
   templateUrl: './for-you.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -213,8 +203,27 @@ export class ForYouComponent {
   /** Placeholder rows in place of the doors while the first sync is out. */
   readonly waitingForAccount = computed(() => this.nothingYet() && this.deviceSync.firstSync());
 
-  /** The favourites shown before "+ N more". */
-  readonly FAVOURITES_SHOWN = 8;
+  /** The favourite films and shows in their row, before the card for all of them. */
+  readonly FAVOURITES_SHOWN = 12;
+
+  private readonly television = inject(TvNavigationService).isTelevision;
+  private readonly phone = signal(!wideLayoutNow());
+
+  /** Favourite channels on this page: two rows of them, or a phone's screenful. */
+  readonly channelsShown = computed(() => (this.television() ? 6 : this.phone() ? 5 : 8));
+
+  readonly titleFavourites = computed(() => this.favourites().filter(favourite => favourite.type !== 'live'));
+
+  /** The libraries with favourites the row has no room for, and how many each has. */
+  readonly moreTitles = computed(() => {
+    const all = this.titleFavourites();
+    if (all.length <= this.FAVOURITES_SHOWN) {
+      return [];
+    }
+    return (['vod', 'series'] as const)
+      .map(type => ({ type, count: all.filter(favourite => favourite.type === type).length }))
+      .filter(kind => kind.count > 0);
+  });
 
   constructor() {
     // Read again whenever a sync brings something in -- the first one after
@@ -255,6 +264,11 @@ export class ForYouComponent {
     // The minutes left and the meters move; a minute is as fine as they read.
     const tick = setInterval(() => this.now.set(Date.now()), 60_000);
     inject(DestroyRef).onDestroy(() => clearInterval(tick));
+
+    const wide = window.matchMedia?.(WIDE_LAYOUT_QUERY);
+    const onWidth = () => this.phone.set(!wideLayoutNow());
+    wide?.addEventListener('change', onWidth);
+    inject(DestroyRef).onDestroy(() => wide?.removeEventListener('change', onWidth));
   }
 
   private load(): void {
@@ -550,75 +564,22 @@ export class ForYouComponent {
 
   // --- The billboard (NX-TV-1, NX-P-1) ------------------------------------------
 
-  private readonly films = inject(FilmService);
-  private readonly descriptions = inject(DescriptionsService);
-
   /** What the billboard is about: the newest film or show in Continue watching. */
   readonly featured = computed(() => this.continueRows().find(row => row.entry.type !== 'live') ?? null);
 
-  /** Its backdrop and words once TMDB has them; its poster and name until then, or without a key. */
-  readonly featuredDetails = signal<FeaturedDetails | null>(null);
-  /** The Descriptions language the billboard was last asked in. */
-  private featuredLanguage = '';
-
-  private readonly findFeatured = effect(() => {
+  readonly billboard = computed<Billboard | null>(() => {
     const row = this.featured();
     if (!row) {
-      return;
+      return null;
     }
-    const entry = row.entry;
-    const key = entry.type + entry.itemId;
-    // Read here so a new Descriptions language asks again; the old words stay on screen until the new ones come.
-    const language = this.descriptions.language();
-    untracked(() => {
-      if (this.featuredDetails()?.key === key && this.featuredLanguage === language) {
-        return;
-      }
-      this.featuredLanguage = language;
-      const done = (found: Omit<FeaturedDetails, 'key'> | null) => {
-        if (this.featured()?.entry.itemId === entry.itemId && this.featuredLanguage === language) {
-          this.featuredDetails.set({ key, ...(found ?? { backdrop: '', overview: '', meta: '', rating: '', vote: null }) });
-        }
-      };
-      if (entry.type === 'vod') {
-        void this.films
-          .feature(entry.itemId, entry.name)
-          .then(film =>
-            done(
-              film && {
-                backdrop: film.backdrop,
-                overview: film.overview,
-                meta: [film.year, runtimeLabel(film.runtime), film.genres.slice(0, 2).join(', ')].filter(Boolean).join(' · '),
-                rating: film.rating,
-                vote: film.vote
-              }
-            )
-          )
-          .catch(() => done(null));
-      } else {
-        void this.shows
-          .feature(showOf(entry), entry.name)
-          .then(show =>
-            done(
-              show && {
-                backdrop: show.backdrop,
-                overview: show.overview,
-                meta: [show.year, show.genres.slice(0, 2).join(', '), show.seasons ? t('show.seasons', { count: show.seasons }) : ''].filter(Boolean).join(' · '),
-                rating: show.rating,
-                vote: show.vote
-              }
-            )
-          )
-          .catch(() => done(null));
-      }
-    });
-  });
-
-  /** The billboard's details, once they are the featured title's own. */
-  readonly featuredShown = computed(() => {
-    const row = this.featured();
-    const details = this.featuredDetails();
-    return row && details?.key === row.entry.type + row.entry.itemId ? details : null;
+    const { entry } = row;
+    const film = entry.type === 'vod';
+    return {
+      spot: { kind: entry.type, id: film ? entry.itemId : row.showId, name: posterTitle(entry.name).title, poster: entry.icon ?? '', line: '' },
+      percent: film ? row.percent : 0,
+      progress: film && row.percent > 0 ? row.leftAndWhen : row.chip || t('fy.watched', { when: row.when }),
+      play: t('film.resume')
+    };
   });
 
   /** More info: the film's page, or the show's. */
@@ -644,7 +605,7 @@ export class ForYouComponent {
 
   /** Favourite channels, each with what is on and its number. */
   readonly liveFavouriteRows = computed(() =>
-    this.liveFavourites().map(favourite => ({
+    this.liveFavourites().slice(0, this.channelsShown()).map(favourite => ({
       favourite,
       onNow: this.onNowFor(favourite.stream.stream_id),
       number: this.number(favourite.stream)
@@ -711,33 +672,13 @@ export class ForYouComponent {
 
   // --- Ways in --------------------------------------------------------------
 
-  /** Whether "Browse the guide" is waiting for the first category, to say so when that takes long. */
-  readonly openingGuide = signal(false);
-
-  browseGuide(): void {
-    if (this.openingGuide()) {
-      return;
-    }
-    this.openingGuide.set(true);
-    this.xtream.getCategories('live').subscribe({
-      next: categories => {
-        this.openingGuide.set(false);
-        void this.router.navigate(['/tv'], categories[0] ? { queryParams: { category: categories[0].category_id } } : {});
-      },
-      error: () => {
-        this.openingGuide.set(false);
-        void this.router.navigate(['/tv']);
-      }
-    });
-  }
-
   go(path: string): void {
     void this.router.navigate([path]);
   }
 
-  moreFavourites(): void {
-    const first = this.favourites()[0]?.type ?? 'live';
-    const path = first === 'live' ? '/tv' : first === 'vod' ? '/movies' : '/shows';
+  /** All of one library's favourites, on that library's page. */
+  allFavourites(type: StreamType): void {
+    const path = type === 'live' ? '/tv' : type === 'vod' ? '/movies' : '/shows';
     void this.router.navigate([path], { queryParams: { category: '__favorites__' } });
   }
 

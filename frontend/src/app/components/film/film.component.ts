@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, Injector, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom, of } from 'rxjs';
@@ -17,6 +17,7 @@ import { CollectionPage, FilmCopy, FilmKnown, FilmLink, FilmPage, FilmService, M
 import { XtreamService } from '../../services/xtream.service';
 import { DeviceSyncService } from '../../services/device-sync.service';
 import { ToastService } from '../../services/toast.service';
+import { TvNavigationService } from '../../services/tv-navigation.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { ProviderNamePipe } from '../../pipes/provider-name.pipe';
 import { ChannelMonogramPipe } from '../../pipes/format.pipes';
@@ -217,12 +218,23 @@ export class FilmComponent {
       this.left = new AbortController();
       this.ref = params.get('id') ?? '';
       this.hint = { ...(history.state as { film?: FilmHint } | null)?.film, name: route.snapshot.queryParamMap.get('name') ?? undefined };
+      // From one film's page to another's the card pressed goes with the page,
+      // and a remote was left with nothing: this lets the new page be landed on.
+      const pressed = document.activeElement;
+      if (this.page() && pressed instanceof HTMLElement && pressed.closest('[data-film-page]')) {
+        pressed.blur();
+        this.landAfresh = true;
+      }
       this.page.set(null);
       this.moreLikeThis.set([]);
       this.collection.set(null);
       void this.load();
     });
   }
+
+  private readonly tv = inject(TvNavigationService);
+  private readonly injector = inject(Injector);
+  private landAfresh = false;
 
   /**
    * Aborted when this film is left: its rows' library reads not yet made are
@@ -237,6 +249,11 @@ export class FilmComponent {
     try {
       const page = await this.films.open(this.ref, this.hint);
       this.page.set(page);
+      if (this.landAfresh) {
+        // The landing on arrival met the page before, which was still drawn.
+        this.landAfresh = false;
+        afterNextRender(() => this.tv.focusContentWhenReady(), { injector: this.injector });
+      }
       if (page.detailsFailed) {
         this.sayTmdbFailed(new Error('No details from TMDB'));
       }

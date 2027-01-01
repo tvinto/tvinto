@@ -281,7 +281,7 @@ describe('PopularService', () => {
     expect(localStorage.getItem('xtream_popular_pages')).toBe(kept);
   });
 
-  it('keeps to titles made in the chosen languages or with a copy in one while "Only titles in my languages" is on, and to everything when off or none are chosen', async () => {
+  it('keeps to titles made in the chosen languages or with a copy in one while "Only titles in my languages" is on, the default ones while none are chosen, and to everything when off', async () => {
     const service = setup({
       trending: [
         { ...trend('movie', 1, 'Dune', '2021'), originalLanguage: 'en' },
@@ -300,9 +300,9 @@ describe('PopularService', () => {
 
     expect(await ids()).toEqual([1, 2, 3, 4]);
     service.keepShown('discover:movie', 'owner', 'every title');
-    // On with no languages chosen: nothing to keep to.
+    // On with no languages chosen: the app's own, as Settings says (English here).
     settings.set({ croatianOnly: 'on' });
-    expect(await ids()).toEqual([1, 2, 3, 4]);
+    expect(await ids()).toEqual([1, 3, 4]);
     settings.set({ croatianOnly: 'on', languages: '["hr"]' });
     expect(await ids()).toEqual([1, 2, 3]);
     // What a page showed with the switch the other way is never shown again.

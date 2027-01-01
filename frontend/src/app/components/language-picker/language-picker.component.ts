@@ -16,12 +16,14 @@ import { SettingRowComponent } from '../../ui/setting-row.component';
   imports: [SettingRowComponent],
   host: { class: 'contents' },
   template: `
-    <app-setting-row [label]="title()" [value]="currentLabel()" [focusKey]="focusKey()" data-language (activate)="choose()" />
+    <app-setting-row [label]="label() || title()" [value]="currentLabel()" [focusKey]="focusKey()" data-language (activate)="choose()" />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class LanguagePickerComponent {
   readonly focusKey = input('account-language');
+  /** Another name for the row, where other languages stand beside it. */
+  readonly label = input('');
   readonly languages = inject(LanguageService);
   private readonly panels = inject(ChoicePanelService);
 

@@ -1018,4 +1018,90 @@ describe('TvNavigationService', () => {
       expect(focused()).toBe(belowFold);
     });
   });
+
+  // The remote, 1 January: a hundred channels, the ring on the eightieth, and
+  // the category and the sort eighty presses of Up away.
+  describe('Back to the controls', () => {
+    let category: HTMLElement;
+    let rows: HTMLElement[];
+    let main: HTMLElement;
+
+    beforeEach(() => {
+      service.isTelevision.set(true);
+      Element.prototype.getClientRects = function (this: Element) {
+        return (rects.has(this) ? [this.getBoundingClientRect()] : []) as unknown as DOMRectList;
+      };
+      main = document.createElement('main');
+      const controls = at(document.createElement('div'), { top: 0, left: 0, width: 900, height: 50 });
+      controls.setAttribute('data-tv-controls', '');
+      category = at(document.createElement('button'), { top: 0, left: 0, width: 200, height: 50 });
+      const sort = at(document.createElement('button'), { top: 0, left: 220, width: 50, height: 50 });
+      controls.append(category, sort);
+      main.appendChild(controls);
+      document.body.appendChild(main);
+      rows = [0, 1, 2].map(index => card(`guide-${index}`, { top: 100 + index * 60, left: 0, width: 400, height: 50 }));
+      main.append(...rows);
+    });
+
+    it('goes there in one press, and Down returns to what was left', () => {
+      rows[2].focus();
+
+      expect(service.toControls()).toBe(true);
+      expect(focused()).toBe(category);
+      expect(rows[2].hasAttribute('data-tv-left-at')).toBe(true);
+
+      press('ArrowRight');
+      press('ArrowDown');
+      expect(focused()).toBe(rows[2]);
+      expect(rows[2].hasAttribute('data-tv-left-at')).toBe(false);
+    });
+
+    it('says no from the controls themselves, so the next Back leaves the page', () => {
+      category.focus();
+      expect(service.toControls()).toBe(false);
+    });
+
+    it('goes along the controls, past a nearer thing in the list', () => {
+      const far = at(document.createElement('button'), { top: 0, left: 800, width: 50, height: 50 });
+      category.parentElement!.replaceChildren(category, far);
+      const programme = card('prog', { top: 60, left: 210, width: 200, height: 40 });
+      main.appendChild(programme);
+      category.focus();
+
+      press('ArrowRight');
+      expect(focused()).toBe(far);
+      press('ArrowRight');
+      expect(focused()).toBe(far);
+    });
+
+    it('finds the same row by its key when the list has drawn it again', () => {
+      rows[1].focus();
+      service.toControls();
+      rows[1].remove();
+      const again = card('guide-1', { top: 160, left: 0, width: 400, height: 50 });
+      main.appendChild(again);
+
+      press('ArrowDown');
+
+      expect(focused()).toBe(again);
+    });
+
+    it('does nothing off a television', () => {
+      rows[0].focus();
+      service.isTelevision.set(false);
+      expect(service.toControls()).toBe(false);
+    });
+
+    it('does not step into the menu while it is shut', () => {
+      const menu = document.createElement('nav');
+      menu.setAttribute('inert', '');
+      menu.appendChild(at(document.createElement('button'), { top: 100, left: -80, width: 60, height: 50 }));
+      document.body.appendChild(menu);
+      rows[0].focus();
+
+      press('ArrowLeft');
+
+      expect(menu.contains(focused())).toBe(false);
+    });
+  });
 });

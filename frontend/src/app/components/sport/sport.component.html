@@ -1,33 +1,49 @@
-<section class="mx-auto flex w-full max-w-[110rem] flex-col gap-6 px-4 py-6 sm:px-6" data-sport>
-  <header class="flex flex-wrap items-center gap-3">
-    <h1 class="mr-auto hidden text-2xl font-bold md:block">{{ 'nav.sport' | t }}</h1>
-    @if (sport.looking()) {
-      <span class="flex items-center gap-2 text-xs text-muted-foreground" role="status">
-        <ng-icon name="lucideLoaderCircle" size="14" class="animate-spin" aria-hidden="true" />
-        {{ 'sport.looking' | t }}
-      </span>
+<section class="page-width flex flex-col gap-4 pt-6 pb-8" data-sport>
+  <!-- What the page shows and of what: a remote's Back comes here from any card,
+       and it stays at the top of a television's screen (data-tv-controls). -->
+  <div class="flex flex-col gap-4" data-sport-head data-tv-controls>
+    <header class="flex flex-wrap items-center gap-3">
+      <h1 class="page-title mr-auto hidden md:block">{{ 'nav.sport' | t }}</h1>
+      @if (sport.looking()) {
+        <span class="flex items-center gap-2 text-xs text-muted-foreground" role="status">
+          <ng-icon name="lucideLoaderCircle" size="14" class="animate-spin" aria-hidden="true" />
+          {{ 'sport.looking' | t }}
+        </span>
+      }
+      @if (guide.supported && !sport.ask() && sport.sections().length) {
+        <div class="segments" role="group" [attr.aria-label]="'nav.sport' | t" data-sport-times>
+          @for (choice of times(); track choice.value) {
+            <button type="button" class="tab" [attr.aria-pressed]="time() === choice.value" [attr.data-focus-key]="'sport-time-' + choice.value" (click)="showTime(choice.value)">
+              {{ choice.label }}
+            </button>
+          }
+        </div>
+      }
+      <button #settingsButton hlmBtn size="sm" type="button" [attr.aria-expanded]="settingsOpen()" (click)="settingsOpen.set(!settingsOpen())" data-sport-settings-button data-focus-key="sport-settings">
+        <ng-icon name="lucideSlidersHorizontal" aria-hidden="true" />
+        {{ 'sport.settings' | t }}
+      </button>
+    </header>
+
+    @if (tabs().length > 1) {
+      <div class="flex gap-2 overflow-x-auto" role="group" [attr.aria-label]="'sport.followed' | t" data-tv-rail data-tv-controls-tabs data-sport-tabs>
+        <button type="button" class="tab" [attr.aria-pressed]="!chosen()" data-focus-key="sport-tab-all" (click)="showSport(null)">{{ 'sport.all' | t }}</button>
+        @for (tab of tabs(); track tab.sport) {
+          <button type="button" class="tab" [attr.aria-pressed]="chosen() === tab.sport" [attr.data-focus-key]="'sport-tab-' + tab.sport" (click)="showSport(tab.sport)">
+            {{ tab.name }}
+            <span class="tab-count">{{ tab.count }}</span>
+          </button>
+        }
+      </div>
     }
-    <button #settingsButton hlmBtn size="sm" type="button" [attr.aria-expanded]="settingsOpen()" (click)="settingsOpen.set(!settingsOpen())" data-sport-settings-button data-focus-key="sport-settings">
-      <ng-icon name="lucideSlidersHorizontal" aria-hidden="true" />
-      {{ 'sport.settings' | t }}
-    </button>
-  </header>
+  </div>
 
   @if (sport.ask()) {
     <app-sport-settings [first]="true" />
   }
 
   @if (settingsOpen()) {
-    <app-sport-settings (closed)="closeSettings()" />
-  }
-
-  @if (guide.supported && !sport.ask() && sport.sections().length) {
-    <div class="flex flex-col gap-2" data-sport-times>
-      <app-choice-chips [label]="'nav.sport' | t" [choices]="times()" [value]="time()" (valueChange)="showTime($event)" focusKey="sport-time" />
-      @if (time() === 'later' && sections().length) {
-        <p class="text-sm text-muted-foreground">{{ 'sport.laterHint' | t }}</p>
-      }
-    </div>
+    <app-sport-settings />
   }
 
   @if (!guide.supported) {
@@ -41,56 +57,63 @@
     </div>
   }
 
-  @if (sport.ready() && !sport.ask() && !sections().length && sport.sections().length) {
+  @if (sport.ready() && !sport.ask() && !cards().length && sport.sections().length) {
     <p class="text-muted-foreground" data-sport-none-followed>{{ (time() === 'now' ? 'sport.nothingNow' : 'sport.noneFollowed') | t }}</p>
   }
 
-  @for (section of sections(); track section.sport) {
-    <section class="flex flex-col gap-2" [attr.data-sport-section]="section.sport">
-      <h2 class="flex items-baseline gap-3">
-        <span class="nx-row-title">{{ section.name }}</span>
-        <span class="text-xs text-muted-foreground">{{ section.items.length }}</span>
-      </h2>
-      <div class="flex gap-3 overflow-x-auto pb-2" data-tv-rail #row [attr.data-sport-row]="section.sport">
-        @for (card of section.cards; track card.item.key) {
-          <button
-            type="button"
-            appCardGestures
-            data-search-card
-            data-sport-card
-            class="flex w-[16rem] shrink-0 sm:w-[20rem] flex-col gap-1 rounded-lg glass-card p-3 text-left"
-            [attr.data-focus-key]="'sport-' + card.item.key"
-            (activate)="activate(card.item)"
-            (menu)="activate(card.item)"
-          >
-            <span class="flex w-full items-center gap-1.5 text-xs font-semibold" [class]="card.live ? 'text-live' : 'text-muted-foreground'">
-              <span class="min-w-0 truncate">{{ card.when }}</span>
-              @if (card.reminded) {
-                <span class="ml-auto flex shrink-0 items-center gap-1 text-foreground" data-reminded>
-                  <ng-icon name="lucideBellRing" size="14" aria-hidden="true" />
-                  {{ 'remind.setShort' | t }}
-                </span>
-              } @else if (card.later) {
-                <ng-icon name="lucideBell" size="14" class="ml-auto shrink-0" [attr.aria-label]="'remind.set' | t" />
-              }
-              @if (card.item.score) {
-                <span class="ml-auto shrink-0 text-sm font-bold text-foreground tabular-nums" data-sport-score>{{ card.item.score }}</span>
-              }
-            </span>
-            <span class="line-clamp-2 text-sm font-semibold break-words">{{ card.item.title }}</span>
-            @if (card.item.competition) {
-              <span class="w-full truncate text-xs text-muted-foreground">{{ card.item.competition }}</span>
+  @if (time() === 'later' && cards().length) {
+    <p class="text-sm text-muted-foreground">{{ 'sport.laterHint' | t }}</p>
+  }
+
+  @if (cards().length) {
+    <div class="grid gap-3" data-sport-grid>
+      @for (card of cards(); track card.item.key) {
+        <button
+          type="button"
+          appCardGestures
+          data-sport-card
+          class="flex min-w-0 flex-col gap-1 rounded-xl bg-card p-4 text-left transition-colors hover:bg-card-2"
+          [attr.data-focus-key]="'sport-' + card.item.key"
+          (activate)="activate(card.item)"
+          (menu)="activate(card.item)"
+        >
+          <span class="flex w-full items-center gap-2 text-sm text-muted-foreground">
+            <span class="min-w-0 truncate">{{ card.sport }}</span>
+            <span class="ml-auto shrink-0" [class]="card.live ? 'font-bold text-on-air' : ''" data-sport-when>{{ card.when }}</span>
+            @if (card.reminded) {
+              <ng-icon name="lucideBellRing" size="16" class="shrink-0 text-foreground" [attr.aria-label]="'remind.setShort' | t" data-reminded />
+            } @else if (card.later) {
+              <ng-icon name="lucideBell" size="16" class="shrink-0" [attr.aria-label]="'remind.set' | t" />
             }
-            <span class="mt-auto w-full truncate pt-1 text-xs text-muted-foreground" data-sport-channels>{{ card.channels }}</span>
-          </button>
-        }
-        @if (section.more) {
-          <button type="button" appCardGestures data-search-card class="flex w-[10rem] shrink-0 items-center justify-center rounded-lg glass-card p-3 text-sm font-semibold" [attr.data-focus-key]="'sport-all-' + section.sport" (activate)="showAll(section.sport)">
-            {{ 'search.showAll' | t: { count: section.items.length } }}
-          </button>
-        }
-      </div>
-    </section>
+          </span>
+          <span class="flex w-full items-baseline gap-3">
+            <span class="line-clamp-2 min-w-0 font-semibold break-words" data-sport-title>{{ card.item.title }}</span>
+            @if (card.item.score) {
+              <span class="ml-auto shrink-0 font-bold tabular-nums" data-sport-score>{{ card.item.score }}</span>
+            }
+          </span>
+          @if (card.item.competition) {
+            <span class="w-full truncate text-sm text-muted-foreground">{{ card.item.competition }}</span>
+          }
+          <span class="mt-auto flex w-full flex-col gap-2 pt-2">
+            @if (!card.later) {
+              <span class="block h-[3px] overflow-hidden rounded-full bg-[var(--glass-strong)]" data-sport-bar aria-hidden="true">
+                <span class="block h-full rounded-full bg-on-air" [style.width.%]="card.percent"></span>
+              </span>
+            }
+            <span class="flex w-full items-center gap-2 text-sm text-muted-foreground" data-sport-channels>
+              <ng-icon name="lucideTv" size="16" class="shrink-0" aria-hidden="true" />
+              <span class="min-w-0 truncate">{{ card.channels }}</span>
+            </span>
+          </span>
+        </button>
+      }
+    </div>
+    @if (more()) {
+      <button hlmBtn size="sm" type="button" class="self-start" data-sport-more data-focus-key="sport-more" (click)="showMore()">
+        {{ 'common.showMore' | t }} ({{ total() - cards().length }})
+      </button>
+    }
   }
 
   @if (others()) {

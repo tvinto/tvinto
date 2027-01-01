@@ -20,6 +20,8 @@ export interface Airing<C> {
   channel: C;
   /** What tells one channel from another. */
   channelKey: string;
+  /** The guide's programme this was made of: its words are read once, whatever channel it is then put on. */
+  programme?: object;
 }
 
 /**
@@ -70,11 +72,12 @@ type Words = { sport: SportId; teams: Teams | null; folded: string } | null;
 const words = new WeakMap<object, Words>();
 
 function wordsOf(airing: Airing<unknown>): Words {
-  let read = words.get(airing);
+  const source = airing.programme ?? airing;
+  let read = words.get(source);
   if (read === undefined) {
     const sport = sportOf(airing);
     read = sport && !isAboutSport(airing.title) ? { sport, teams: teamsOf(sport, airing.title, airing.description), folded: foldText(airing.title) } : null;
-    words.set(airing, read);
+    words.set(source, read);
   }
   return read;
 }

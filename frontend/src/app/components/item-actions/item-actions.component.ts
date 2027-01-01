@@ -8,6 +8,8 @@ import { FocusScopeDirective } from '../../directives/focus-scope.directive';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideCaptions,
+  lucideInfo,
+  lucideRotateCcw,
   lucideListVideo,
   lucidePlay,
   lucideStar,
@@ -71,9 +73,12 @@ export interface ItemNowPlaying {
   standalone: true,
   imports: [TPipe, NgIcon, HlmButton, FocusScopeDirective, NgTemplateOutlet, CutOffDirective],
   providers: [
-    provideIcons({ lucideCircleDot, lucideCircleStop, lucideCaptions, lucideListVideo, lucidePlay, lucideStar, lucideTrash2, lucideTv, lucideX })
+    provideIcons({ lucideCircleDot, lucideCircleStop, lucideCaptions, lucideInfo, lucideRotateCcw, lucideListVideo, lucidePlay, lucideStar, lucideTrash2, lucideTv, lucideX })
   ],
   templateUrl: './item-actions.component.html',
+  // A keyboard's way out, as a click beside it is the pointer's. A description
+  // opened over it is the newer thing, and closes first.
+  host: { '(document:keydown.escape)': 'onEscape()' },
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ItemActionsComponent {
@@ -106,6 +111,14 @@ export class ItemActionsComponent {
   readonly description = signal<ChosenDescription | null>(null);
 
   private readonly reader = inject(DescriptionReaderService);
+
+  onEscape(): void {
+    if (this.reader.reading()) {
+      this.reader.reading.set(null);
+    } else {
+      this.closed.emit();
+    }
+  }
 
   readDescription(described: ChosenDescription): void {
     this.reader.open({ title: this.name(), text: described.text, source: described.source });

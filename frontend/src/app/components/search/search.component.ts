@@ -7,7 +7,7 @@ import { SearchFacets, resultsIn, searchFacets } from '@shared/xtream/searchFace
 import { catchError, firstValueFrom, of } from 'rxjs';
 import { LowerCasePipe } from '@angular/common';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowDownUp, lucideArrowLeft, lucideArrowRight, lucideBell, lucideCheck, lucideLoaderCircle, lucideSearch, lucideX } from '@ng-icons/lucide';
+import { lucideArrowDownUp, lucideArrowLeft, lucideArrowRight, lucideBell, lucideLoaderCircle, lucideSearch, lucideX } from '@ng-icons/lucide';
 import { ChoicePanelService } from '../../ui/choice-panel.service';
 import { RemindersService } from '../../services/reminders.service';
 import { GuideFind } from '../../utils/guide-search.utils';
@@ -28,6 +28,10 @@ import { t } from '../../utils/i18n';
 import { TPipe } from '../../pipes/t.pipe';
 import { ProviderNamePipe } from '../../pipes/provider-name.pipe';
 import { oneCardPerTitle } from '../../utils/one-per-title.utils';
+import { ParentalLockService } from '../../services/parental-lock.service';
+import { PopularService } from '../../services/popular.service';
+import { ShowService } from '../../services/show.service';
+import { PopularCard, categoryNames, openFilm, openShow, popularCard, stillAllowed } from '../for-you/popular-cards';
 import { RecentSearchesService } from '../../services/recent-searches.service';
 import { ItemAction, ItemActionsComponent } from '../item-actions/item-actions.component';
 import { BackButtonService } from '../../services/back-button.service';
@@ -144,7 +148,7 @@ let lastSearch: KeptSearch | null = null;
   selector: 'app-search',
   standalone: true,
   imports: [AgeCoverComponent, TPipe, ProviderNamePipe, ChannelTitlePipe, ChannelMonogramPipe, PosterTitlePipe, PosterYearPipe, NgIcon, HlmButton, HlmInput, RouterLink, CardGesturesDirective, LowerCasePipe, ItemActionsComponent],
-  providers: [provideIcons({ lucideArrowDownUp, lucideArrowLeft, lucideArrowRight, lucideBell, lucideCheck, lucideLoaderCircle, lucideSearch, lucideX })],
+  providers: [provideIcons({ lucideArrowDownUp, lucideArrowLeft, lucideArrowRight, lucideBell, lucideLoaderCircle, lucideSearch, lucideX })],
   templateUrl: './search.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -219,7 +223,46 @@ export class SearchComponent {
    */
   readonly sort = signal<SearchSort>('closest');
 
+  private readonly popularLists = inject(PopularService);
+  private readonly shows = inject(ShowService);
+  private readonly parental = inject(ParentalLockService);
+
+  /**
+   * Something to open before a word is typed, which on a remote is the slow
+   * part: For You's "Popular this week", as it was last worked out. Asked of
+   * nobody here, so an empty search page costs the provider nothing.
+   */
+  readonly popular = signal<PopularCard[]>([]);
+
+  private async loadPopular(): Promise<void> {
+    const shown = this.popularLists.lastShown<PopularCard[]>('for-you', await this.xtream.libraryOwner());
+    if (shown?.length) {
+      this.popular.set(stillAllowed(this.xtream, shown));
+      return;
+    }
+    const last = await this.popularLists.lastMixed();
+    if (last?.length) {
+      const names = await categoryNames(this.xtream);
+      this.popular.set(last.map(entry => popularCard(entry, names)));
+    }
+  }
+
+  /** As on For You: a film its own page, a show its page in the copy chosen for it. */
+  async openPopular(card: PopularCard): Promise<void> {
+    const rating = this.ages.lockedLabel(card.item.kind, card.item.id);
+    if (rating && !(await this.parental.unlock(t('lock.age.subject', { rating, title: card.item.title })))) {
+      return;
+    }
+    if (card.type === 'vod') {
+      openFilm(this.router, card);
+    } else {
+      openShow(this.router, card, this.shows.chosen(card.item.id));
+    }
+  }
+
   constructor() {
+    void this.loadPopular();
+
     // The query lives in the address, so the page can be returned to, linked
     // to, and left with the back button meaning what it looks like it means.
     // `queryParamMap` fires once on subscribe, which is also the first search.
@@ -403,14 +446,17 @@ export class SearchComponent {
    * every field the remote lands on, so the keyboard does not rise over a page
    * nobody has asked to type on; OK lets it in.
    */
-  private parkOnField(): void {
+  private parkOnField(tries = 20): void {
     requestAnimationFrame(() => {
       const field = this.field()?.nativeElement;
       const active = document.activeElement;
-      if (field && (!active || active === document.body)) {
+      if (field && (!active || active === document.body || active.closest('[data-tv-menu]'))) {
         field.readOnly = true;
         field.setAttribute(HELD_BACK, '');
         field.focus({ preventScroll: true });
+      } else if (tries > 0 && active !== field && !active?.closest('[data-search-page]')) {
+        // What opened the page still has the focus, and is about to go with it.
+        this.parkOnField(tries - 1);
       }
     });
   }

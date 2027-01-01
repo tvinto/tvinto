@@ -109,6 +109,19 @@ public class MainActivity extends BridgeActivity {
             }
             return true;
         }
+        // Channel Up and Down turn a page of the list on screen, as the page's
+        // own PageUp and PageDown do. The player has its own activity and its
+        // own answer to them (ChannelKeys).
+        if ((code == KeyEvent.KEYCODE_CHANNEL_UP || code == KeyEvent.KEYCODE_CHANNEL_DOWN) && getBridge() != null) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                String key = code == KeyEvent.KEYCODE_CHANNEL_UP ? "PageUp" : "PageDown";
+                getBridge().eval(
+                    "(document.activeElement||document).dispatchEvent(new KeyboardEvent('keydown',{key:'" + key + "',bubbles:true,cancelable:true}))",
+                    null
+                );
+            }
+            return true;
+        }
         return super.dispatchKeyEvent(event);
     }
 }

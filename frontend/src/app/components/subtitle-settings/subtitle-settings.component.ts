@@ -1,36 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { ChoiceChipsComponent } from '../../ui/choice-chips.component';
-import { ChoicePanelService } from '../../ui/choice-panel.service';
 import { SettingGroupComponent, SettingRowComponent } from '../../ui/setting-row.component';
 import { t } from '../../utils/i18n';
 import { PlayerPreferences, SUBTITLE_SCALES, SubtitleBackground, SubtitleEdge } from '@shared/player';
 import { PlayerPreferencesService } from '../../services/player-preferences.service';
+import { OpenSubtitlesLinkComponent } from '../opensubtitles-link/opensubtitles-link.component';
 import { TPipe } from '../../pipes/t.pipe';
-
-/** A language as the players are asked for it: an ISO 639 code, or empty for none in particular. */
-interface LanguageChoice {
-  code: string;
-  name: string;
-}
-
-/**
- * The languages offered. The ones this provider's line-up carries, and the
- * few a viewer here is likely to want next; a free text field would take
- * codes nobody remembers.
- */
-const LANGUAGES: readonly LanguageChoice[] = [
-  { code: '', name: 'languages.any' },
-  { code: 'hr', name: 'languages.hr' },
-  { code: 'en', name: 'languages.en' },
-  { code: 'sr', name: 'languages.sr' },
-  { code: 'bs', name: 'languages.bs' },
-  { code: 'sl', name: 'languages.sl' },
-  { code: 'de', name: 'languages.de' },
-  { code: 'it', name: 'languages.it' },
-  { code: 'fr', name: 'languages.fr' },
-  { code: 'es', name: 'languages.es' }
-];
 
 const COLOURS: readonly { value: string; name: string }[] = [
   { value: '#ffffff', name: 'subs.white' },
@@ -61,7 +37,7 @@ const EDGES: readonly { value: SubtitleEdge; name: string }[] = [
 @Component({
   selector: 'app-subtitle-settings',
   standalone: true,
-  imports: [TPipe, HlmButton, ChoiceChipsComponent, SettingGroupComponent, SettingRowComponent],
+  imports: [TPipe, OpenSubtitlesLinkComponent, HlmButton, ChoiceChipsComponent, SettingGroupComponent, SettingRowComponent],
   host: { class: 'contents' },
   templateUrl: './subtitle-settings.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -71,14 +47,10 @@ export class SubtitleSettingsComponent {
 
   readonly current = this.preferences.preferences;
 
-  readonly languages = LANGUAGES;
   readonly scales = SUBTITLE_SCALES;
   readonly colours = COLOURS;
   readonly backgrounds = BACKGROUNDS;
   readonly edges = EDGES;
-
-  /** The sample line, drawn the way the players will draw it, near enough. */
-  private readonly panels = inject(ChoicePanelService);
 
   /** Whether How subtitles look has its choices open under it. */
   readonly lookOpen = signal(false);
@@ -96,19 +68,7 @@ export class SubtitleSettingsComponent {
     return [`${chosen.subtitleScale}%`, colour ? t(colour.name) : chosen.subtitleColour, edge ? t(edge.name) : ''].filter(Boolean).join(' · ');
   });
 
-  languageName(code: string): string {
-    return t(this.languages.find(language => language.code === code)?.name ?? 'languages.any');
-  }
-
-  async chooseLanguage(key: 'subtitleLanguage' | 'audioLanguage'): Promise<void> {
-    const title = t(key === 'subtitleLanguage' ? 'subs.subtitleLanguage' : 'subs.audioLanguage');
-    const choices = this.languages.map(language => ({ value: language.code, label: t(language.name) }));
-    const chosen = await this.panels.choose(title, choices, this.current()[key]);
-    if (chosen) {
-      this.set(key, chosen.value);
-    }
-  }
-
+  /** The sample line, drawn the way the players will draw it, near enough. */
   readonly previewStyle = computed(() => {
     const chosen = this.current();
     const background =

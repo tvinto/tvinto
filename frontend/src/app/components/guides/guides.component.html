@@ -1,7 +1,8 @@
 <!-- TV-11, round 14 (DS-TV-7): the download offer at the top, because it is
      the one thing here that changes what the listing shows; the sources as a
      list of rows with their actions as pills; adding one at the foot. -->
-<div class="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-8 sm:px-6">
+<div class="flex flex-col gap-8" [class]="embedded() ? '' : 'mx-auto max-w-5xl px-4 py-8 sm:px-6'">
+  @if (!embedded()) {
   <div class="flex flex-col gap-3">
     <button hlmBtn variant="quiet" size="sm" type="button" class="-ml-3 self-start" data-screen-back (click)="goBack()">
       <ng-icon name="lucideArrowLeft" />
@@ -14,6 +15,7 @@
       }
     </div>
   </div>
+  }
 
   @if (!canUseProviderGuide) {
     <p class="text-sm text-muted-foreground">{{ 'guides.browserCannot' | t }}</p>
@@ -46,7 +48,7 @@
       </app-setting-group>
     }
 
-    <app-setting-group [heading]="'guides.sources' | t">
+    <app-setting-group [heading]="(embedded() ? 'guides.title' : 'guides.sources') | t">
       @if (!rowsLoaded()) {
         <div class="setting-block flex flex-col gap-2">
           <p class="text-sm text-muted-foreground" data-guides-reading>{{ 'guides.reading' | t }}</p>

@@ -1,27 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, Directive, ElementRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { FilmService } from '../../services/film.service';
-import { ShowService } from '../../services/show.service';
+import { ChangeDetectionStrategy, Component, DestroyRef, Directive, ElementRef, computed, inject, input, signal } from '@angular/core';
 import { TvNavigationService } from '../../services/tv-navigation.service';
 import { TPipe } from '../../pipes/t.pipe';
-import { runtimeLabel } from '../film/film.component';
-import { t } from '../../utils/i18n';
-
-/**
- * What a card says about itself for the spotlight, read from its attributes:
- * `data-spot-kind` ("vod", "series", or anything else for a card TMDB knows
- * by another name), `data-spot-id`, `data-spot-name`, `data-spot-poster`, an
- * optional `data-spot-line` -- the words to show before any are found -- and
- * an optional `data-spot-tmdb`, the TMDB id a card from a TMDB list knows, so
- * its details are not looked for by a name namesakes share (card 44).
- */
-export interface SpotTarget {
-  kind: string;
-  id: string;
-  name: string;
-  poster: string;
-  line: string;
-  tmdb?: number | null;
-}
+import { SpotTarget, titleDetails } from './title-details';
 
 /** How long focus rests on a card before the top follows it: holding Right loads no backdrop per poster. */
 const SPOT_SETTLE_MS = 350;
@@ -94,15 +74,6 @@ export class SpotlightHostDirective {
   }
 }
 
-interface SpotDetails {
-  key: string;
-  backdrop: string;
-  overview: string;
-  meta: string;
-  rating: string;
-  vote: number | null;
-}
-
 /**
  * The top of the screen while focus is in the rows (NX-TV-2, NX-TV-7): the
  * focused title's backdrop, its name, one line of details and as much about
@@ -155,64 +126,8 @@ interface SpotDetails {
 })
 export class SpotlightComponent {
   readonly focused = input<SpotTarget | null>(null, { alias: 'target' });
-  /** What the band shows before focus has rested on any card: a page's first title. */
-  readonly fallback = input<SpotTarget | null>(null);
   private readonly tv = inject(TvNavigationService);
   /** A television's only: elsewhere there is no focus for it to follow. */
-  readonly target = computed(() => (this.tv.isTelevision() ? (this.focused() ?? this.fallback()) : null));
-  private readonly films = inject(FilmService);
-  private readonly shows = inject(ShowService);
-  private readonly details = signal<SpotDetails | null>(null);
-
-  readonly shown = computed(() => {
-    const spot = this.target();
-    const details = this.details();
-    return spot && details?.key === spot.kind + spot.id ? details : null;
-  });
-
-  private readonly find = effect(() => {
-    const spot = this.target();
-    if (!spot) {
-      return;
-    }
-    const key = spot.kind + spot.id;
-    untracked(() => {
-      const done = (found: Omit<SpotDetails, 'key'> | null) => {
-        if (found && this.target()?.kind + (this.target()?.id ?? '') === key) {
-          this.details.set({ key, ...found });
-        }
-      };
-      if (spot.kind === 'vod') {
-        void this.films
-          .feature(spot.id, spot.name, spot.tmdb ?? null)
-          .then(film =>
-            done(
-              film && {
-                backdrop: film.backdrop,
-                overview: film.overview,
-                meta: [film.year, runtimeLabel(film.runtime), film.genres.slice(0, 2).join(', ')].filter(Boolean).join(' · '),
-                rating: film.rating,
-                vote: film.vote
-              }
-            )
-          )
-          .catch(() => undefined);
-      } else if (spot.kind === 'series') {
-        void this.shows
-          .feature(spot.id, spot.name, spot.tmdb ?? null)
-          .then(show =>
-            done(
-              show && {
-                backdrop: show.backdrop,
-                overview: show.overview,
-                meta: [show.year, show.genres.slice(0, 2).join(', '), show.seasons ? t('show.seasons', { count: show.seasons }) : ''].filter(Boolean).join(' · '),
-                rating: show.rating,
-                vote: show.vote
-              }
-            )
-          )
-          .catch(() => undefined);
-      }
-    });
-  });
+  readonly target = computed(() => (this.tv.isTelevision() ? this.focused() : null));
+  readonly shown = titleDetails(this.target);
 }

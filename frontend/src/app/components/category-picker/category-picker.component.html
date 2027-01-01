@@ -130,6 +130,8 @@
     <button
       type="button"
       class="flex w-full shrink-0 items-center gap-2 rounded-md px-2 text-left text-sm transition-colors"
+      data-favourites-row
+      data-focus-key="category-favourites"
       [style.height.px]="ROW_HEIGHT_PX()"
       [class]="
         selectedId() === favoritesId()
@@ -137,7 +139,9 @@
           : 'text-muted-foreground hover:bg-[var(--glass-quiet)] hover:text-foreground'
       "
       [attr.aria-current]="selectedId() === favoritesId() ? 'true' : null"
-      (click)="select(favoritesId())"
+      appCardGestures
+      (activate)="select(favoritesId())"
+      (menu)="menu.emit(favoritesId())"
     >
       <span class="text-favorite">★</span>
       <span class="min-w-0 flex-1 truncate">{{ 'cat.favourites' | t }}</span>
@@ -257,7 +261,9 @@
               [class.pl-6]="grouped()"
               [title]="entry.category.category_name"
               [attr.aria-current]="selectedId() === entry.category.category_id ? 'true' : null"
-              (click)="select(entry.category.category_id)"
+              appCardGestures
+              (activate)="select(entry.category.category_id)"
+              (menu)="menu.emit(entry.category.category_id)"
             >
               {{ entry.category.category_name }}
             </button>

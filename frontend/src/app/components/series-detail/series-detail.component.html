@@ -10,19 +10,15 @@
     <img [src]="facts().cover" alt="" data-nx-hero-poster (error)="coverFailed.set(true)" />
   }
 </div>
-<div class="relative mx-auto flex max-w-6xl flex-col gap-5 p-5" data-tv-wide>
+<div class="relative page-width flex flex-col gap-5 py-5" data-tv-wide>
   <header class="flex items-center gap-3">
     <!-- Not on a television, where Back on the remote is the way out and a
          button saying so is one more stop for the D-pad (26
          September). -->
-    <button hlmBtn variant="secondary" size="sm" type="button" data-screen-back (click)="goBack()">
+    <button hlmBtn variant="quiet" size="sm" type="button" data-screen-back (click)="goBack()">
       <ng-icon name="lucideArrowLeft" size="16" />
       {{ 'common.back' | t }}
     </button>
-    <p class="flex min-w-0 items-center gap-2 font-semibold">
-      <span class="h-2 w-2 shrink-0 rounded-full bg-primary-bright"></span>
-      <span class="truncate">{{ 'nav.shows' | t }}</span>
-    </p>
   </header>
 
   @if (store.error()) {
@@ -64,7 +60,7 @@
 
       <!-- The next episode, stated in full (TV-29), as a tag the width of its words. -->
       @if (newsLine()) {
-        <p class="w-fit max-w-full truncate rounded-sm border-l-4 border-series bg-card-2 px-2 py-0.5 text-xs font-semibold" [title]="newsLine()" data-show-news>{{ newsLine() }}</p>
+        <p class="w-fit max-w-full truncate rounded-md bg-card-2 px-2.5 py-1 text-xs font-semibold" [title]="newsLine()" data-show-news>{{ newsLine() }}</p>
       }
 
       @if (nextView(); as shown) {
@@ -140,8 +136,9 @@
           <span class="ml-1 text-sm font-normal text-muted-foreground">{{ store.currentSeasonEpisodes().length }}</span>
         </h2>
         @for (season of store.availableSeasons(); track season) {
-          <button class="chip"
+          <button
             type="button"
+            class="tab"
             [attr.aria-pressed]="store.selectedSeason() === season"
             (click)="selectSeason(season)"
           >
@@ -151,7 +148,7 @@
         }
       </div>
 
-      <div class="flex min-w-0 gap-8" data-show-episodes-body>
+      <div class="flex min-w-0 items-start gap-6" data-show-episodes-body>
         <!-- NX-TV-6: a television's seasons, one under another. -->
         <ul class="flex shrink-0 flex-col gap-1" data-show-season-list data-tv-ring-room>
           @for (season of store.availableSeasons(); track season) {
@@ -178,27 +175,27 @@
                of the show; said here, so a change of picture or language is
                no surprise. -->
           @if (fromCopyLine()) {
-            <p class="w-fit max-w-full rounded-sm border-l-4 border-series bg-card-2 px-2 py-0.5 text-xs font-semibold" data-show-from-copy>{{ fromCopyLine() }}</p>
+            <p class="w-fit max-w-full rounded-md bg-card-2 px-2.5 py-1 text-xs font-semibold" data-show-from-copy>{{ fromCopyLine() }}</p>
           }
-          <ul class="flex min-w-0 flex-1 flex-col gap-1.5" data-tv-ring-room data-show-episode-list>
+          <ul class="flex min-w-0 flex-1 flex-col gap-1 rounded-xl bg-card p-2" data-show-episode-list>
             @for (row of episodeRows(); track row.episode.id) {
               @let episode = row.episode;
               <li class="group relative">
                 <button
                   type="button"
-                  class="relative flex w-full items-center gap-4 overflow-hidden rounded-lg px-2 py-2 text-left transition-colors hover:bg-card-3 focus-visible:bg-card-3"
+                  class="relative flex w-full items-center gap-4 overflow-hidden rounded-lg p-2 pr-14 text-left transition-colors hover:bg-card-2"
                   data-show-episode
                   [attr.aria-label]="row.label + ' ' + row.title"
                   [attr.data-focus-key]="'episode-' + episode.id"
                   appCardGestures
                   (activate)="playEpisode(episode)"
-                  (menu)="readEpisode(episode)"
+                  (menu)="openEpisodeMenu(episode)"
                 >
                   <span class="relative block aspect-video w-32 shrink-0 overflow-hidden rounded-md bg-card-2 sm:w-40" data-show-episode-thumb>
                     @if (row.thumbnail; as picture) {
                       <img [src]="picture" alt="" loading="lazy" class="h-full w-full object-cover" (error)="thumbnailFailed(episode)" />
                     } @else {
-                      <span class="poster-placeholder absolute inset-0 flex items-end border-l-4 border-series p-2">
+                      <span class="poster-placeholder absolute inset-0 flex items-end p-2">
                         <span class="text-2xl leading-none font-bold text-series" data-show-episode-number>{{ episode.episode_num }}</span>
                       </span>
                     }
@@ -208,12 +205,10 @@
                       </span>
                     }
                   </span>
-                  <!-- Clear of Subtitles and Resume, which sit over the right of the row
-                       wherever there is a pointer: a description runs that far. -->
-                  <span class="min-w-0 flex-1 md:pr-60">
+                  <span class="min-w-0 flex-1">
                     <span class="flex min-w-0 items-center gap-2">
                       @if (row.tag; as tag) {
-                        <span class="shrink-0 rounded-sm bg-foreground px-1.5 text-[10px] font-bold tracking-wide text-background uppercase" data-next-up>{{ tag }}</span>
+                        <span class="shrink-0 rounded-sm bg-foreground px-1.5 text-[11px] font-bold text-background" data-next-up>{{ tag }}</span>
                       }
                       <span class="block min-w-0 truncate font-semibold" data-marquee appMarquee [title]="episode.title"><span>{{ episode.episode_num }}. {{ row.title }}</span></span>
                     </span>
@@ -221,42 +216,35 @@
                       @if (row.caption) {
                         <span class="truncate">{{ row.caption }}</span>
                       }
-                      @if (row.watched) {
-                        <ng-icon name="lucideCheck" size="14" class="shrink-0" />
-                        <span class="shrink-0">{{ 'time.watched' | t }}</span>
-                      }
                     </span>
                     @if (row.description; as described) {
-                      <span class="mt-0.5 line-clamp-2 text-xs text-muted-foreground" data-episode-description>{{ described.text }}</span>
+                      <span class="mt-0.5 line-clamp-2 text-sm text-muted-foreground" data-episode-description>{{ described.text }}</span>
                     }
                   </span>
+                  @if (row.watched) {
+                    <span class="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground" data-show-episode-watched>
+                      <ng-icon name="lucideCheck" size="16" aria-hidden="true" />
+                      <span class="max-sm:sr-only">{{ 'time.watched' | t }}</span>
+                    </span>
+                  }
                 </button>
-                <!-- D-5: with a pointer a per-row Resume is legitimate, and it
-                     appears only on the row that has a resume point. -->
-                <!-- ST-D-2: beside Resume, and only with a pointer. On a
-                     television the row plays; subtitles are added from a
-                     desktop or phone, where typing is possible. -->
-                <span class="absolute top-1/2 right-3 flex -translate-y-1/2 gap-2" data-desktop-only data-desktop-rail>
-                  @if (row.description) {
-                    <button
-                      hlmBtn
-                     
-                      size="icon-sm"
-                      type="button"
-                      [title]="'describe.read' | t"
-                      [attr.aria-label]="'describe.read' | t"
-                      (click)="readEpisode(episode)"
-                    >
-                      <ng-icon name="lucideInfo" size="16" />
-                    </button>
-                  }
-                  <button hlmBtn size="sm" type="button" (click)="addSubtitles(episode)">
-                    {{ 'show.subtitles' | t }}
-                  </button>
-                  @if (row.resumable) {
-                    <button hlmBtn variant="primary" size="sm" type="button" (click)="playEpisode(episode)">{{ 'show.resume' | t }}</button>
-                  }
-                </span>
+                <!-- Everything else an episode offers, behind one button: a row of
+                     three on every episode was thirty buttons a season. Holding OK,
+                     or Menu, opens the same on a television. -->
+                <button
+                  hlmBtn
+                  variant="quiet"
+                  size="icon"
+                  type="button"
+                  class="absolute top-1/2 right-3 -translate-y-1/2"
+                  data-desktop-only
+                  data-show-episode-more
+                  [title]="'film.more' | t"
+                  [attr.aria-label]="'section.actionsFor' | t: { name: row.label }"
+                  (click)="openEpisodeMenu(episode)"
+                >
+                  <ng-icon name="lucideEllipsis" size="20" aria-hidden="true" />
+                </button>
               </li>
             }
           </ul>
@@ -344,4 +332,15 @@
 <!-- More (NX-TV-5): the copy episodes play in, and the trailer. -->
 @if (moreOpen()) {
   <app-item-actions [name]="displayName()" [subtitle]="metaLine()" [actions]="moreActions()" (chosen)="onMore($event)" (closed)="closeMore()" />
+}
+
+<!-- An episode's own: play it, from the start, its description, subtitles for it. -->
+@if (episodeMenu(); as episode) {
+  <app-item-actions
+    [name]="episode.episode_num + '. ' + episodeName(episode)"
+    [subtitle]="displayName()"
+    [actions]="episodeActions()"
+    (chosen)="onEpisodeAction($event)"
+    (closed)="closeEpisodeMenu()"
+  />
 }

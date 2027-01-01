@@ -10,7 +10,7 @@
         </div>
       </div>
     }
-    <div class="relative mx-auto flex max-w-[1600px] flex-col gap-6 px-4 py-6 sm:px-6" data-tv-wide>
+    <div class="relative page-width flex flex-col gap-6 py-6" data-tv-wide>
       <button hlmBtn variant="quiet" size="sm" type="button" class="self-start" (click)="back()" data-screen-back>
         <ng-icon name="lucideArrowLeft" size="16" />
         {{ 'common.back' | t }}
@@ -37,7 +37,7 @@
                 @if (part.poster && !failedIcons().has(part.poster)) {
                   <img [src]="part.poster" (error)="iconFailed(part.poster)" alt="" loading="lazy" class="h-full w-full object-cover" />
                 } @else {
-                  <span class="poster-placeholder absolute inset-0 flex border-l-4 border-vod p-2 text-xl font-bold text-vod">{{ part.item.title | channelMonogram }}</span>
+                  <span class="poster-placeholder absolute inset-0 flex p-2 text-xl font-bold text-vod">{{ part.item.title | channelMonogram }}</span>
                 }
               </span>
               <span class="block w-full truncate text-sm font-semibold">{{ part.item.title }}</span>
@@ -61,7 +61,7 @@
       </p>
     </div>
   } @else if (failed()) {
-    <div class="mx-auto flex max-w-[1600px] flex-col items-start gap-4 px-4 py-6 sm:px-6">
+    <div class="page-width flex flex-col items-start gap-4 py-6">
       <p class="text-lg font-semibold">{{ 'film.notOpened' | t }}</p>
       <button hlmBtn variant="primary" type="button" data-focus-key="collection-back" (click)="back()">{{ 'common.back' | t }}</button>
     </div>

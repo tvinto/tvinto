@@ -12,7 +12,7 @@
       "loadedToday": "naložen danes ob {{time}}",
       "loadedOn": "naložen {{date}} ob {{time}}"
     },
-    "title": "Račun",
+    "title": "Nastavitve",
     "subscriptions": {
       "one": "{{count}} naročnina",
       "two": "{{count}} naročnini",
@@ -45,8 +45,13 @@
       "account": "Račun",
       "lock": "Starševski nadzor",
       "providers": "Ponudniki",
-      "subtitles": "Predvajanje",
-      "family": "Družina"
+      "family": "Družina",
+      "familyLock": "Družina in zaščita",
+      "sources": "Ponudniki in vodiči",
+      "languages": "Jeziki",
+      "playback": "Predvajanje in podnapisi",
+      "app": "Aplikacija",
+      "advanced": "Napredno"
     },
     "notSent": "Niste odjavljeni",
     "notSentBody": "Spremembe na tej napravi še niso prišle do storitve za sinhronizacijo in bi se izgubile. Znova pritisnite Odjava, da se vseeno odjavite."
@@ -124,7 +129,9 @@
   },
   "language": {
     "title": "Jezik",
-    "body": "Jezik aplikacije na tej napravi."
+    "body": "Jezik aplikacije na tej napravi.",
+    "app": "Jezik aplikacije",
+    "watching": "Med gledanjem"
   },
   "login": {
     "signIn": "Prijava",
@@ -143,7 +150,7 @@
     "usernameRule": "Vsaj 3 znaki.",
     "passwordRule": "Vsaj 8 znakov.",
     "invite": "Koda povabila",
-    "inviteHelp": "Od nekoga, ki že ima račun: Račun, nato Povabite nekoga.",
+    "inviteHelp": "Od nekoga, ki že ima račun: Nastavitve, nato Družina in zaščita.",
     "inviteOptional": "Koda povabila (neobvezno)",
     "inviteOptionalHelp": "Ta strežnik sprejme nove račune tudi brez kode. Koda nekoga od tukaj vas uvrsti v njegovo družino.",
     "noAccountYet": "Še nimate računa?",
@@ -296,6 +303,7 @@
     "shadow": "Senca"
   },
   "common": {
+    "showMore": "Pokaži več",
     "back": "Nazaj",
     "close": "Zapri",
     "search": "Išči",
@@ -312,7 +320,7 @@
     "title": "Podnapisi",
     "allowance": "Danes ostaja {{remaining}} od {{allowed}} prenosov",
     "linkFirst": "Najprej povežite račun OpenSubtitles",
-    "linkHow": "Za dodajanje podnapisov potrebujete brezplačen račun OpenSubtitles. To naredite enkrat na telefonu ali računalniku: Račun, nato Podnapisi, nato Poveži račun. Shrani se v ta račun, zato ga bo ta televizor imel takoj, ko se vrnete.",
+    "linkHow": "Za dodajanje podnapisov potrebujete brezplačen račun OpenSubtitles. To naredite enkrat na telefonu ali računalniku: Nastavitve, nato Predvajanje in podnapisi, nato Poveži račun. Shrani se v ta račun, zato ga bo ta televizor imel takoj, ko se vrnete.",
     "checkAgain": "Preveri znova",
     "backToFilm": "Nazaj na film",
     "usedUp": "Današnji prenosi so porabljeni",
@@ -373,7 +381,7 @@
     "cannotDecode": "Ta brskalnik ne more dekodirati tega videa: slišali ga boste, videli pa ne. Običajno gre za 4K ali HEVC. Aplikacija za Android jih predvaja.",
     "backup": "Poskušam rezervni predvajalnik",
     "skipIntros": "Preskakovanje uvodov",
-    "skipIntrosSub": "Uvodi in povzetki, kjer so znani",
+    "skipIntrosSub": "Kjer so njihovi časi znani, iz TheIntroDB",
     "skipButton": "Z gumbom",
     "skipAuto": "Samodejno",
     "skipOff": "Izklopljeno",
@@ -382,8 +390,7 @@
     "noCopyPlayed": "Ta epizoda se ni predvajala v nobeni kopiji",
     "fromStart": "Ni se odprla tam, kjer ste ostali. Začenjam od začetka",
     "skipIntroDesktop": "Preskoči uvod · Enter",
-    "skipRecapDesktop": "Preskoči povzetek · Enter",
-    "skipIntrosHelp": "Z gumbom prikaže gumb Preskoči med uvodom ali povzetkom. Samodejno ga preskoči brez vprašanja. Samo pri epizodah, katerih časi so znani: prihajajo iz TheIntroDB, brezplačne skupne zbirke, za iskanje serije tam pa je potreben TMDB."
+    "skipRecapDesktop": "Preskoči povzetek · Enter"
   },
   "guides": {
     "reading": "Berem vodiče na tej napravi…",
@@ -584,7 +591,7 @@
     "liveTv": "TV v živo",
     "movies": "Filmi",
     "showsShort": "Serije",
-    "account": "Račun",
+    "account": "Nastavitve",
     "search": "Iskanje"
   },
   "show": {
@@ -661,6 +668,7 @@
     "installerFailed": "Namestitvenega programa ni bilo mogoče odpreti."
   },
   "film": {
+    "firstChoice": "prva izbira",
     "play": "Predvajaj",
     "playCinema": "Predvajaj · posnetek iz kina",
     "resume": "Nadaljuj",
@@ -756,7 +764,8 @@
   "yourLanguages": {
     "title": "Vaši jeziki",
     "order": "Kopije in napovedniki v tem vrstnem redu: {{languages}}",
-    "reset": "Nazaj na jezik aplikacije, nato angleščina"
+    "sub": "V katerem vrstnem redu so kopije filmov in serij",
+    "pick": "Največ trije, po pomembnosti. Brez izbire: jezik aplikacije, nato angleščina."
   },
   "preview": {
     "readMore": "Preberi več",
@@ -1045,7 +1054,7 @@
     "couldNotLoad": "Ni bilo mogoče naložiti: {{what}}",
     "noAnswer": "Vaš ponudnik se ni odzval. Preverite internetno povezavo ali poskusite znova čez minuto.",
     "refusedSignIn": "Vaš ponudnik je zavrnil prijavo",
-    "refusedSignInHelp": "Naročnina je morda potekla ali se je spremenilo njeno geslo. Preverite pod Račun.",
+    "refusedSignInHelp": "Naročnina je morda potekla ali se je spremenilo njeno geslo. Preverite v nastavitvah.",
     "gone": "Vaš ponudnik tega nima več.",
     "troubled": "Vaš ponudnik ima trenutno težave. Poskusite znova čez minuto.",
     "somethingWrong": "Pri poizvedbi pri ponudniku je šlo nekaj narobe. Poskusite znova.",
@@ -1386,7 +1395,6 @@
     "fromTmdb": "S TMDB",
     "more": "Več",
     "read": "Opis",
-    "languageHelp": "Ponudniki opise pogosto pošiljajo v drugem jeziku. Izberite jezik in Tvinto jih bo dobil s TMDB v tem jeziku.",
     "needsKey": "Za to je potreben ključ TMDB, ki je brezplačen. Dodajte svojega spodaj. Ali se prijavite v storitev za sinhronizacijo, ki ga ima, in dobijo ga vse vaše naprave, ne da bi kar koli tipkali."
   },
   "remind": {
@@ -1404,9 +1412,10 @@
   "picture": {
     "title": "Slika",
     "matchRate": "Uskladi hitrost sličic",
-    "matchRateHelp": "Televizor preklopi na osveževanje tega, kar se predvaja (50 Hz za evropske kanale, 24 za večino filmov), zato je gibanje gladko. Ob preklopu zaslon za trenutek potemni."
+    "matchRateHelp": "Televizor preklopi na osveževanje tega, kar se predvaja, zato je gibanje gladko"
   },
   "recordings": {
+    "done": "Posneto",
     "where": "Kam gredo novi posnetki",
     "free": "prosto {{size}}",
     "removable": "Ključek USB ali pomnilniška kartica",
@@ -1549,7 +1558,7 @@
     "syncWithAccount": "Sinhroniziraj z računom",
     "tmdbTitle": "Plakati in opisi",
     "tmdbLead": "TMDB je brezplačna zbirka filmov in serij. Ključ z nje Tvintu da plakate, opise, igralce, ocene in to, kar je priljubljeno.",
-    "tmdbWithout": "Brez njega so Priljubljeno ter strani filmov in serij večinoma prazne. Dodate ga lahko tudi pozneje, v Računu, pod Opisi.",
+    "tmdbWithout": "Brez njega so Priljubljeno ter strani filmov in serij večinoma prazne. Dodate ga lahko tudi pozneje, v nastavitvah, pod Napredno.",
     "tmdbSkip": "Za zdaj preskoči",
     "tmdbSaveContinue": "Shrani in nadaljuj",
     "tmdbAdded": "Ključ dodan"
@@ -1819,13 +1828,12 @@
     "body": "Ko gre kaj narobe, Tvinto pošlje, kaj ni uspelo, različico aplikacije in vrsto naprave. Nikoli vašega ponudnika, kanalov, tega, kaj gledate, ali vašega računa.",
     "onboarding": "Ko kaj ne uspe, Tvinto pošlje, kaj je šlo narobe, nikoli kdo ste ali kaj gledate. To lahko izklopite v nastavitvah.",
     "noticeTitle": "Tvinto pošilja poročila o napakah",
-    "noticeBody": "Ko kaj ne uspe: kaj ni uspelo in vrsto naprave, nič osebnega. Izklopite jih lahko pod Račun, Predvajanje.",
+    "noticeBody": "Ko kaj ne uspe: kaj ni uspelo in vrsto naprave, nič osebnega. Izklopite jih lahko pod Nastavitve, Aplikacija.",
     "noticeAction": "Nastavitve"
   },
   "myLanguages": {
     "title": "Samo naslovi v mojih jezikih",
     "body": { "one": "{{languages}}: posneto v njem ali s kopijo v njem", "two": "{{languages}}: posneto v enem od njih ali s kopijo v enem", "few": "{{languages}}: posneto v enem od njih ali s kopijo v enem", "other": "{{languages}}: posneto v enem od njih ali s kopijo v enem" },
-    "noneChosen": "Noben jezik ni izbran: najprej jih izberite v »Vaši jeziki«",
     "end": "To so vsi naslovi s tega seznama v vaših jezikih ({{languages}})",
     "none": "Noben doslej pregledan naslov s tega seznama ni v vaših jezikih ({{languages}})",
     "rowsNone": "Vklopljeno je »Samo naslovi v mojih jezikih« ({{languages}}), noben seznam TMDB pa nima takega naslova v vaši knjižnici. Vaše kategorije so spodaj."
@@ -1884,6 +1892,15 @@
       "darts": "Pikado",
       "snooker": "Snooker",
       "horses": "Konjske dirke"
-    }
+    },
+    "followed": "Športi, ki jih spremljate",
+    "followOrder": "Prikazani so v vrstnem redu izbire.",
+    "all": "Vsi",
+    "chosenCount": "Izbrano: {{count}}"
+  },
+  "theme": {
+    "title": "Tema",
+    "dark": "Temna",
+    "light": "Svetla"
   }
 }

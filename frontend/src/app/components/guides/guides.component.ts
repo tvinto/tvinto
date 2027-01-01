@@ -8,6 +8,7 @@ import {
   computed,
   effect,
   inject,
+  input,
   signal,
   untracked
 } from '@angular/core';
@@ -100,6 +101,9 @@ interface SourceRow {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class GuidesComponent implements OnInit {
+  /** Inside Settings, under Providers: no page heading or Back of its own. */
+  readonly embedded = input(false);
+
   private readonly router = inject(Router);
   private readonly xtream = inject(XtreamService);
   readonly guide = inject(GuideService);
@@ -238,7 +242,7 @@ export class GuidesComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    if (!this.xtream.isAuthenticated()) {
+    if (!this.embedded() && !this.xtream.isAuthenticated()) {
       void this.router.navigate(['/']);
       return;
     }

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { WritableSignal, signal } from '@angular/core';
 import { Navigation, NavigationStart, Router, provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { Stream } from '@shared/types';
@@ -129,5 +129,35 @@ describe('SportComponent', () => {
 
   it('says so when there is no sport', () => {
     expect((build([]).nativeElement as HTMLElement).querySelector('[data-sport-none]')).toBeTruthy();
+  });
+
+  it('narrows to one sport from its tab, each with how many it has', () => {
+    const fixture = build([item({}), item({ key: 'two' })]);
+    const sections = TestBed.inject(SportService).sections as unknown as WritableSignal<SportSection<Stream>[]>;
+    sections.update(all => [...all, { sport: 'tennis', followed: false, items: [item({ key: 't', sport: 'tennis' })] }]);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const keys = () => [...page.querySelectorAll<HTMLElement>('[data-sport-card]')].map(card => card.dataset['focusKey']);
+    expect(keys()).toEqual(['sport-k', 'sport-two', 'sport-t']);
+    expect(page.querySelector('[data-focus-key="sport-tab-football"]')!.textContent).toContain('2');
+
+    page.querySelector<HTMLElement>('[data-focus-key="sport-tab-tennis"]')!.click();
+    fixture.detectChanges();
+    expect(keys()).toEqual(['sport-t']);
+
+    // The last of them finishes: the page goes back to all of it rather than empty.
+    sections.update(all => all.slice(0, 1));
+    fixture.detectChanges();
+    expect(keys()).toEqual(['sport-k', 'sport-two']);
+  });
+
+  it('draws a long day a part at a time', () => {
+    const fixture = build(Array.from({ length: 60 }, (_, index) => item({ key: String(index) })));
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelectorAll('[data-sport-card]')).toHaveLength(48);
+    page.querySelector<HTMLElement>('[data-sport-more]')!.click();
+    fixture.detectChanges();
+    expect(page.querySelectorAll('[data-sport-card]')).toHaveLength(60);
+    expect(page.querySelector('[data-sport-more]')).toBeNull();
   });
 });
