@@ -2,8 +2,8 @@
      part that scrolls: on a phone the chips and the sort scroll away with the
      results, and the query and Back do not. -->
 <div class="page-width flex h-full flex-col gap-4 pt-4" data-search-page>
-  <!-- On a television Back comes here from the results, to the words themselves:
-       what somebody deep in the results most likely wants next is another search. -->
+  <!-- On a television Back comes here from the results: to where it looked,
+       one press under the words themselves. -->
   <div class="flex shrink-0 flex-col gap-4 empty:hidden" data-tv-controls>
   <!-- Not on a computer, whose field is the one in the top bar (SR-D-2). -->
   <div class="flex shrink-0 items-center gap-3" data-search-head>
@@ -26,7 +26,6 @@
         (keydown.escape)="onQueryEscape($event)"
         [placeholder]="'search.placeholder' | t"
         [attr.aria-label]="'search.aria' | t"
-        data-tv-controls-first
         data-focus-key="search-field"
         data-tv-down="[data-search-scope][aria-pressed='true']"
         class="field-search field-clearable"
@@ -48,7 +47,7 @@
   <!-- Where to look (SR-TV-2, SR-TV-3): Everything or one library, each with
        what it found. Before there are words there is nothing to narrow. -->
   @if (query().trim().length >= 3 || scope()) {
-    <div class="flex shrink-0 gap-2 overflow-x-auto" role="group" [attr.aria-label]="'search.where' | t" data-search-scopes>
+    <div class="flex shrink-0 gap-2 overflow-x-auto" role="group" [attr.aria-label]="'search.where' | t" data-tv-controls-tabs data-search-scopes>
       @for (chip of scopeChips(); track chip.label; let last = $last) {
         <button
           type="button"

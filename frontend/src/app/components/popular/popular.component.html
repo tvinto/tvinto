@@ -2,13 +2,15 @@
 <div #page [class]="within() ? '' : 'h-full overflow-y-auto'" data-popular-page [attr.data-popular-kind]="kind()">
   <div class="page-width flex flex-col gap-5" [class]="within() ? 'pt-4 pb-6' : 'py-6'" [attr.data-tv-wide]="within() ? null : ''">
     @if (!within() || genre()) {
-    <div class="flex flex-wrap items-center gap-3">
+    <div class="flex flex-wrap items-center gap-3" [attr.data-tv-controls]="within() ? null : ''">
       @if (!within()) {
       <!-- Not on a television, where Back does this from anywhere. -->
+      <div class="basis-full" data-back-line>
       <button hlmBtn variant="quiet" size="sm" type="button" (click)="back()" data-screen-back>
         <ng-icon name="lucideArrowLeft" size="16" />
         {{ 'common.back' | t }}
       </button>
+      </div>
       <!-- Wide enough to read: on a phone the switch goes under it rather than squeezing it. -->
       <div class="min-w-[14rem] flex-1">
         <h1 class="page-title">{{ title() }}</h1>
@@ -62,7 +64,7 @@
               @if (card.poster && !failedIcons().has(card.poster)) {
                 <img [src]="card.poster" (error)="iconFailed(card.poster)" alt="" loading="lazy" class="h-full w-full object-cover" />
               } @else {
-                <span class="poster-placeholder absolute inset-0 flex flex-col border-l-4 p-2" [class]="card.type === 'series' ? 'border-series' : 'border-vod'">
+                <span class="poster-placeholder absolute inset-0 flex flex-col p-2">
                   <span class="text-xl font-bold" [class]="card.type === 'series' ? 'text-series' : 'text-vod'">{{ card.item.title | channelMonogram }}</span>
                 </span>
               }

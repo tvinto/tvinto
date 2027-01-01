@@ -40,18 +40,22 @@
 
     @if (dayOne()) {
       <!-- FY-TV · Day one: four equal doors rather than empty rails. -->
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-fy-doors>
-        <button type="button" class="flex min-h-28 items-end rounded-xl bg-card p-5 text-left transition-colors hover:bg-card-2" data-focus-key="fy-door-guide" (click)="go('/tv')">
-          <span class="text-lg font-bold">{{ 'fy.browseGuide' | t }}</span>
+      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4" data-fy-doors>
+        <button type="button" class="door" data-focus-key="fy-door-guide" (click)="go('/tv')">
+          <ng-icon name="lucideTv" aria-hidden="true" />
+          <span class="min-w-0">{{ 'fy.browseGuide' | t }}</span>
         </button>
-        <button type="button" class="flex min-h-28 items-end rounded-xl bg-card p-5 text-left transition-colors hover:bg-card-2" (click)="go('/movies')">
-          <span class="text-lg font-bold">{{ 'nav.movies' | t }}</span>
+        <button type="button" class="door" (click)="go('/movies')">
+          <ng-icon name="lucideFilm" aria-hidden="true" />
+          <span class="min-w-0">{{ 'nav.movies' | t }}</span>
         </button>
-        <button type="button" class="flex min-h-28 items-end rounded-xl bg-card p-5 text-left transition-colors hover:bg-card-2" (click)="go('/shows')">
-          <span class="text-lg font-bold">{{ 'nav.shows' | t }}</span>
+        <button type="button" class="door" (click)="go('/shows')">
+          <ng-icon name="lucideGalleryVerticalEnd" aria-hidden="true" />
+          <span class="min-w-0">{{ 'nav.shows' | t }}</span>
         </button>
-        <button type="button" class="flex min-h-28 items-end rounded-xl bg-card p-5 text-left transition-colors hover:bg-card-2" (click)="openSearch()">
-          <span class="text-lg font-bold">{{ 'nav.search' | t }}</span>
+        <button type="button" class="door" (click)="openSearch()">
+          <ng-icon name="lucideSearch" aria-hidden="true" />
+          <span class="min-w-0">{{ 'nav.search' | t }}</span>
         </button>
       </div>
     }
@@ -100,7 +104,7 @@
                         } @else if ((entry.icon && !failedIcons().has(entry.icon))) {
                           <img [src]="entry.icon" (error)="iconFailed(entry.icon)" alt="" loading="lazy" class="h-full w-full object-cover" />
                         } @else {
-                          <span class="poster-placeholder absolute inset-0 flex border-l-4 p-2 text-xl font-bold" [class]="entry.type === 'series' ? 'border-series text-series' : 'border-vod text-vod'">
+                          <span class="poster-placeholder absolute inset-0 flex p-2 text-xl font-bold" [class]="entry.type === 'series' ? 'text-series' : 'text-vod'">
                             {{ (entry.name | posterTitle | channelMonogram) }}
                           </span>
                         }
@@ -184,7 +188,7 @@
                       @if (show.poster && !failedIcons().has(show.poster)) {
                         <img [src]="show.poster" (error)="iconFailed(show.poster)" alt="" loading="lazy" class="h-full w-full object-cover" />
                       } @else {
-                        <span class="poster-placeholder absolute inset-0 flex border-l-4 border-series p-2 text-xl font-bold text-series">{{ (show.name | posterTitle | channelMonogram) }}</span>
+                        <span class="poster-placeholder absolute inset-0 flex p-2 text-xl font-bold text-series">{{ (show.name | posterTitle | channelMonogram) }}</span>
                       }
                     </span>
                     <span class="block w-full truncate text-sm font-semibold">{{ (show.name | posterTitle) }}</span>
@@ -349,7 +353,7 @@
                       @if (card.poster && !failedIcons().has(card.poster)) {
                         <img [src]="card.poster" (error)="iconFailed(card.poster)" alt="" loading="lazy" class="h-full w-full object-cover" />
                       } @else {
-                        <span class="poster-placeholder absolute inset-0 flex flex-col border-l-4 p-2" [class]="card.type === 'series' ? 'border-series' : 'border-vod'">
+                        <span class="poster-placeholder absolute inset-0 flex flex-col p-2">
                           <span class="text-xl font-bold" [class]="card.type === 'series' ? 'text-series' : 'text-vod'">{{ (card.item.title | channelMonogram) }}</span>
                         </span>
                       }
@@ -372,7 +376,7 @@
                     data-fy-popular-end
                     [attr.data-focus-key]="'fy-popular-all-' + end.kind"
                   >
-                    <span class="relative flex h-[11.8rem] w-full flex-col justify-end gap-1 overflow-hidden rounded-md border-t-4 glass-card p-3" [class]="end.kind === 'tv' ? 'border-series' : 'border-vod'" data-fy-poster-image>
+                    <span class="relative flex h-[11.8rem] w-full flex-col justify-end gap-1 overflow-hidden rounded-md bg-card p-3" data-fy-poster-image>
                       <span class="text-base font-bold leading-tight">{{ end.label | t }}</span>
                       <span class="text-xs text-muted-foreground">{{ 'fy.thisWeek' | t }}</span>
                     </span>
@@ -425,7 +429,7 @@
                       @if ((item.stream.stream_icon && !failedIcons().has(item.stream.stream_icon))) {
                         <img [src]="item.stream.stream_icon" (error)="iconFailed(item.stream.stream_icon)" alt="" loading="lazy" class="h-full w-full object-cover" />
                       } @else {
-                        <span class="poster-placeholder absolute inset-0 flex flex-col border-l-4 p-2" [class]="item.type === 'series' ? 'border-series' : 'border-vod'">
+                        <span class="poster-placeholder absolute inset-0 flex flex-col p-2">
                           <span class="text-xl font-bold" [class]="item.type === 'series' ? 'text-series' : 'text-vod'">{{ (item.stream.name | posterTitle | channelMonogram) }}</span>
                         </span>
                       }

@@ -10,6 +10,7 @@ import { NativePlayerService } from '../../services/native-player.service';
 import { ConfirmService } from '../../services/confirm.service';
 import { ToastService } from '../../services/toast.service';
 import { TPipe } from '../../pipes/t.pipe';
+import { clockTime, guideDateLabel } from '../../utils/channel-display.utils';
 import { t } from '../../utils/i18n';
 import { describePlaybackFailure } from '../../utils/failure-messages.utils';
 
@@ -30,10 +31,12 @@ const KEEP_STEPS = [3, 7, 14, 30, 60, 90];
     <section class="page-width flex flex-col gap-6 pt-6 pb-8" data-recordings>
       <header class="flex flex-wrap items-center gap-3" data-tv-controls>
         <!-- Not on a television, where Back does this from anywhere. -->
+        <div class="basis-full" data-back-line>
         <button hlmBtn variant="quiet" size="sm" type="button" (click)="back()" data-screen-back>
           <ng-icon name="lucideArrowLeft" aria-hidden="true" />
           {{ 'common.back' | t }}
         </button>
+        </div>
         <div class="mr-auto flex flex-wrap items-baseline gap-x-3">
           <h1 class="page-title">{{ 'recordings.title' | t }}</h1>
           @if (free(); as free) {
@@ -223,7 +226,7 @@ export class RecordingsComponent {
   }
 
   when(ms: number): string {
-    return new Date(ms).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return `${guideDateLabel(ms)} ${clockTime(ms)}`;
   }
 
   /** The three settings as rows: minutes before, minutes after, days kept. */
@@ -270,7 +273,7 @@ export class RecordingsComponent {
 
   /** "HRT 1 · Tue 10 Nov 20:15 · 1.2 GB", or why it failed. */
   lineFor(one: Recording): string {
-    const when = new Date(one.startedAt).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const when = this.when(one.startedAt);
     const size = one.bytes >= 1e9 ? `${(one.bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(one.bytes / 1e6))} MB`;
     const tail = one.state === 'failed' ? t('recordings.failed', { why: one.failure ?? '' }) : size;
     return [one.channel, when, tail].filter(Boolean).join(' · ');

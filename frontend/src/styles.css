@@ -97,6 +97,10 @@
   --muted-foreground: oklch(0.5 0.046 257.417); /* 4.5:1 on the background too, not only on white */
   --accent: oklch(0.968 0.007 247.896);
   --accent-foreground: oklch(0.208 0.042 265.755);
+  /* Where you are: the page in the menu, the half of a switch that is on.
+     Light's accent is the grey of a hover, which on white says nothing. */
+  --chosen: oklch(0.885 0.055 262);
+  --chosen-foreground: oklch(0.208 0.042 265.755);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: oklch(0.929 0.013 255.508);
@@ -202,6 +206,8 @@
   --muted-foreground: oklch(0.77 0.018 262);
   --accent: oklch(0.325 0.075 261.756);
   --accent-foreground: oklch(0.947 0.021 261.771);
+  --chosen: var(--accent);
+  --chosen-foreground: var(--accent-foreground);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: oklch(0.325 0.075 261.756);
@@ -856,21 +862,6 @@ html:not(.tv) [data-arrange-rows] {
   gap: 2rem;
 }
 
-/* An episode: a 16:9 picture 320 wide, then its name and length. */
-.tv [data-tv-episode-card] {
-  width: 20rem;
-}
-.tv [data-tv-episode-thumb] {
-  aspect-ratio: 16 / 9;
-}
-.tv [data-tv-episode-number] {
-  font-size: 3rem;
-  line-height: 1;
-}
-.tv [data-tv-episode-caption] {
-  font-size: 1.25rem;
-}
-
 /* A name too long for its box, sliding while focused (MarqueeDirective). Still,
    the text is inline so the box's ellipsis applies to it; moving, it is an
    inline block, since a transform does nothing to an inline -- and the
@@ -914,10 +905,6 @@ html:not(.tv) [data-arrange-rows] {
 .tv [data-tv-wide] {
   max-width: none;
   padding-block: 1.5rem;
-}
-
-.tv [data-tv-show-poster] {
-  width: 13.5rem; /* 216: the episodes row fits under it */
 }
 
 /* A channel with no guide: a deliberate band, not an outline that reads as a
@@ -1077,7 +1064,7 @@ html:not(.tv) [data-arrange-rows] {
    so takes a place in the D-pad's path and a press to step over. Both of them
    go: the browse screen's, which named the section it came from, and the one
    on Guides. */
-.tv [data-screen-back] {
+.tv :is([data-screen-back], [data-back-line]) {
   display: none;
 }
 
@@ -1167,7 +1154,7 @@ html:not(.tv) [data-arrange-rows] {
   display: none;
 }
 .tv [data-tv-nav-item][data-tv-nav-here] {
-  background: var(--accent);
+  background: var(--chosen);
   color: var(--foreground);
   font-weight: 700;
 }
@@ -1303,12 +1290,12 @@ html.tv ::-webkit-scrollbar {
    and the words underneath stay plain. A layer over the poster rather than an
    outline on it: the artwork and the no-artwork plate are drawn over the
    poster's own outline, and an outline outside it is cut off by the rail. */
-.tv :is([data-tv-poster-card], [data-tv-favourite-poster] > button, [data-fy-poster], [data-tv-episode-card]):focus {
+.tv :is([data-tv-poster-card], [data-tv-favourite-poster] > button, [data-fy-poster]):focus {
   outline: none;
   box-shadow: none;
 }
-.tv :is([data-tv-poster-card], [data-tv-favourite-poster] > button, [data-fy-poster], [data-tv-episode-card]):focus
-  :is([data-tv-poster], [data-fy-poster-image], [data-tv-episode-thumb])::after {
+.tv :is([data-tv-poster-card], [data-tv-favourite-poster] > button, [data-fy-poster]):focus
+  :is([data-tv-poster], [data-fy-poster-image])::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -1318,14 +1305,14 @@ html.tv ::-webkit-scrollbar {
   border-radius: inherit;
   pointer-events: none;
 }
-.tv :is([data-tv-poster-card], [data-tv-favourite-poster] > button, [data-fy-poster], [data-tv-episode-card]):focus
-  :is([data-tv-poster], [data-fy-poster-image], [data-tv-episode-thumb]) {
+.tv :is([data-tv-poster-card], [data-tv-favourite-poster] > button, [data-fy-poster]):focus
+  :is([data-tv-poster], [data-fy-poster-image]) {
   transform: scale(1.04);
   box-shadow: 0 0.75rem 1.75rem oklch(0 0 0 / 0.45);
   z-index: 1;
 }
 
-/* A missing poster: a hatched plate with a coloured spine and big initials --
+/* A missing poster: a hatched plate with big initials in the kind's colour --
    deliberate, so a row with gaps still reads as a row. It once also said "no
    artwork", which the plate already says (26 September). */
 .poster-placeholder {
@@ -1414,18 +1401,8 @@ html.tv ::-webkit-scrollbar {
   background: var(--card-3);
 }
 
-/* Show detail: the synopsis beside the poster on a television (TV-6), under it
-   on a desktop and a phone (D-5, P-5); seasons as "S3" on a television and a
+/* Show detail: seasons as "S3" on a television and a
    phone, "Season 3" with room for it. */
-[data-plot-beside] {
-  display: none;
-}
-.tv [data-plot-beside] {
-  display: block;
-}
-.tv [data-plot-below] {
-  display: none;
-}
 [data-season-long] {
   display: none;
 }
@@ -1898,8 +1875,7 @@ a[data-search-show-all-phone],
 /* SR-D-2: on a computer the field is the one in the top bar, which shows from
    this width; the page's own would be a second box saying the same words. */
 @media (min-width: 768px) {
-  :root:not(.tv) [data-search-head],
-  :root:not(.tv) [data-library-search] {
+  :root:not(.tv) [data-search-head] {
     display: none;
   }
 }
@@ -3780,7 +3756,7 @@ html.tv .account-page[data-account-page] {
 [data-show-season-list] button[aria-current='true'] {
   color: var(--foreground);
   font-weight: 700;
-  background: var(--accent);
+  background: var(--chosen);
 }
 .tv [data-show-episode] {
   gap: 2.125rem;
@@ -4163,8 +4139,8 @@ html.tv [data-reader-foot] {
   color: var(--foreground);
 }
 .nav-pill[aria-current='page'] {
-  background: var(--accent);
-  color: var(--accent-foreground);
+  background: var(--chosen);
+  color: var(--chosen-foreground);
 }
 
 /* The phone's tabs: an icon on a pill that fills for the one you are in. */
@@ -4198,7 +4174,7 @@ html.tv [data-reader-foot] {
   color: var(--foreground);
 }
 .phone-tab[aria-current='page'] .phone-tab-icon {
-  background: var(--accent);
+  background: var(--chosen);
 }
 
 /* What a page's list is narrowed to: a row of tabs, the one on filled. Apart
@@ -4251,7 +4227,7 @@ html.tv [data-reader-foot] {
 /* From across a room, white is where the remote is and nothing else; the tab
    that is on is the blue one with an edge. */
 .tv .tab[aria-pressed='true'] {
-  background: var(--accent);
+  background: var(--chosen);
   color: var(--foreground);
   box-shadow: inset 0 0 0 0.1875rem var(--primary-bright);
 }
@@ -4281,8 +4257,8 @@ html.tv [data-reader-foot] {
   color: var(--foreground);
 }
 .segments .tab[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--accent-foreground);
+  background: var(--chosen);
+  color: var(--chosen-foreground);
 }
 .tv .segments {
   padding: 0.25rem;
@@ -4437,4 +4413,41 @@ html.tv [data-reader-foot] {
   :root:not(.tv) li.list-row {
     flex-wrap: wrap;
   }
+}
+
+/* The first evening, with nothing watched yet: four ways in. */
+.door {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.875rem;
+  border-radius: 1rem;
+  background: var(--card);
+  padding: 1.125rem 1rem;
+  text-align: left;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.door:hover {
+  background: var(--card-2);
+}
+.door ng-icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--primary-bright);
+}
+.tv .door {
+  padding: 1.75rem 1.5rem;
+  font-size: 1.625rem;
+}
+.tv .door ng-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* A quiet pill has no ground to see, so its words line up with the heading
+   under it, not its padding. */
+[data-back-line] {
+  margin-left: -0.875rem;
 }

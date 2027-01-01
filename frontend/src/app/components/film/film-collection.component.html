@@ -37,7 +37,7 @@
                 @if (part.poster && !failedIcons().has(part.poster)) {
                   <img [src]="part.poster" (error)="iconFailed(part.poster)" alt="" loading="lazy" class="h-full w-full object-cover" />
                 } @else {
-                  <span class="poster-placeholder absolute inset-0 flex border-l-4 border-vod p-2 text-xl font-bold text-vod">{{ part.item.title | channelMonogram }}</span>
+                  <span class="poster-placeholder absolute inset-0 flex p-2 text-xl font-bold text-vod">{{ part.item.title | channelMonogram }}</span>
                 }
               </span>
               <span class="block w-full truncate text-sm font-semibold">{{ part.item.title }}</span>

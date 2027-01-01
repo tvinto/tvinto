@@ -38,7 +38,7 @@
             @if (card.poster && !failedIcons().has(card.poster)) {
               <img [src]="card.poster" (error)="iconFailed(card.poster)" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover" />
             } @else {
-              <span class="poster-placeholder absolute inset-0 flex flex-col border-l-4 p-2" [class]="card.type === 'series' ? 'border-series' : 'border-vod'">
+              <span class="poster-placeholder absolute inset-0 flex flex-col p-2">
                 <span class="text-xl font-bold" [class]="card.type === 'series' ? 'text-series' : 'text-vod'">{{ card.item.title | channelMonogram }}</span>
               </span>
             }

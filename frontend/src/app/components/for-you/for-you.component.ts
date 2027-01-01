@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideEllipsis, lucideInfo, lucideLoaderCircle, lucidePlay, lucideX } from '@ng-icons/lucide';
+import { lucideEllipsis, lucideFilm, lucideGalleryVerticalEnd, lucideInfo, lucideLoaderCircle, lucidePlay, lucideSearch, lucideTv, lucideX } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Category, Stream, StreamType, WatchProgress } from '@shared/types';
 import { XtreamService } from '../../services/xtream.service';
@@ -110,7 +110,7 @@ type MenuTarget =
   selector: 'app-for-you',
   standalone: true,
   imports: [BillboardComponent, RouterLink, SpotlightComponent, SpotlightHostDirective, StorageBannerComponent, AgeCoverComponent, SlowWaitComponent, TPipe, ProviderNamePipe, NgIcon, HlmButton, CardGesturesDirective, ItemActionsComponent, SubtitlePickerComponent, ChannelTitlePipe, ChannelTagsPipe, ChannelMonogramPipe, PosterTitlePipe],
-  providers: [provideIcons({ lucideEllipsis, lucideInfo, lucideLoaderCircle, lucidePlay, lucideX })],
+  providers: [provideIcons({ lucideEllipsis, lucideFilm, lucideGalleryVerticalEnd, lucideInfo, lucideLoaderCircle, lucidePlay, lucideSearch, lucideTv, lucideX })],
   templateUrl: './for-you.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })

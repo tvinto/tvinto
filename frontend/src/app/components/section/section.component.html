@@ -798,7 +798,7 @@
                               (error)="logoFailed(stream)"
                             />
                           } @else {
-                            <span class="poster-placeholder absolute inset-0 flex flex-col border-l-4 border-primary-bright p-3">
+                            <span class="poster-placeholder absolute inset-0 flex flex-col border-primary-bright p-3">
                               <span class="text-2xl font-bold text-muted-foreground">{{ card.poster.monogram }}</span>
                               <span class="mt-auto line-clamp-2 text-sm font-semibold">
                                 {{ card.poster.title }}
@@ -826,11 +826,11 @@
                             <button
                               type="button"
                               data-card-action
-                              class="absolute top-2 left-2 z-10 flex size-7 items-center justify-center rounded-sm bg-background/70 transition-colors"
+                              class="absolute top-2 left-2 z-10 flex size-7 items-center justify-center rounded-full bg-black/55 transition-colors"
                               [class]="
                                 card.favourite
                                   ? 'text-favorite'
-                                  : 'text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 hover:text-favorite'
+                                  : 'text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 hover:text-favorite'
                               "
                               (click)="toggleFavorite(stream, $event)"
                               [title]="(card.favourite ? 'actions.unstar' : 'actions.addFavourite') | t"
