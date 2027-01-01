@@ -75,12 +75,11 @@
      preset derives Tailwind's whole scale from it, so `rounded-sm` is 0.6 of
      it, `rounded-lg` is it, `rounded-xl` is 1.4 of it, and so on.
 
-     Down from 0.625rem, which made a card's corners 14px and read as soft
-     where the app wants dense -- most of what is on screen is a rectangle of
-     information, and a rectangle with a 14px corner spends four of its own
-     corners saying nothing. At 6px the corner is still there and stops being
-     the first thing about a card. */
-  --radius: 0.375rem;
+     12px, and its rungs 7, 10 and 17: a row 10, a card 12, a button a pill.
+     It was 6 for a while, to read as dense, and what it read as was three
+     apps in one: the pills and the settings rows are round, and beside them
+     every card, field and hover was nearly square (1 January). */
+  --radius: 0.75rem;
   /* A faint slate, not white. With the page and a card both pure white, a card
      drawn without a border -- the favourite tiles, the Browse and Arrange
      cards, the continue cards -- simply was not there in light mode. */
@@ -301,6 +300,16 @@
   a[href] {
     cursor: pointer;
   }
+  /* Nothing that lights up under a pointer or takes focus has square corners,
+     whether or not its template thought of it. In this layer, so a `rounded-*`
+     on the element still decides. */
+  button,
+  [role='button'],
+  a[href],
+  summary,
+  [tabindex] {
+    border-radius: calc(var(--radius) - 4px);
+  }
   /* A control's label is not text to copy. Holding a button on the phone
      selected its words and brought up Android's Copy / Share bar -- and on a
      card, holding is how the actions panel opens, so the two fought.
@@ -348,7 +357,9 @@
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   box-shadow: none;
-  border-radius: calc(var(--radius) - 2px);
+  /* And the element keeps its own corners: this once set one radius for all,
+     and a round thing turned square as it took focus. What has none of its
+     own gets one in the base layer. */
   /* The ring arrives with the key, not 150 ms after it: the colour
      transitions the cards carry include the outline's colour.
      It may still fade on the way out. */
@@ -1014,7 +1025,7 @@ html:not(.tv) [data-arrange-rows] {
    three deep: active, one back at 62%, two back at 34%. Dim enough to say
    "not here", legible enough to still answer what is in Sport. */
 .tv [data-tv-columns][data-drawer='closed'] {
-  grid-template-columns: 5rem minmax(0, 1fr); /* 80, and the guide takes 1840 */
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .tv [data-tv-columns][data-drawer='categories'] {
@@ -1025,16 +1036,9 @@ html:not(.tv) [data-arrange-rows] {
   opacity: 0.62;
 }
 
-/* Left twice: 480 of navigation, 520 of categories, and the guide down to a
-   920 stub. It pushes rather than stacks, so all three are on screen and the
-   arrows never cross a gap; the three opacities are the depth of the stack,
-   made literal.
-
-   Two columns here, not three: the navigation is the shell's now, drawn beside
-   the whole page rather than inside this grid, so what is left to divide is the
-   categories and the stub. */
+/* Left twice: the menu lies over the categories' edge, which stay as they were. */
 .tv [data-tv-columns][data-drawer='navigation'] {
-  grid-template-columns: 32.5rem minmax(0, 1fr); /* 520, and the stub */
+  grid-template-columns: 35rem minmax(0, 1fr);
 }
 
 /* The actions panel docked (TV-3) while the drawer is in any state: its own
@@ -1044,7 +1048,7 @@ html:not(.tv) [data-arrange-rows] {
    inside the 80-pixel rail, and the guide lost its rows below the first two
    (Hold OK on a programme, 25 September). */
 .tv [data-tv-columns][data-docked][data-drawer='closed'] {
-  grid-template-columns: 5rem minmax(0, 1fr) 38.75rem;
+  grid-template-columns: minmax(0, 1fr) 38.75rem;
 }
 
 .tv [data-tv-columns][data-docked][data-drawer='categories'] {
@@ -1052,11 +1056,7 @@ html:not(.tv) [data-arrange-rows] {
 }
 
 .tv [data-tv-columns][data-docked][data-drawer='navigation'] {
-  grid-template-columns: 32.5rem minmax(0, 1fr) 38.75rem;
-}
-
-.tv [data-tv-nav-panel] {
-  width: 30rem; /* 480 */
+  grid-template-columns: 35rem minmax(0, 1fr) 38.75rem;
 }
 
 /* The way back is Right, or Back, from anywhere -- so a button that only says
@@ -1067,14 +1067,6 @@ html:not(.tv) [data-arrange-rows] {
   display: none;
 }
 
-.tv [data-tv-columns][data-drawer='navigation'] [data-tv-sidebar] {
-  opacity: 0.62;
-}
-
-.tv [data-tv-columns][data-drawer='navigation'] > section {
-  opacity: 0.34;
-}
-
 /* No navigation bar on a television, anywhere.
 
    TV-N-1c takes it off the guide because its contents are the panel. The bar
@@ -1082,77 +1074,88 @@ html:not(.tv) [data-arrange-rows] {
    in the drawer, two Lefts away from wherever you are, and a row of links
    across the top of a set is a row the D-pad has to walk through to reach
    anything below it. It was the first half of the fault that started this
-   audit.
-
-   The browse screen's own heading goes only while the navigation is open,
-   where the panel replaces it. Written with `:has` so the panel can say that
-   about an ancestor it does not own.
-
-   It goes from every television screen, not just this one. Every item in it is
-   in the drawer, two Lefts from wherever you are, and a row of links across the
-   top of a set is a row the D-pad has to walk through to reach anything below
-   it -- the first half of the fault that started this audit. That is only safe
-   because the drawer lives in the shell now: a page that could not open one
-   would be a page with no way out of it. */
-.tv [data-shell-header],
-.tv:has([data-tv-columns][data-drawer='navigation']) [data-tv-title-row] {
+   audit. That is only safe
+   because the menu lives in the shell: a page that could not open it would be
+   a page with no way out of it. */
+.tv [data-shell-header] {
   display: none;
 }
 
+/* The menu: a rail of icons, 104 wide, and the same rail opened over the page
+   with its words. The rail's width is the page's margin, so a page has none of
+   its own on that side. */
+.tv [data-tv-menu] {
+  position: relative;
+  z-index: 50;
+  flex: 0 0 6.5rem; /* 104 */
+}
 .tv [data-tv-nav-panel] {
-  gap: 0.5rem;
-  margin-right: 0.5rem;
-}
-
-.tv [data-tv-nav-brand] {
+  position: absolute;
+  inset: 0 auto 0 0;
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0.75rem 1rem;
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-
-.tv [data-tv-nav-mark] {
-  height: 2.5rem;
-  width: 2.5rem;
-}
-
-/* Who is watching, at the top of the menu (task 50): one of its pills, with
-   the person's picture where the others have a dot, a little apart from the
-   places below it. */
-.tv [data-tv-nav-profile] {
-  margin-bottom: 0.75rem;
-  padding-left: 0.75rem;
-  color: var(--foreground);
-}
-.tv [data-tv-nav-face] {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
+  width: 6.5rem;
+  flex-direction: column;
+  gap: 0.375rem;
   overflow: hidden;
-  height: 2.75rem;
-  width: 2.75rem;
-  border-radius: 999px;
-  font-size: 1.125rem;
+  border-radius: 1.25rem;
+  padding: 0.5rem;
 }
-
-/* The menu's places (round 14): grey, the one you are on white and bold,
-   focus the white fill -- the player's pills, where they were a blue fill. */
+.tv [data-tv-menu][data-open] [data-tv-nav-panel] {
+  width: 27rem; /* 432 */
+  background: var(--card-2);
+  box-shadow: 0 0 5rem 1rem oklch(0.1 0.03 260 / 0.75);
+}
+/* The page behind steps back while the menu has the arrows. */
+.tv [data-shell-body]:has([data-tv-menu][data-open]) main {
+  opacity: 0.4;
+}
 .tv [data-tv-nav-item] {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 0.75rem;
-  border-radius: 999px;
-  padding: 0.875rem 1.25rem;
-  font-size: 1.25rem;
-  font-weight: 600;
+  gap: 1rem;
+  height: 4.75rem;
+  width: 100%;
+  border-radius: 1.125rem;
   color: var(--muted-foreground);
+  font-size: 1.625rem; /* 26 */
+  font-weight: 600;
+  text-align: left;
+}
+.tv [data-tv-nav-icon],
+.tv [data-tv-nav-face] {
+  display: flex;
+  flex: 0 0 5.5rem;
+  align-items: center;
+  justify-content: center;
+}
+.tv [data-tv-nav-icon] ng-icon {
+  width: 2.125rem;
+  height: 2.125rem;
+}
+.tv [data-tv-nav-face] {
+  flex: 0 0 3.25rem;
+  height: 3.25rem;
+  margin-inline: 1.125rem;
+  overflow: hidden;
+  border-radius: 999px;
+  font-size: 1.5rem;
+}
+.tv [data-tv-nav-word] {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  padding-right: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv [data-tv-menu]:not([data-open]) [data-tv-nav-word] {
+  display: none;
 }
 .tv [data-tv-nav-item][data-tv-nav-here] {
+  background: var(--accent);
   color: var(--foreground);
-  font-weight: 800;
+  font-weight: 700;
 }
 .tv [data-tv-nav-item]:focus {
   outline: none;
@@ -1160,72 +1163,21 @@ html:not(.tv) [data-arrange-rows] {
   background: var(--foreground);
   color: var(--on-focus);
 }
-
-.tv [data-tv-nav-quiet] {
-  font-weight: 500;
-  color: var(--muted-foreground);
-}
-
-.tv [data-tv-nav-rule] {
-  margin: 0.75rem 1rem;
-  border-top: 1px solid var(--border-2);
-}
-
-/* Restart sits at the foot of the panel, apart from the places to go. */
-.tv [data-tv-restart] {
-  width: 100%;
-  margin-top: auto;
-  text-align: left;
-}
-
-/* The drawer's collapsed rail: an affordance and a label, and nothing
-   focusable, so that Left has something to aim at and no press ever lands *on*
-   it. The name is set vertically because 80 pixels is the width of about three
-   characters.
-
-   Deliberately not `data-tv-rail`, which this first borrowed and which already
-   means something else: a horizontal rail of cards, on For You, in the search
-   results and at the top of every section. Giving that name a second meaning
-   with `flex-direction: column` on it turned every card rail in the app into a
-   single column. */
-.tv [data-tv-drawer-rail] {
+.tv [data-tv-nav-gap] {
   display: flex;
   flex: 1;
   min-height: 0;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.75rem 0;
-  color: var(--dim-foreground);
-}
-
-/* In the browse screen the rail is a grid cell already 80 wide, and `flex: 1`
-   makes it fill that cell's height. In the shell it is a flex child of a row,
-   where the same rule would let it eat the page -- so there it is given the
-   width the cell would have given it. */
-.tv [data-shell-body] > [data-tv-drawer-rail] {
-  flex: 0 0 5rem; /* 80 */
-  width: 5rem;
-}
-
-.tv [data-tv-drawer-arrow] {
-  font-size: 1.25rem;
-  line-height: 1;
-}
-
-.tv [data-tv-drawer-name] {
-  writing-mode: vertical-rl;
-  min-height: 0;
+  align-items: flex-end;
+  justify-content: center;
   overflow: hidden;
-  font-size: 1.125rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--muted-foreground);
 }
 
+/* The categories' place in the columns while they are shut: none. Which
+   category this is stands at the head of the page, as a button that opens
+   them (1 January); it was a strip with its name written sideways. */
+.tv [data-drawer='closed'] [data-tv-sidebar] {
+  display: none;
+}
 .tv [data-tv-sidebar] {
   padding: 0.25rem;
   margin-right: 0.5rem;
@@ -2433,13 +2385,9 @@ button.activity-pill[aria-expanded='true'] {
 /* A television: no bar, so it stands at the foot of the edge, written the way
    the edge's own name is. Not a control. */
 app-activity.activity-corner {
-  position: fixed;
-  bottom: 1.5rem;
-  left: 0.5rem;
-  z-index: 30;
   display: flex;
   justify-content: center;
-  width: 5rem; /* the edge's */
+  padding-bottom: 0.75rem;
   pointer-events: none;
 }
 .tv .activity-pill {
@@ -2458,10 +2406,6 @@ app-activity.activity-corner {
 .tv .activity-pill-text {
   min-height: 0;
   writing-mode: vertical-rl;
-}
-/* A long category's name ends above it. */
-.tv [data-shell-body]:has([data-activity]) [data-tv-drawer-rail] {
-  padding-bottom: 32rem;
 }
 .tv .activity-ring {
   width: 1.25rem;
@@ -4306,4 +4250,220 @@ html.tv [data-reader-source] {
 html.tv [data-reader-foot] {
   margin-inline: -3rem;
   padding: 1rem 3rem 2.5rem;
+}
+
+/* ---- One look for every page (1 January) --------------------------------------
+   The audit of 1 January measured eleven left edges, nine heading sizes and six
+   poster sizes across the app's pages. These are the shared ones. */
+
+/* Where you are, and where else you can go, in the bar at the top. */
+.nav-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 2.25rem;
+  padding-inline: 0.875rem;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.nav-pill:hover {
+  background: var(--glass-quiet);
+  color: var(--foreground);
+}
+.nav-pill[aria-current='page'] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+/* The phone's tabs: an icon on a pill that fills for the one you are in. */
+.phone-tab {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  min-height: 3.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.phone-tab-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 1.75rem;
+  border-radius: 999px;
+}
+.phone-tab ng-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.phone-tab[aria-current='page'] {
+  color: var(--foreground);
+}
+.phone-tab[aria-current='page'] .phone-tab-icon {
+  background: var(--accent);
+}
+
+/* What a page's list is narrowed to: a row of tabs, the one on filled. Apart
+   from `.chip`, which is a choice being made in a form and keeps its check. */
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.25rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  background: var(--card-2);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tab:hover {
+  background: var(--card-3);
+}
+.tab[aria-pressed='true'],
+.tab[aria-pressed='true']:hover {
+  background: var(--foreground);
+  color: var(--on-focus);
+}
+.tab:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.tab ng-icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+.tab-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+.tv .tab {
+  height: 3.75rem;
+  padding-inline: 1.5rem;
+  gap: 0.625rem;
+  font-size: 1.5rem;
+}
+.tv .tab ng-icon {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+/* From across a room, white is where the remote is and nothing else; the tab
+   that is on is the blue one with an edge. */
+.tv .tab[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 0.1875rem var(--primary-bright);
+}
+.tv .tab:focus,
+.tv .tab[aria-pressed='true']:focus {
+  outline: none;
+  box-shadow: none;
+  background: var(--foreground);
+  color: var(--on-focus);
+}
+
+/* Two or three ways of looking at one thing, in one pill. */
+.segments {
+  display: inline-flex;
+  flex: none;
+  padding: 0.1875rem;
+  border-radius: 999px;
+  background: var(--card-2);
+}
+.segments .tab {
+  height: 1.875rem;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+.segments .tab:hover {
+  background: var(--glass-quiet);
+  color: var(--foreground);
+}
+.segments .tab[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.tv .segments {
+  padding: 0.25rem;
+}
+.tv .segments .tab {
+  height: 3.5rem;
+}
+.tv .segments .tab[aria-pressed='true'] {
+  color: var(--foreground);
+  box-shadow: none;
+}
+.tv .segments .tab:focus {
+  background: var(--foreground);
+  color: var(--on-focus);
+}
+
+/* A button that is only an icon says its name while the remote is on it: there
+   is no pointer to hover with, and four round icons in a row are a guess. */
+.tv [data-tv-says] {
+  position: relative;
+}
+.tv [data-tv-says]:focus::after {
+  content: attr(aria-label);
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 50%;
+  z-index: 40;
+  translate: -50% 0;
+  border-radius: 0.75rem;
+  background: var(--foreground);
+  padding: 0.5rem 1rem;
+  color: var(--on-focus);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* What Back left for the controls, and Down returns to. */
+.tv [data-tv-left-at] {
+  outline: 0.1875rem solid var(--primary-bright);
+  outline-offset: -0.1875rem;
+}
+
+/* The tools over a list, as icons. */
+.tv [data-tv-icon] {
+  width: 3.75rem;
+  height: 3.75rem;
+  flex: none;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0;
+}
+.tv [data-tv-icon] ng-icon {
+  width: 1.75rem !important;
+  height: 1.75rem !important;
+  --ng-icon__size: 1.75rem !important;
+}
+.tv [data-tv-icon-word] {
+  display: none;
+}
+.tv [data-tv-category] {
+  max-width: 34rem;
+  font-size: 1.875rem; /* 30 */
+  font-weight: 700;
+}
+/* A poster is marked as it is when focused: on the picture, not round the words too. */
+.tv [data-tv-left-at]:has([data-tv-poster]) {
+  outline: none;
+}
+.tv [data-tv-left-at] [data-tv-poster] {
+  outline: 0.1875rem solid var(--primary-bright);
+  outline-offset: -0.1875rem;
 }

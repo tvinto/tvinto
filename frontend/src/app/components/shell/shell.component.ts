@@ -1,17 +1,20 @@
 import { ActivityComponent } from '../activity/activity.component';
 import { UpdateBarsComponent } from '../update-bars/update-bars.component';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs/operators';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
-  lucideClapperboard,
-  lucideMoon,
+  lucideCalendarDays,
+  lucideFilm,
+  lucideGalleryVerticalEnd,
+  lucideHouse,
+  lucideRotateCw,
   lucideSearch,
-  lucideSun,
-  lucideTv,
-  lucideVideo
+  lucideSettings,
+  lucideTrophy,
+  lucideTv
 } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmInput } from '@spartan-ng/helm/input';
@@ -53,15 +56,18 @@ import { TvintoMarkComponent } from '../../ui/tvinto-mark.component';
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [TPipe, RouterOutlet, RouterLink, RouterLinkActive, NgIcon, HlmButton, HlmInput, NgTemplateOutlet, TvintoMarkComponent, ActivityComponent, UpdateBarsComponent],
+  imports: [TPipe, RouterOutlet, RouterLink, NgIcon, HlmButton, HlmInput, NgTemplateOutlet, TvintoMarkComponent, ActivityComponent, UpdateBarsComponent],
   providers: [
     provideIcons({
-      lucideClapperboard,
-      lucideMoon,
+      lucideCalendarDays,
+      lucideFilm,
+      lucideGalleryVerticalEnd,
+      lucideHouse,
+      lucideRotateCw,
       lucideSearch,
-      lucideSun,
-      lucideTv,
-      lucideVideo
+      lucideSettings,
+      lucideTrophy,
+      lucideTv
     })
   ],
   templateUrl: './shell.component.html',
@@ -103,15 +109,30 @@ export class ShellComponent {
     // Back closes the navigation on every screen, not only the three that have
     // categories: elsewhere it went past the open panel to the screen before,
     // and the panel was left over whatever that was.
-    inject(BackButtonService).bindTo(
+    const back = this.backButton;
+    back.bindTo(
       computed(() => this.drawer.level() === 'navigation'),
-      () => this.drawer.shallower()
+      () => this.backFromMenu()
     );
+
+    // A remote's Back: a page's controls, then the page before, then the menu.
+    effect(onCleanup => {
+      if (this.tv.isTelevision()) {
+        onCleanup(
+          back.useRemote({
+            toControls: () => this.tv.toControls(),
+            fromMenu: () => this.onRoot(),
+            toMenu: () => this.intoMenu()
+          })
+        );
+      }
+    });
 
     document.addEventListener('keydown', this.onSearchKey);
     inject(DestroyRef).onDestroy(() => document.removeEventListener('keydown', this.onSearchKey));
   }
 
+  private readonly backButton = inject(BackButtonService);
   readonly profiles = inject(FamilyProfilesService);
   private readonly panel = inject(ChoicePanelService);
   private readonly toasts = inject(ToastService);
@@ -123,23 +144,75 @@ export class ShellComponent {
     return account ? nameOf(account) : '';
   });
 
+  /** The menu is open, on a television: its words, and the arrows kept in it. */
+  readonly menuOpen = computed(() => this.drawer.level() === 'navigation');
+
+  /** A place chosen in the menu, which Back then returns to the menu from. */
+  chosen(path: string): void {
+    this.drawer.root.set(path);
+    this.drawer.shut();
+  }
+
+  /** On the page the menu opened, or the one the app starts on: nothing before it to go back to. */
+  private onRoot(): boolean {
+    const path = this.url().split(/[?#]/)[0];
+    return path === '/for-you' || path === this.drawer.root();
+  }
+
+  private intoMenu(): boolean {
+    if (!this.drawer.toMenu()) {
+      return false;
+    }
+    requestAnimationFrame(() => this.focusCurrentSection());
+    return true;
+  }
+
+  /**
+   * Back in the menu. Opened with Left, it only closes. Opened with Back, the
+   * next one goes on the same way: to For You, and from there out of the app,
+   * as Android asks of every television app -- and never round in a circle.
+   */
+  private backFromMenu(): void {
+    if (!this.drawer.openedByBack()) {
+      this.drawer.shallower();
+      return;
+    }
+    if (this.isHere('/for-you')) {
+      this.backButton.leaveApp();
+      return;
+    }
+    this.chosen('/for-you');
+    void this.router.navigate(['/for-you']);
+  }
+
   /** Somebody else in the household to switch to. */
   readonly hasProfiles = computed(() => {
     this.accounts.account();
     return this.profiles.choices().length > 1;
   });
 
-  /** The chip with a household: whoever else is here, and Account. */
+  /**
+   * The chip: whoever else is here, TV guides, light or dark, and Settings.
+   * A television's menu has the last three as places of its own, and no light
+   * theme to offer from across a room, so there it is the people and Settings.
+   */
   async openProfiles(): Promise<void> {
-    const choices = this.profiles.choices();
+    const choices = this.hasProfiles() ? this.profiles.choices() : [];
+    const television = this.tv.isTelevision();
     const picked = await this.panel.choose<string>(
-      t('profiles.title'),
+      choices.length ? t('profiles.title') : this.accountName() || t('local.chip'),
       [
         ...choices.map(choice => ({
           value: `profile:${choice.username}`,
           label: nameOf(choice),
           face: profileFace(nameOf(choice), choice.picture)
         })),
+        ...(television
+          ? []
+          : [
+              { value: 'guides', label: t('nav.guides'), face: 'guides' as const },
+              { value: 'theme', label: t(this.theme.isDark() ? 'shell.lightTheme' : 'shell.darkTheme'), face: this.theme.isDark() ? ('light' as const) : ('dark' as const) }
+            ]),
         { value: 'account', label: t('nav.account'), face: 'settings' as const }
       ],
       `profile:${choices.find(choice => choice.active)?.username ?? ''}`
@@ -147,9 +220,13 @@ export class ShellComponent {
     if (!picked) {
       return;
     }
-    if (picked.value === 'account') {
-      this.drawer.shut();
-      void this.router.navigate(['/account']);
+    if (picked.value === 'theme') {
+      this.theme.toggle();
+      return;
+    }
+    if (picked.value === 'account' || picked.value === 'guides') {
+      this.chosen(`/${picked.value}`);
+      void this.router.navigate([`/${picked.value}`]);
       return;
     }
     const choice = choices.find(one => `profile:${one.username}` === picked.value);
@@ -236,13 +313,9 @@ export class ShellComponent {
    * Search took Guides' place. Guides is set up once and seldom visited, and
    * it is a row on Account now; Search is the tab a thumb looks for.
    */
-  readonly tabs = [
-    { path: '/for-you', label: 'nav.forYou', dot: 'bg-primary-bright' },
-    { path: '/tv', label: 'nav.liveTv', dot: 'bg-live' },
-    { path: '/sport', label: 'nav.sport', dot: 'bg-live' },
-    { path: '/movies', label: 'nav.movies', dot: 'bg-vod' },
-    { path: '/shows', label: 'nav.showsShort', dot: 'bg-series' },
-    { path: '/search', label: 'nav.search', dot: 'bg-primary-bright' }
+  readonly tabs: { path: string; label: string; icon: string; long?: string }[] = [
+    ...SECTIONS.map(section => (section.path === '/shows' ? { ...section, label: 'nav.showsShort', long: section.label } : section)),
+    { path: '/search', label: 'nav.search', icon: 'lucideSearch' }
   ];
 
   // --- Search, from anywhere (round 11) -------------------------------------
@@ -343,10 +416,6 @@ export class ShellComponent {
 
   isHere(path: string): boolean {
     return this.here() === path;
-  }
-
-  toggleTheme(): void {
-    this.theme.toggle();
   }
 }
 

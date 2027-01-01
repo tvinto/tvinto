@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { CardGesturesDirective } from '../../directives/card-gestures.directive';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { Category, StreamType } from '@shared/types';
 import { firstValueFrom } from 'rxjs';
@@ -40,7 +41,7 @@ import { TPipe } from '../../pipes/t.pipe';
 @Component({
   selector: 'app-category-picker',
   standalone: true,
-  imports: [TPipe, ScrollingModule, NgIcon, HlmButton, HlmInput],
+  imports: [TPipe, ScrollingModule, NgIcon, HlmButton, HlmInput, CardGesturesDirective],
   providers: [
     provideIcons({
       lucideArrowUpDown,
@@ -92,6 +93,7 @@ export class CategoryPickerComponent {
   readonly ROW_HEIGHT_PX = computed(() => (this.tv.isTelevision() ? this.tv.designPx(60) : 32));
 
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly categories = input<Category[]>([]);
   /** The library these belong to, which hiding and locking are kept by. */
@@ -125,6 +127,9 @@ export class CategoryPickerComponent {
    * never even saved, since the sheet's copy of this list listened for none.
    */
   readonly arrange = output<void>();
+
+  /** A category held, or Menu pressed on it: what else can be done here. */
+  readonly menu = output<string>();
 
   readonly filter = signal<string>('');
 
@@ -320,6 +325,11 @@ export class CategoryPickerComponent {
    * found it again. The caption that names it is the button: it is already
    * where the eye goes for "where am I".
    */
+  /** To the filter, for typing. */
+  focusFilter(): void {
+    requestAnimationFrame(() => this.host.nativeElement.querySelector<HTMLInputElement>('input.field-search')?.focus());
+  }
+
   jumpToSelected(): void {
     if (this.filter()) {
       this.clearFilter();

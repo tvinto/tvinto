@@ -1,5 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 
+/** The icons a row can have in place of a picture. */
+export type PanelIcon = 'settings' | 'guides' | 'light' | 'dark' | 'filter' | 'arrange' | 'hide' | 'open';
+
 /** One row of the panel: what it stands for, its words, and a grey word after them. */
 export interface PanelChoice<T> {
   value: T;
@@ -7,9 +10,9 @@ export interface PanelChoice<T> {
   detail?: string;
   /**
    * A round picture before the words: a person's (profileFace) where the
-   * choices are people, or `settings` for a row beside them that is not one.
+   * choices are people, or an icon for a row beside them that is not one.
    */
-  face?: { picture: string; background: string; own: boolean } | 'settings';
+  face?: { picture: string; background: string; own: boolean } | PanelIcon;
 }
 
 /** How several are chosen: a line on what the order means, how many at least and at most. */

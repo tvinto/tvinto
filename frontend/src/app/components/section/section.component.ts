@@ -24,6 +24,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { DescriptionReaderService } from '../description-reader/description-reader.component';
 import {
   lucideArrowLeft,
+  lucideArrowDownWideNarrow,
   lucideArrowUpDown,
   lucideBell,
   lucideChevronDown,
@@ -311,6 +312,7 @@ const GUIDE_HOURS_SHOWN = 2;
     provideIcons({
       lucideCircleDot, lucideCircleStop, lucideInfo,
       lucideArrowLeft,
+      lucideArrowDownWideNarrow,
       lucideArrowUpDown,
       lucideBell,
       lucideChevronDown,
@@ -629,25 +631,41 @@ export class SectionComponent {
   private readonly picker = viewChild(CategoryPickerComponent);
 
   /**
-   * What the collapsed rail says, set vertically: the category you are in.
-   *
-   * The rail is 80 pixels of otherwise empty edge, and TV-N-1a gives it this
-   * job so "the screen states both where you are and what Left does". Without
-   * the name, collapsing the list would take away the only thing on screen
-   * saying which of 830 categories these channels belong to.
+   * What a category's own menu offers, held or with Menu: the picker's three
+   * buttons, which a remote deep in a list of sixty reached only by climbing
+   * all of it.
    */
-  readonly railName = computed(() => {
-    if (this.searching()) {
-      return t('nav.search');
+  async openCategoryMenu(categoryId: string): Promise<void> {
+    const picker = this.picker();
+    if (!picker) {
+      return;
     }
-    if (this.selectedCategory() === this.FAVORITES_CATEGORY) {
-      return t('cat.favourites');
+    const name = categoryId === this.FAVORITES_CATEGORY ? t('cat.favourites') : withoutTags(this.store.categories().find(one => String(one.category_id) === categoryId)?.category_name ?? '');
+    const setup = this.canChangeSetup();
+    const key = this.focusedKey();
+    const picked = await this.panels.choose<string>(
+      name,
+      [
+        { value: 'filter', label: t('cat.filterTitle'), face: 'filter' as const },
+        ...(setup
+          ? [
+              { value: 'arrange', label: t('arrange.categories'), face: 'arrange' as const },
+              { value: 'hide', label: t('lock.manage'), face: 'hide' as const }
+            ]
+          : [])
+      ],
+      ''
+    );
+    if (picked?.value === 'filter') {
+      picker.focusFilter();
+    } else if (picked?.value === 'arrange') {
+      this.openReorder('category');
+    } else if (picked?.value === 'hide') {
+      await picker.startManaging();
+    } else if (key) {
+      this.tvNavigation.focusItem(key);
     }
-    const found = this.store
-      .categories()
-      .find(category => String(category.category_id) === this.selectedCategory());
-    return found ? withoutTags(found.category_name) : '';
-  });
+  }
 
   /**
    * Where focus was in the guide when the drawer opened, so Right can give it
@@ -911,7 +929,7 @@ export class SectionComponent {
   /** "until 21:00", from a programme's "20:45 – 21:00". */
   untilOf(time: string): string {
     const parts = time.split('–');
-    return parts.length > 1 ? 'until ' + parts[1].trim() : '';
+    return parts.length > 1 ? t('sport.until', { time: parts[1].trim() }) : '';
   }
 
   readonly streamRows = computed<Stream[][]>(() => {
@@ -1402,8 +1420,14 @@ export class SectionComponent {
       () => this.closeDrawer()
     );
 
-    this.back.bindTo(computed(() => !!this.frontList() && !this.browsing()), () => this.closeFrontList());
-    this.back.bindTo(this.browsing, () => this.leaveBrowsing());
+    this.back.bindTo(computed(() => !!this.frontList() && !this.browsing()), () => this.closeFrontList(), { page: true });
+    // Live TV has no front page behind its guide, so nothing to go back to
+    // there but the page before.
+    this.back.bindTo(
+      computed(() => this.browsing() && (this.type() !== 'live' || !this.selectedCategory())),
+      () => this.leaveBrowsing(),
+      { page: true }
+    );
 
     // The categories are a level of the drawer only while this screen is
     // showing them. Left goes straight to the navigation everywhere else, and
@@ -1676,8 +1700,14 @@ export class SectionComponent {
       });
     }
     this.xtreamService.getFavorites(type).subscribe({
-      next: streams => this.favorites.set(streams),
-      error: () => this.favorites.set([])
+      next: streams => {
+        this.favorites.set(streams);
+        this.favouritesRead.set(type);
+      },
+      error: () => {
+        this.favorites.set([]);
+        this.favouritesRead.set(type);
+      }
     });
     this.xtreamService.getFavoriteIds(type).subscribe({
       next: ids => this.favoriteIds.set(new Set(ids)),
@@ -2003,7 +2033,15 @@ export class SectionComponent {
 
     if (categoryId === this.FAVORITES_CATEGORY) {
       this.xtreamService.getFavorites(type).subscribe({
-        next: streams => this.store['setStreams'](streams),
+        next: streams => {
+          this.store['setStreams'](streams);
+          // The favourites come from this device, not through the store's own
+          // load, which is what reads the guide: every channel in them said it
+          // had none (1 January).
+          if (type === 'live') {
+            this.store.rereadGuideForVisible();
+          }
+        },
         error: err => console.error('Failed to load favourites', err)
       });
       return;
@@ -2269,6 +2307,47 @@ export class SectionComponent {
     } catch {
       return null;
     }
+  });
+
+  /** The library whose favourites have been read, whether or not there were any. */
+  private readonly favouritesRead = signal<StreamType | null>(null);
+
+  /**
+   * Live TV opens on its guide (1 January): the category last left here, else
+   * the favourites, else the first in the list. It had a front page of its own,
+   * which on a television was a title, two buttons and an empty screen, one
+   * press before the page somebody came for. What was on it is on For You, and
+   * in the row above the guide.
+   *
+   * Also after whatever was open is no longer there to be: a category just
+   * locked, a search cleared.
+   */
+  private readonly opensOnTheGuide = effect(() => {
+    const ready =
+      this.type() === 'live' &&
+      !this.browsing() &&
+      this.store.selectedType() === 'live' &&
+      this.store.categoriesLoaded() &&
+      this.favouritesRead() === 'live' &&
+      // A channel another page asked for is playing, or about to: after it.
+      !this.showPlayer() &&
+      !this.starting() &&
+      !this.leaving();
+    if (!ready) {
+      return;
+    }
+    const favourites = this.favorites().length ? this.FAVORITES_CATEGORY : undefined;
+    const last = this.lastCategory()?.id;
+    const first = (last === this.FAVORITES_CATEGORY ? favourites : last) ?? favourites ?? this.store.categories()[0]?.category_id;
+    if (first === undefined) {
+      return;
+    }
+    untracked(() => {
+      if (this.drawer() === 'closed') {
+        this.landOnFirstChannel();
+      }
+      this.onCategorySelected(String(first));
+    });
   });
 
   /** Into the categories: where this library was last left, or the first in the list. */

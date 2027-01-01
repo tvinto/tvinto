@@ -1,11 +1,22 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, untracked } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck, lucideSettings } from '@ng-icons/lucide';
+import { lucideArrowUpDown, lucideCalendarDays, lucideCheck, lucideChevronRight, lucideEyeOff, lucideMoon, lucideSearch, lucideSettings, lucideSun } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { TPipe } from '../pipes/t.pipe';
 import { BackButtonService } from '../services/back-button.service';
 import { FocusScopeDirective } from '../directives/focus-scope.directive';
-import { ChoicePanelService, PanelRequest } from './choice-panel.service';
+import { ChoicePanelService, PanelChoice, PanelIcon, PanelRequest } from './choice-panel.service';
+
+const ICONS: Record<PanelIcon, string> = {
+  settings: 'lucideSettings',
+  guides: 'lucideCalendarDays',
+  light: 'lucideSun',
+  dark: 'lucideMoon',
+  filter: 'lucideSearch',
+  arrange: 'lucideArrowUpDown',
+  hide: 'lucideEyeOff',
+  open: 'lucideChevronRight'
+};
 
 /**
  * The panel itself (ChoicePanelService), mounted once beside the other
@@ -18,7 +29,7 @@ import { ChoicePanelService, PanelRequest } from './choice-panel.service';
   selector: 'app-choice-panel',
   standalone: true,
   imports: [NgIcon, FocusScopeDirective, HlmButton, TPipe],
-  providers: [provideIcons({ lucideCheck, lucideSettings })],
+  providers: [provideIcons({ lucideArrowUpDown, lucideCalendarDays, lucideCheck, lucideChevronRight, lucideEyeOff, lucideMoon, lucideSearch, lucideSettings, lucideSun })],
   template: `
     @if (shown(); as request) {
       <div
@@ -88,9 +99,9 @@ import { ChoicePanelService, PanelRequest } from './choice-panel.service';
                   </span>
                 }
                 @if (choice.face; as face) {
-                  @if (face === 'settings') {
-                    <span class="choice-row-face choice-row-face-icon" aria-hidden="true"><ng-icon name="lucideSettings" /></span>
-                  } @else {
+                  @if (iconOf(face); as icon) {
+                    <span class="choice-row-face choice-row-face-icon" aria-hidden="true"><ng-icon [name]="icon" /></span>
+                  } @else if (pictureOf(face); as face) {
                     <span class="choice-row-face" [style.background]="face.background" aria-hidden="true">
                       <img [src]="face.picture" alt="" [class.choice-row-face-own]="face.own" draggable="false" />
                     </span>
@@ -121,6 +132,14 @@ export class ChoicePanelComponent {
     return request?.many ? (request.value as readonly unknown[]) : [];
   });
   readonly full = computed(() => this.picked().length >= (this.shown()?.many?.max ?? Infinity));
+
+  iconOf(face: NonNullable<PanelChoice<unknown>['face']>): string | null {
+    return typeof face === 'string' ? ICONS[face] : null;
+  }
+
+  pictureOf(face: NonNullable<PanelChoice<unknown>['face']>) {
+    return typeof face === 'string' ? null : face;
+  }
 
   /** 1 for the first chosen, 0 for one not chosen. */
   place(value: unknown): number {

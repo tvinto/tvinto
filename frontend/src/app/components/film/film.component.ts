@@ -217,6 +217,12 @@ export class FilmComponent {
       this.left = new AbortController();
       this.ref = params.get('id') ?? '';
       this.hint = { ...(history.state as { film?: FilmHint } | null)?.film, name: route.snapshot.queryParamMap.get('name') ?? undefined };
+      // From one film's page to another's the card pressed goes with the page,
+      // and a remote was left with nothing: this lets the new page be landed on.
+      const pressed = document.activeElement;
+      if (this.page() && pressed instanceof HTMLElement && pressed.closest('[data-film-page]')) {
+        pressed.blur();
+      }
       this.page.set(null);
       this.moreLikeThis.set([]);
       this.collection.set(null);

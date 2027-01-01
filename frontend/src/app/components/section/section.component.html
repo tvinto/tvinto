@@ -26,10 +26,12 @@
              to this library (SR-TV-3). A pill since round 14 (DS-TV-6), not a
              square field in the corner. Not on a computer, whose field is in
              the top bar (SR-D-1). -->
+        @if (type() !== "live") {
         <button hlmBtn type="button" data-library-search [attr.aria-label]="searchPlaceholder()" (click)="openSearch()">
           <ng-icon name="lucideSearch" aria-hidden="true" />
           {{ 'nav.search' | t }}
         </button>
+        }
       </div>
     </header>
 
@@ -562,33 +564,63 @@
        having to grow a `tv:` variant that means nothing on a desktop. -->
   <div data-tv-pane class="flex h-full flex-col gap-3 p-4 sm:p-5" appSpotlightHost #gridSpot="spotlightHost">
     <!-- The title row, as TV-1 heads the screen: where you are, how much of it
-         has a guide, and the three ways of looking at it on the right. Sort,
-         arrange and refresh sit beside those rather than on a row of their
-         own, which cost a guide row on a television. -->
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-2" data-tv-title-row>
-      <button hlmBtn variant="quiet" size="sm" type="button" data-screen-back (click)="leaveBrowsing()">
-        <ng-icon name="lucideArrowLeft" size="16" />
-        {{ title() }}
-      </button>
+         has a guide, and the ways of looking at it on the right. It is also
+         what Back brings a remote to from anywhere in the list under it
+         (data-tv-controls), so everything done to the list is in this row. -->
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2" data-tv-title-row data-tv-controls>
+      @if (type() !== "live" || !selectedCategory()) {
+        <button hlmBtn variant="quiet" size="sm" type="button" data-screen-back (click)="leaveBrowsing()">
+          <ng-icon name="lucideArrowLeft" size="16" />
+          {{ title() }}
+        </button>
+      }
 
-      <h1 class="hidden min-w-0 truncate text-xl font-semibold tracking-tight md:block">{{ browseTitle() }}</h1>
+      @if (television() && selectedCategory()) {
+        <!-- On a television the categories are shut until asked for; this says
+             which one this is, and opens them. -->
+        <h1 class="contents">
+          <button
+            type="button"
+            class="tab"
+            data-tv-category
+            data-tv-controls-first
+            data-focus-key="tools-category"
+            [attr.aria-label]="('cat.categories' | t) + ': ' + browseTitle()"
+            (click)="openDrawer()"
+          >
+            <span class="min-w-0 truncate">{{ browseTitle() }}</span>
+            <ng-icon name="lucideChevronDown" aria-hidden="true" />
+          </button>
+        </h1>
+      } @else {
+        <h1 class="hidden min-w-0 truncate text-xl font-semibold tracking-tight md:block">{{ browseTitle() }}</h1>
+      }
       <!--
         The same words on a phone, but as a button: the sidebar that switches
         category is a desktop thing, and going back to the list and in again
         was the only way across. Now the category says so and opens the list.
       -->
-      <button
-        type="button"
-        data-phone-only
-        class="min-w-0 items-center gap-1 text-left text-xl font-semibold tracking-tight"
-        [attr.aria-haspopup]="selectedCategory() ? 'dialog' : null"
-        (click)="selectedCategory() && showCategorySheet.set(true)"
-      >
-        <span class="min-w-0 truncate">{{ browseTitle() }}</span>
-        @if (selectedCategory()) {
-          <ng-icon name="lucideChevronDown" size="16" class="shrink-0 text-muted-foreground" />
+      <div class="w-full items-center gap-1" data-phone-only data-phone-head>
+        <button
+          type="button"
+          class="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 text-left text-xl font-semibold tracking-tight"
+          [attr.aria-haspopup]="selectedCategory() ? 'dialog' : null"
+          (click)="selectedCategory() && showCategorySheet.set(true)"
+        >
+          <span class="min-w-0 truncate">{{ browseTitle() }}</span>
+          @if (selectedCategory()) {
+            <ng-icon name="lucideChevronDown" size="18" class="shrink-0 text-muted-foreground" />
+          }
+        </button>
+        @if (type() === "live" && recordings.available()) {
+          <button hlmBtn variant="quiet" size="icon" type="button" [attr.aria-label]="'recordings.title' | t" (click)="openRecordings()">
+            <ng-icon name="lucideCircleDot" size="20" aria-hidden="true" />
+          </button>
         }
-      </button>
+        <button hlmBtn variant="quiet" size="icon" type="button" data-phone-sort [attr.aria-label]="('search.sort' | t) + ': ' + streamSortLabel()" (click)="chooseStreamSort()">
+          <ng-icon name="lucideArrowUpDown" size="20" aria-hidden="true" />
+        </button>
+      </div>
       @if (!store.loading()) {
         <span class="text-sm text-muted-foreground" data-browse-counts>{{ browseCounts() }}</span>
       }
@@ -670,10 +702,13 @@
       }
 
       <!-- P-2, P-4, P-7: on a phone the controls give way to three chips. -->
+      <div class="w-full" data-phone-only data-phone-filter>
+        <ng-container *ngTemplateOutlet="filterField" />
+      </div>
       <div class="w-full gap-2 overflow-x-auto" data-phone-only data-phone-chips>
         <button
           type="button"
-          class="chip shrink-0"
+          class="tab"
           [attr.aria-pressed]="quickFilter() === 'all'"
           (click)="quickFilter.set('all')"
         >
@@ -682,7 +717,7 @@
         @if (type() === "live") {
         <button
           type="button"
-          class="chip shrink-0"
+          class="tab"
           [attr.aria-pressed]="quickFilter() === 'now'"
           (click)="quickFilter.set('now')"
         >
@@ -691,7 +726,7 @@
         } @else {
         <button
           type="button"
-          class="chip shrink-0"
+          class="tab"
           [attr.aria-pressed]="quickFilter() === 'progress'"
           (click)="quickFilter.set('progress')"
         >
@@ -700,17 +735,13 @@
         }
         <button
           type="button"
-          class="chip shrink-0"
+          class="tab"
+          [attr.aria-label]="'cat.favourites' | t"
           [attr.aria-pressed]="quickFilter() === 'fav'"
           (click)="quickFilter.set('fav')"
         >
-          ★ {{ quickCounts().fav }}
-        </button>
-        <!-- A short name on the chip, so the row fits a phone; the full names
-             are in the panel it opens (DS-P-4). -->
-        <button type="button" class="chip shrink-0" data-phone-sort [attr.aria-label]="'search.sort' | t" (click)="chooseStreamSort()">
-          <ng-icon name="lucideArrowUpDown" aria-hidden="true" />
-          {{ 'section.sortShort.' + shownStreamSort() | t }}
+          <ng-icon name="lucideStar" aria-hidden="true" />
+          {{ quickCounts().fav }}
         </button>
       </div>
 
@@ -724,68 +755,75 @@
         arranges. Up from the first channel reaches it.
       -->
 
-      <ng-template #streamControls>
-        <!-- The sort as a pill that opens the panel (DS-TV-6), not a dropdown. -->
-        <button hlmBtn size="sm" type="button" id="streamSort" [attr.aria-label]="('search.sort' | t) + ': ' + streamSortLabel()" (click)="chooseStreamSort()">
-          <ng-icon name="lucideArrowUpDown" aria-hidden="true" />
-          {{ streamSortLabel() }}
+      <div class="ml-auto flex flex-wrap items-center gap-2" data-desktop-rail>
+        <!-- The sort as a pill that opens the panel (DS-TV-6), not a dropdown.
+             Its name is the sort in use; on a television the three that act on
+             the list are icons, each saying its name while the remote is on it. -->
+        <button
+          hlmBtn
+          size="sm"
+          type="button"
+          id="streamSort"
+          data-tv-icon
+          data-tv-says
+          [attr.aria-label]="('search.sort' | t) + ': ' + streamSortLabel()"
+          [title]="'search.sort' | t"
+          (click)="chooseStreamSort()"
+        >
+          <ng-icon name="lucideArrowDownWideNarrow" aria-hidden="true" />
+          <span data-tv-icon-word>{{ streamSortLabel() }}</span>
         </button>
         @if (canChangeSetup()) {
           <button
             hlmBtn
-           
-            size="sm"
+            size="icon"
             type="button"
+            data-tv-icon
+            data-tv-says
             data-arrange-streams
             (click)="openReorder('stream')"
             [disabled]="!store.streams().length"
+            [title]="'cat.arrange' | t"
+            [attr.aria-label]="'cat.arrange' | t"
           >
-            <ng-icon name="lucideArrowUpDown" size="14" />
-            {{ 'cat.arrange' | t }}
+            <ng-icon name="lucideArrowUpDown" size="16" aria-hidden="true" />
           </button>
         }
-      </ng-template>
-
-      <div class="ml-auto flex flex-wrap items-center gap-2" data-desktop-rail>
-        <span class="flex flex-wrap items-center gap-2" data-stream-controls>
-          <ng-container *ngTemplateOutlet="streamControls" />
-        </span>
         @if (type() === "live" && listView()) {
           <button
             hlmBtn
-            variant="quiet"
             size="icon"
             type="button"
+            data-tv-icon
+            data-tv-says
             (click)="refreshGuide()"
             [title]="'section.refreshGuide' | t"
             [attr.aria-label]="'section.refreshGuide' | t"
           >
-            <ng-icon name="lucideRefreshCw" size="16" />
+            <ng-icon name="lucideRefreshCw" size="16" aria-hidden="true" />
           </button>
         }
 
-        <!-- Guide and Grid as two chips with the one in use checked, and Search
-             a pill of its own (DS-TV-6), where they were a boxed group of
-             three. -->
+        <!-- Guide and Grid: one thing seen two ways, so one control. -->
         @if (type() === "live") {
-          <div class="flex items-center gap-2" role="group" [attr.aria-label]="'section.view' | t">
-            <button type="button" class="chip" [attr.aria-pressed]="listView()" (click)="showGuide()">{{ 'section.guide' | t }}</button>
-            <button type="button" class="chip" [attr.aria-pressed]="!listView()" (click)="showGrid()">{{ 'section.grid' | t }}</button>
+          <div class="segments" role="group" [attr.aria-label]="'section.view' | t">
+            <button type="button" class="tab" [attr.aria-pressed]="listView()" (click)="showGuide()">{{ 'section.guide' | t }}</button>
+            <button type="button" class="tab" [attr.aria-pressed]="!listView()" (click)="showGrid()">{{ 'section.grid' | t }}</button>
           </div>
         }
-        <button hlmBtn size="sm" type="button" (click)="openSearch()">
-          <ng-icon name="lucideSearch" aria-hidden="true" />
-          {{ 'nav.search' | t }}
-        </button>
+        @if (type() === "live" && recordings.available()) {
+          <button hlmBtn size="sm" type="button" data-recordings-link (click)="openRecordings()">
+            <ng-icon name="lucideCircleDot" aria-hidden="true" />
+            {{ 'recordings.title' | t }}
+          </button>
+        }
+        <div class="w-full sm:w-64" data-tv-filter [attr.data-open]="searchTerm() ? '' : null">
+          <ng-container *ngTemplateOutlet="filterField" />
+        </div>
+      </div>
 
-        <form
-          [formGroup]="form"
-          class="field-wrap w-full sm:w-72"
-          data-tv-filter
-          [attr.data-open]="searchTerm() ? '' : null"
-          (ngSubmit)="searchStreams()"
-          (submit)="$event.preventDefault()"
-        >
+      <ng-template #filterField>
+        <form [formGroup]="form" class="field-wrap w-full" (ngSubmit)="searchStreams()" (submit)="$event.preventDefault()">
           <ng-icon name="lucideSearch" class="field-search-icon" aria-hidden="true" />
           <input
             hlmInput
@@ -801,7 +839,7 @@
             </button>
           }
         </form>
-      </div>
+      </ng-template>
     </div>
 
     <div
@@ -819,20 +857,15 @@
            what stops the arrows wandering back out into the guide by geometry:
            with it, a Right that finds nothing to its right arrives at
            onPanelKey as an unprevented press, which is the one that closes.
-           Closed, this is the 80px rail and holds no controls at all -- an
-           affordance, not something to land on. -->
+           Closed, it is not on a television's screen at all: the button at the
+           head of the page says which category this is. -->
       <aside
         data-tv-sidebar
         class="rounded-2xl bg-card hidden min-h-0 flex-col p-3 md:flex"
         [attr.data-focus-scope]="drawerState() === 'categories' ? '' : null"
         (keydown)="onPanelKey($event)"
       >
-        @if (drawerState() === 'closed') {
-          <span data-tv-drawer-rail aria-hidden="true">
-            <span data-tv-drawer-arrow>◄</span>
-            <span data-tv-drawer-name>{{ railName() }}</span>
-          </span>
-        } @else {
+        @if (drawerState() !== 'closed') {
           <app-category-picker
             [categories]="store.categories()"
             [type]="type()"
@@ -844,8 +877,8 @@
             [compact]="true"
             (selectionChange)="chooseCategory($event)"
             (arrange)="openReorder('category')"
+            (menu)="openCategoryMenu($event)"
           />
-
         }
       </aside>
 
@@ -901,21 +934,27 @@
                         }
                       </span>
                       <span class="min-w-0 flex-1">
-                        <span class="block truncate text-sm font-semibold">
-                          {{ card.display.title }}
-                          @if (card.display.tags) {
-                            <span class="text-[10px]">{{ card.display.tags }}</span>
-                          }
-                        </span>
+                        <!-- What is on first: it is what the list is read for. -->
                         @if (card.now(); as now) {
-                          <span class="block truncate text-xs">
-                            <span class="text-muted-foreground">{{ now.title }}</span>
+                          <span class="block truncate text-[0.9375rem] font-semibold">{{ now.title }}</span>
+                          <span class="flex items-baseline gap-2 text-[0.8125rem] text-muted-foreground">
+                            <span class="min-w-0 truncate">{{ card.display.title }}</span>
+                            @if (card.display.tags) {
+                              <span class="shrink-0 text-[10px]">{{ card.display.tags }}</span>
+                            }
+                            <span class="ml-auto shrink-0">{{ now.left || card.until() }}</span>
                           </span>
-                          <span class="block truncate text-xs text-muted-foreground">
-                            {{ now.left }}{{ now.left && card.until() ? " · " : "" }}{{ card.until() }}
+                          <span class="mt-1.5 block h-[3px] overflow-hidden rounded-full bg-[var(--glass-strong)]" aria-hidden="true">
+                            <span class="block h-full rounded-full bg-on-air" [style.width.%]="now.percent"></span>
                           </span>
                         } @else {
-                          <span class="block truncate text-xs text-dim-foreground">
+                          <span class="block truncate text-[0.9375rem] font-semibold">
+                            {{ card.display.title }}
+                            @if (card.display.tags) {
+                              <span class="text-[10px]">{{ card.display.tags }}</span>
+                            }
+                          </span>
+                          <span class="block truncate text-[0.8125rem] text-dim-foreground">
                             {{ (card.hasGuide ? 'section.nothingOnNow' : 'section.noGuideTap') | t }}
                           </span>
                         }
