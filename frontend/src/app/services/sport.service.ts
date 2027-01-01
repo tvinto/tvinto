@@ -90,7 +90,7 @@ export class SportService {
         best.set(copies, orderCopies(kept, this.yourLanguages.languages(), stream => ({ name: stream.name, category: categoryOf(stream) }), prefer4k)[0]);
       }
       const channel = best.get(copies);
-      return channel ? [{ ...programme, channel, channelKey: String(channel.stream_id) }] : [];
+      return channel ? [{ ...programme, programme, channel, channelKey: String(channel.stream_id) }] : [];
     });
   });
 
