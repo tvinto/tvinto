@@ -1599,14 +1599,15 @@ export class SectionComponent {
         this.play({ ...film, containerExtension: film.containerExtension ?? entry.containerExtension ?? undefined }, resumePosition(entry));
         return;
       }
-      // From Search: the channel keys step through what that search found,
-      // so the player opens in the live layout with somewhere to go (the
+      // From Search or Sport: the channel keys step through what that page
+      // showed, so the player opens in the live layout with somewhere to go (the
       // owner, 31 October) rather than with the favourites, or nothing.
-      const found = (history.state as { channels?: Stream[] } | null)?.channels;
-      if (kind === 'search' && type === 'live' && Array.isArray(found) && found.length > 1) {
+      const from = history.state as { channels?: Stream[]; channelsTitle?: string } | null;
+      const found = from?.channels;
+      if (kind === 'search' && type === 'live' && Array.isArray(found) && found.length > (from?.channelsTitle ? 0 : 1)) {
         const chosen = found.find(candidate => String(candidate.stream_id) === itemId) ?? stream;
         this.channelList = found.map(item => this.asPlayingItem(item, 'live'));
-        this.channelListTitle = t('nav.search');
+        this.channelListTitle = from?.channelsTitle ?? t('nav.search');
         this.play(this.asPlayingItem(chosen, 'live'), 0);
         return;
       }

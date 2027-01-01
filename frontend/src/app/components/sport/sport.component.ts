@@ -201,7 +201,26 @@ export class SportComponent {
     const cards = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-sport-card]'));
     cards.find(card => card.dataset['focusKey'] === `sport-${item.key}`)?.focus({ preventScroll: true });
     const { stream_id, name, stream_icon } = airing.channel;
-    void this.router.navigate(['/tv'], { queryParams: { play: String(stream_id), kind: 'search', name, icon: stream_icon ?? '', return: 1 } });
+    void this.router.navigate(['/tv'], {
+      queryParams: { play: String(stream_id), kind: 'search', name, icon: stream_icon ?? '', return: 1 },
+      state: { channels: this.channelsFrom(item, airing.channel), channelsTitle: t('nav.sport') }
+    });
+  }
+
+  /**
+   * What the channel keys step through: the matches on now in the page's
+   * order, one channel each, which is the picked one for the match opened.
+   */
+  private channelsFrom(opened: SportItem<Stream>, picked: Stream): Stream[] {
+    const now = Date.now();
+    const channels = new Map<string, Stream>();
+    for (const item of this.shown().flatMap(section => section.items)) {
+      const channel = item.key === opened.key ? picked : item.airings.find(airing => airing.start <= now && airing.stop > now)?.channel;
+      if (channel && !channels.has(String(channel.stream_id))) {
+        channels.set(String(channel.stream_id), channel);
+      }
+    }
+    return [...channels.values()].slice(0, 200);
   }
 
   private async pick(item: SportItem<Stream>, airings: Airing<Stream>[], question: string): Promise<Airing<Stream> | null> {

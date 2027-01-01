@@ -25,6 +25,8 @@ describe('sportOf', () => {
   it('falls back on the category, and knows when it does not know', () => {
     expect(sportOf({ title: 'Inter - Lazio', category: 'Fudbal' })).toBe('football');
     expect(sportOf({ title: 'Dnevnik', category: 'Vijesti' })).toBeNull();
+    expect(sportOf({ title: 'Spužva Bob Skockani' })).toBeNull();
+    expect(sportOf({ title: 'Bob – Svjetski Kup, Altenberg (m)' })).toBe('winter');
     expect(sportNamed('Stolni tenis: Europsko prvenstvo')).toBeNull();
   });
 
