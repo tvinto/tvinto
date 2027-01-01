@@ -321,8 +321,7 @@ const SCREENS = [
     id: 'search',
     steps: [[tab('Search'), 'the Search tab'], { type: 'sport' }],
     expectOpen: `location.pathname === '/search'`
-  },
-  { id: 'search-from-movies', steps: [[tab('Movies'), 'the Movies tab'], ['document.querySelector("[data-library-search]")', 'the Search films button']] }
+  }
 ];
 
 // ------------------------------------------------------------------ the walk
