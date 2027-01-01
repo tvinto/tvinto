@@ -1054,6 +1054,15 @@ export class TvNavigationService {
     const origin = shownBesideTheNames(from, from.getBoundingClientRect());
     const could = this.couldWin(origin, from, direction);
 
+    // Along the controls: the next of them, however far across. From the
+    // category on the left, a programme in the guide below was nearer than the
+    // sort at the far right, and Right left the row it was going along.
+    const controls = from.closest<HTMLElement>(CONTROLS);
+    if (controls && (direction === 'left' || direction === 'right')) {
+      const along = this.reachable(undefined, could).filter(({ element }) => controls.contains(element));
+      return this.nearestAmong(origin, from, direction, along);
+    }
+
     // Right from a channel's name in the guide: what is on now, not the first
     // programme past the names -- which, with the guide reaching back into
     // catch-up, is one that has finished.

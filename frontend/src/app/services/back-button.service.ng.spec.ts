@@ -1,4 +1,5 @@
 import { Location } from '@angular/common';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { App } from '@capacitor/app';
 import { BackButtonService } from './back-button.service';
@@ -88,5 +89,60 @@ describe('BackButtonService', () => {
 
     expect(close).toHaveBeenCalled();
     expect(App.exitApp).not.toHaveBeenCalled();
+  });
+
+  // The remote, 1 January: from deep in a list, the controls above it are one press away.
+  describe('on a remote', () => {
+    const remote = (state: { atControls: boolean; fromMenu: boolean }) => {
+      const went: string[] = [];
+      return {
+        went,
+        useRemote: {
+          toControls: () => (state.atControls ? false : ((state.atControls = true), went.push('controls'), true)),
+          fromMenu: () => state.fromMenu,
+          toMenu: () => (went.push('menu'), true)
+        }
+      };
+    };
+
+    it('goes to the controls first, and only then back a page', () => {
+      const service = at('/film/1', 3);
+      const { went, useRemote } = remote({ atControls: false, fromMenu: false });
+      service.useRemote(useRemote);
+
+      pressBack({ canGoBack: true });
+      expect(went).toEqual(['controls']);
+      expect(location.back).not.toHaveBeenCalled();
+
+      pressBack({ canGoBack: true });
+      expect(location.back).toHaveBeenCalled();
+    });
+
+    it('closes a dialog before it goes to the controls, and a page after', () => {
+      const service = at('/tv', 3);
+      const { went, useRemote } = remote({ atControls: false, fromMenu: false });
+      service.useRemote(useRemote);
+      const leaveCategory = jest.fn(() => void went.push('category'));
+      TestBed.runInInjectionContext(() => service.bindTo(signal(true), leaveCategory, { page: true }));
+      TestBed.tick();
+      service.whileOpen(() => void went.push('dialog'));
+
+      pressBack({ canGoBack: true });
+      pressBack({ canGoBack: true });
+      pressBack({ canGoBack: true });
+
+      expect(went).toEqual(['dialog', 'controls', 'category']);
+    });
+
+    it('opens the menu from a page the menu opened, whatever was visited before', () => {
+      const service = at('/movies', 7);
+      const { went, useRemote } = remote({ atControls: true, fromMenu: true });
+      service.useRemote(useRemote);
+
+      pressBack({ canGoBack: true });
+
+      expect(went).toEqual(['menu']);
+      expect(location.back).not.toHaveBeenCalled();
+    });
   });
 });

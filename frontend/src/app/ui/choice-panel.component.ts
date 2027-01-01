@@ -41,6 +41,7 @@ const ICONS: Record<PanelIcon, string> = {
         aria-modal="true"
         [attr.aria-labelledby]="'panel-title-' + request.id"
         (click)="dismiss(request)"
+        (keydown.escape)="$event.stopPropagation(); dismiss(request)"
       >
         <div class="panel" (click)="$event.stopPropagation()">
           <h2 class="panel-title" [id]="'panel-title-' + request.id">{{ request.title }}</h2>

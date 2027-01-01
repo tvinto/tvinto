@@ -323,13 +323,13 @@
               <div class="flex items-baseline gap-3">
                 <h2 class="nx-row-title">
                   {{ 'fy.popularWeek' | t }}
-                  <span class="ml-1 font-normal text-dim-foreground normal-case">{{ 'fy.popularWeekWhere' | t }}</span>
+                  <span class="ml-1 hidden font-normal text-dim-foreground normal-case md:inline">{{ 'fy.popularWeekWhere' | t }}</span>
                 </h2>
                 <span class="ml-auto flex gap-2" data-fy-popular-links>
                   <a hlmBtn size="sm" [routerLink]="['/for-you/popular', 'movie']">{{ 'fy.allFilms' | t }}</a>
                   <a hlmBtn size="sm" [routerLink]="['/for-you/popular', 'tv']">{{ 'fy.allShows' | t }}</a>
                 </span>
-                <a class="ml-auto min-h-11 items-center px-2 text-sm font-semibold text-muted-foreground" data-phone-only [routerLink]="['/for-you/popular', 'movie']">{{ 'fy.seeAll' | t }}</a>
+                <a class="ml-auto min-h-11 shrink-0 items-center px-2 text-sm whitespace-nowrap font-semibold text-muted-foreground" data-phone-only [routerLink]="['/for-you/popular', 'movie']">{{ 'fy.seeAll' | t }}</a>
               </div>
               <div class="flex gap-3 overflow-x-auto pb-2" data-tv-rail>
                 @for (card of popular(); track card.item.kind + card.item.id) {
