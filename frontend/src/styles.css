@@ -897,9 +897,23 @@ html:not(.tv) [data-arrange-rows] {
 }
 
 /* A page the board draws edge to edge, which the desktop caps for reading. */
+/* Every page begins at the same place on the left: 24 on a computer, 16 on a
+   phone, and on a television beside the menu's rail, which is a margin itself. */
+.page-width {
+  width: 100%;
+  padding-inline: 1rem;
+}
+@media (min-width: 640px) {
+  .page-width {
+    padding-inline: 1.5rem;
+  }
+}
+.tv .page-width {
+  padding-inline: 1.25rem 3rem;
+}
 .tv [data-tv-wide] {
   max-width: none;
-  padding: 1.5rem 3rem;
+  padding-block: 1.5rem;
 }
 
 .tv [data-tv-show-poster] {
@@ -1482,32 +1496,42 @@ html.tv ::-webkit-scrollbar {
   background: transparent;
 }
 
-/* For You (FY-TV, FY-D, FY-P).
-
-   The ways in and the favourites are rows on a television and a phone and a
-   side column on a desktop, so each is drawn twice and one copy shown. */
-[data-fy-inline] {
-  display: none;
-}
-:root.tv [data-fy-inline],
-:root:not(.tv) [data-for-you] [data-fy-inline] {
+/* The favourite channels on now, on For You: a grid, as many as fit in two rows. */
+[data-fy-rail] {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
 }
-:root.tv section[data-fy-inline],
-:root:not(.tv) [data-for-you] section[data-fy-inline]:not(.grid) {
-  display: flex;
-}
-@media (min-width: 1024px) {
-  :root:not(.tv) [data-for-you] [data-fy-inline],
-  :root:not(.tv) [data-for-you] section[data-fy-inline]:not(.grid) {
-    display: none;
+@media (min-width: 1200px) {
+  [data-fy-rail] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-.tv [data-fy-side] {
-  display: none;
+.tv [data-fy-rail] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
 }
-.tv [data-fy-columns] {
-  grid-template-columns: minmax(0, 1fr);
+/* The way to all of them: beside the heading for a pointer, after the grid for
+   a remote, whose Down would otherwise meet it before the channels. */
+[data-fy-all-channels] {
+  position: absolute;
+  top: -0.25rem;
+  right: 0;
+}
+.tv [data-fy-all-channels] {
+  position: static;
+  align-self: flex-start;
+}
+.tv [data-fy-channel] {
+  padding: 1.125rem;
+  gap: 1.125rem;
+}
+.tv [data-fy-channel-logo] {
+  width: 5rem;
+  height: 5rem;
+}
+.tv [data-fy-channel-bar] {
+  height: 0.3125rem;
 }
 
 /* A television's cards at FY-TV's size: 340x150, the ways in a row of four.
@@ -1621,39 +1645,16 @@ html.tv ::-webkit-scrollbar {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-.tv [data-fy-way] {
-  padding-block: 1.75rem;
-}
-.tv [data-for-you] section.grid[data-fy-inline] {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-/* A phone: every rail a list, in the same order (FY-P). */
+/* A phone: one channel to a line (FY-P). */
 @media (max-width: 767px), (max-height: 379px) {
-  :root:not(.tv) [data-for-you] [data-fy-rail] {
-    flex-direction: column;
-    overflow: visible;
+  :root:not(.tv) [data-fy-rail] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
   }
-  /* A short list per rail, as FY-P draws it; the rest is a tab away. */
-  :root:not(.tv) [data-for-you] [data-fy-rail] > :nth-child(n + 5) {
-    display: none;
+  :root:not(.tv) [data-fy-all-channels] {
+    position: static;
+    align-self: flex-start;
   }
-  :root:not(.tv) [data-for-you] [data-fy-rail] > [data-fy-item],
-  :root:not(.tv) [data-for-you] [data-fy-rail] > [data-fy-card],
-  :root:not(.tv) [data-for-you] [data-fy-item] > [data-fy-card] {
-    width: 100%;
-  }
-}
-
-/* FY-D · Light theme: a white card on a near-white page gains a 1px border
-   rather than relying on being lighter than its ground. */
-:root:not(.dark) [data-for-you] :is([data-fy-card], [data-fy-way], [data-fy-side] button, [data-fy-doors] button) {
-  border-top: 1px solid var(--border-2);
-  border-right: 1px solid var(--border-2);
-  border-bottom: 1px solid var(--border-2);
-}
-:root:not(.dark) [data-for-you] [data-fy-card] {
-  border-left: 1px solid var(--border-2);
 }
 
 /* A phone held sideways: the phone layout, with every bar as thin as it can be,
@@ -3128,7 +3129,7 @@ div.setting-row > .setting-row-text:has(> .setting-row-sub) {
   text-wrap: balance;
 }
 .tv .page-title {
-  font-size: 4rem; /* 64 */
+  font-size: 3rem; /* 48 */
 }
 .page-facts {
   font-size: 1rem;
@@ -3893,9 +3894,6 @@ html.tv .account-page[data-account-page] {
    still peeks in under the billboard (card 54). */
 .tv [data-fy-billboard-overview] {
   -webkit-line-clamp: calc(6 - (var(--ui-scale, 1) - 1) * 11);
-}
-.tv [data-fy-billboard-kicker] {
-  font-size: 1.375rem; /* 22 */
 }
 @media (max-width: 639px) {
   :root:not(.tv) [data-fy-billboard] {

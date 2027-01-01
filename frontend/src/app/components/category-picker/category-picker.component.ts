@@ -283,6 +283,11 @@ export class CategoryPickerComponent {
    * DOM until it has, and a keyed row is how focus finds anything here.
    */
   showSelected(): void {
+    if (this.showFavoritesRow() && this.selectedId() === this.favoritesId()) {
+      // Pinned above the list rather than in it.
+      requestAnimationFrame(() => this.host.nativeElement.querySelector<HTMLElement>('[data-favourites-row]')?.focus({ preventScroll: true }));
+      return;
+    }
     this.unfoldSelected();
     const viewport = this.viewport();
     const index = this.rows().findIndex(

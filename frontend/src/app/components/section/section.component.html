@@ -13,7 +13,7 @@
          TV Shows, one row of pills -- every category first, then TMDB's Top
          rated and genres. Small, so the rows carry the page; on a television
          the pills are where focus starts. -->
-    <header class="mx-auto flex max-w-[1600px] flex-col gap-4 px-4 pt-6 sm:px-6" data-front-head>
+    <header class="page-width flex flex-col gap-4 pt-6" data-front-head>
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 class="page-title">{{ title() }}</h1>
@@ -47,7 +47,7 @@
         <div data-nx-spot-room aria-hidden="true"></div>
       }
       <!-- Under the picture: above it they cut it off, and over it they could not be read (3 December). -->
-      <div class="mx-auto max-w-[1600px] px-4 pt-4 sm:px-6" data-front-ways>
+      <div class="page-width  pt-4" data-front-ways>
         <nav class="flex gap-2 overflow-x-auto pb-1" data-tv-rail data-front-pills [attr.aria-label]="'discover.browseBy' | t">
           <!-- What "Browse films" was: the provider's categories, opening on the one last left. -->
           <button
@@ -75,7 +75,7 @@
          without TMDB), Recently added. Cards carry no hover-only chips -- the
          card is the target, and right-click (or holding it, or Menu) opens the
          actions panel, which is where removing and unstarring live. -->
-    <div class="mx-auto flex max-w-[1600px] flex-col gap-6 px-4 pt-6 pb-6 sm:px-6" data-front>
+    <div class="page-width flex flex-col gap-6 pt-6 pb-6" data-front>
       @if (store.error()) {
         <div class="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {{ store.error() }}

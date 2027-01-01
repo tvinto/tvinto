@@ -1,9 +1,9 @@
 <!--
   For You (FY-TV, FY-D, FY-P; with TMDB, FY-*-2). Rails in one order everywhere: Continue
   watching, On now on your favourite channels, Popular this week (or Recently
-  added where there is no TMDB key), the ways in, Favourites. On a
-  desktop the ways in and the favourites move to a side column (FY-D); on a
-  television they are rows (FY-TV); on a phone every rail is a list (FY-P).
+  added where there is no TMDB key), Favourites. The same page on every
+  device: a desktop had a column down the side and a television a row of ways
+  in, which were the menu a second time.
   Every card in a rail is the same height, so Down lands on the next rail and
   Left/Right never changes row. Holding OK, Menu, right-click or the ⋯ opens
   the actions panel, which is where removing and unstarring live.
@@ -26,16 +26,13 @@
       }
     </div>
   }
-  <div class="relative mx-auto flex max-w-[1600px] flex-col gap-6 px-4 py-6 sm:px-6" data-tv-wide>
+  <div class="relative page-width flex flex-col gap-6 py-6" data-tv-wide>
     @if (!dayOne() && featured(); as row) {
       <!-- The billboard (NX-TV-1): the first film or show in Continue watching,
-           its kind and why it is here, the details, where it got to, what it is
+           the details, where it got to, what it is
            about, and Resume -- which is where focus starts, so opening the
            app and pressing OK carries on watching. Nothing plays by itself. -->
       <section class="flex max-w-[60rem] min-w-0 flex-col gap-4" data-fy-billboard>
-        <span class="text-xs font-extrabold tracking-[0.16em] text-[var(--primary-bright)] uppercase" data-fy-billboard-kicker>
-          {{ (row.entry.type === 'series' ? 'fy.show' : 'fy.film') | t }} · {{ 'fy.continue' | t }}
-        </span>
         <h1 class="nx-title" data-fy-billboard-title>{{ row.entry.name | posterTitle }}</h1>
         @if (featuredShown(); as shown) {
           @if (shown.meta || shown.rating || shown.vote !== null) {
@@ -100,16 +97,16 @@
     @if (dayOne()) {
       <!-- FY-TV · Day one: four equal doors rather than empty rails. -->
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-fy-doors>
-        <button type="button" class="flex min-h-32 flex-col gap-1 rounded-lg border-l-4 border-live glass-card p-5 text-left" data-focus-key="fy-door-guide" (click)="browseGuide()">
+        <button type="button" class="flex min-h-28 items-end rounded-xl bg-card p-5 text-left transition-colors hover:bg-card-2" data-focus-key="fy-door-guide" (click)="go('/tv')">
           <span class="text-lg font-bold">{{ 'fy.browseGuide' | t }}</span>
         </button>
-        <button type="button" class="flex min-h-32 flex-col gap-1 rounded-lg border-l-4 border-vod glass-card p-5 text-left" (click)="go('/movies')">
+        <button type="button" class="flex min-h-28 items-end rounded-xl bg-card p-5 text-left transition-colors hover:bg-card-2" (click)="go('/movies')">
           <span class="text-lg font-bold">{{ 'nav.movies' | t }}</span>
         </button>
-        <button type="button" class="flex min-h-32 flex-col gap-1 rounded-lg border-l-4 border-series glass-card p-5 text-left" (click)="go('/shows')">
+        <button type="button" class="flex min-h-28 items-end rounded-xl bg-card p-5 text-left transition-colors hover:bg-card-2" (click)="go('/shows')">
           <span class="text-lg font-bold">{{ 'nav.shows' | t }}</span>
         </button>
-        <button type="button" class="flex min-h-32 flex-col gap-1 rounded-lg border-l-4 border-primary-bright glass-card p-5 text-left" (click)="openSearch()">
+        <button type="button" class="flex min-h-28 items-end rounded-xl bg-card p-5 text-left transition-colors hover:bg-card-2" (click)="openSearch()">
           <span class="text-lg font-bold">{{ 'nav.search' | t }}</span>
         </button>
       </div>
@@ -118,8 +115,8 @@
          Popular this week and what is new do not wait on anything being
          watched (a new account's empty page, 2 November). -->
     @if (!loading()) {
-      <div [class]="dayOne() ? 'grid gap-6' : 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_18.75rem]'" data-fy-columns>
-        <div class="flex min-w-0 flex-col gap-6">
+      <div data-fy-columns>
+        <div class="flex min-w-0 flex-col gap-8">
           <!-- Continue watching: all three libraries, newest first. The kind is
                in the top line rather than a badge. -->
           @if (continueRail().length) {
@@ -259,7 +256,7 @@
           <!-- On now on your favourite channels. A channel with no listing keeps
                the hatched plate and still plays in one press. -->
           @if (liveFavourites().length) {
-            <section class="flex flex-col gap-2">
+            <section class="relative flex flex-col gap-2" data-fy-on-now>
               <h2 class="nx-row-title">
                 {{ 'fy.onNow' | t }}
               </h2>
@@ -295,24 +292,25 @@
                 </div>
               }
 
-              <div class="flex gap-3 overflow-x-auto pb-2" data-tv-rail data-fy-rail>
+              <!-- A few, as a grid: with 180 favourite channels this was one row
+                   forty screens wide. The rest are one press away. -->
+              <div data-fy-rail>
                 @for (fav of liveFavouriteRows(); track fav.favourite.stream.stream_id) {
                   @let favourite = fav.favourite;
-                  <div class="relative flex shrink-0" data-fy-item>
+                  <div class="relative flex min-w-0" data-fy-item>
                     <button
                       type="button"
                       appCardGestures
-                      class="relative flex h-[5.5rem] w-[14.25rem] items-center gap-3 overflow-hidden rounded-lg glass-card p-2.5 text-left transition-colors"
-                      data-fy-card
-                      [class.poster-placeholder]="guideRead() && hasGuide() && !fav.onNow"
+                      class="flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-lg bg-card p-3 text-left transition-colors hover:bg-card-2"
+                      data-fy-channel
                       [attr.data-focus-key]="'fy-now-' + favourite.stream.stream_id"
                       [title]="favourite.stream.name"
                       (activate)="openFavourite(favourite)"
                       (menu)="openMenu({ kind: 'favourite', favourite })"
                     >
-                      <span class="flex h-full w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[var(--glass-quiet)]" data-fy-thumb>
+                      <span class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-card-2" data-fy-channel-logo>
                         @if ((favourite.stream.stream_icon && !failedIcons().has(favourite.stream.stream_icon))) {
-                          <img [src]="favourite.stream.stream_icon" (error)="iconFailed(favourite.stream.stream_icon)" alt="" loading="lazy" class="h-full w-full object-contain p-1.5" />
+                          <img [src]="favourite.stream.stream_icon" (error)="iconFailed(favourite.stream.stream_icon)" alt="" loading="lazy" class="h-full w-full object-contain p-1" />
                         } @else {
                           <span class="text-sm font-bold" [class]="fav.onNow ? 'text-live' : 'text-muted-foreground'">
                             {{ (favourite.stream.name | channelMonogram) }}
@@ -320,50 +318,49 @@
                         }
                       </span>
                       <span class="min-w-0 flex-1">
+                        <span class="block truncate font-semibold">{{ fav.onNow ? fav.onNow.title : (favourite.stream.name | channelTitle) }}</span>
+                        <span class="flex min-w-0 items-baseline gap-2 text-sm text-muted-foreground">
+                          <span class="min-w-0 truncate">
+                            @if (fav.onNow) {
+                              {{ favourite.stream.name | channelTitle }}
+                            } @else if (!hasGuide() || !guideRead()) {
+                              {{ fav.number ? fav.number + " · " : "" }}{{ 'section.liveChannel' | t }}
+                            } @else {
+                              {{ 'fy.noGuide' | t }}
+                            }
+                          </span>
+                          @if (favourite.stream.stream_id | providerName; as provider) {
+                            <span class="shrink-0 text-dim-foreground" data-card-provider>{{ provider }}</span>
+                          }
+                          @if (fav.onNow; as now) {
+                            <span class="ml-auto shrink-0">{{ now.left }}</span>
+                          }
+                        </span>
                         @if (fav.onNow; as now) {
-                          <span class="block truncate font-semibold">{{ now.title }}</span>
-                          <span class="flex min-w-0 text-sm text-muted-foreground">
-                            <span class="min-w-0 truncate">{{ (favourite.stream.name | channelTitle) }} · {{ now.left }}</span>
-                            @if (favourite.stream.stream_id | providerName; as provider) {
-                              <span class="shrink-0 text-dim-foreground" data-card-provider>&nbsp;· {{ provider }}</span>
-                            }
-                          </span>
-                        } @else if (!hasGuide() || !guideRead()) {
-                          <span class="block truncate font-semibold">{{ (favourite.stream.name | channelTitle) }}</span>
-                          <span class="flex min-w-0 text-sm text-muted-foreground">
-                            <span class="min-w-0 truncate">{{ fav.number ? fav.number + " · " : "" }}{{ 'section.liveChannel' | t }}</span>
-                            @if (favourite.stream.stream_id | providerName; as provider) {
-                              <span class="shrink-0 text-dim-foreground" data-card-provider>&nbsp;· {{ provider }}</span>
-                            }
-                          </span>
-                        } @else {
-                          <span class="block truncate font-semibold text-muted-foreground">{{ 'fy.noGuide' | t }}</span>
-                          <span class="flex min-w-0 text-sm text-dim-foreground">
-                            <span class="min-w-0 truncate">{{ (favourite.stream.name | channelTitle) }}</span>
-                            @if (favourite.stream.stream_id | providerName; as provider) {
-                              <span class="shrink-0 text-dim-foreground" data-card-provider>&nbsp;· {{ provider }}</span>
-                            }
+                          <span class="mt-2 block h-[3px] overflow-hidden rounded-full bg-[var(--glass-strong)]" data-fy-channel-bar aria-hidden="true">
+                            <span class="block h-full rounded-full bg-on-air" [style.width.%]="now.percent"></span>
                           </span>
                         }
                       </span>
-                      @if (fav.onNow; as now) {
-                        <span class="absolute inset-x-0 bottom-0 h-0.5 bg-black/40">
-                          <span class="block h-full bg-on-air" [style.width.%]="now.percent"></span>
-                        </span>
-                      }
+                      <span class="w-7 shrink-0" data-phone-only aria-hidden="true"></span>
                     </button>
                     <button
                       type="button"
-                      class="absolute top-1 right-1 flex h-11 w-11 items-center justify-center text-muted-foreground"
+                      class="absolute top-1/2 right-0 h-11 w-11 -translate-y-1/2 items-center justify-center text-muted-foreground"
                       data-phone-only
                       [attr.aria-label]="'section.actionsFor' | t: { name: favourite.stream.name }"
                       (click)="openMenu({ kind: 'favourite', favourite })"
                     >
-                      ···
+                      <ng-icon name="lucideEllipsis" size="20" aria-hidden="true" />
                     </button>
                   </div>
                 }
               </div>
+              @if (liveFavourites().length > channelsShown()) {
+                <button hlmBtn size="sm" type="button" data-fy-all-channels data-focus-key="fy-all-channels" (click)="allFavourites('live')">
+                  {{ 'search.showAll' | t: { count: liveFavourites().length } }}
+                </button>
+              }
             </section>
           }
 
@@ -454,27 +451,6 @@
             <app-slow-wait [waiting]="popularLoading()" what="slow.popular" />
           }
 
-          <!-- The ways in, as a row, on a television and a phone (FY-TV, FY-P);
-               on day one the doors above are them. -->
-          @if (!dayOne()) {
-          <section class="grid grid-cols-2 gap-3 lg:grid-cols-4" data-fy-inline>
-            <button type="button" class="flex items-center gap-3 rounded-lg border-l-4 border-live glass-card px-5 py-4 text-left" data-fy-way (click)="browseGuide()">
-              <span class="flex-1 font-semibold">{{ 'fy.browseGuide' | t }}</span><span class="text-muted-foreground" aria-hidden="true">→</span>
-            </button>
-            <button type="button" class="flex items-center gap-3 rounded-lg border-l-4 border-vod glass-card px-5 py-4 text-left" data-fy-way (click)="go('/movies')">
-              <span class="flex-1 font-semibold">{{ 'nav.movies' | t }}</span><span class="text-muted-foreground" aria-hidden="true">→</span>
-            </button>
-            <button type="button" class="flex items-center gap-3 rounded-lg border-l-4 border-series glass-card px-5 py-4 text-left" data-fy-way (click)="go('/shows')">
-              <span class="flex-1 font-semibold">{{ 'nav.shows' | t }}</span><span class="text-muted-foreground" aria-hidden="true">→</span>
-            </button>
-            <button type="button" class="flex items-center gap-3 rounded-lg border-l-4 border-primary-bright glass-card px-5 py-4 text-left" data-fy-way (click)="openSearch()">
-              <span class="flex-1 font-semibold">{{ 'nav.search' | t }}</span><span class="text-muted-foreground" aria-hidden="true">→</span>
-            </button>
-          </section>
-          }
-          <!-- Opening the guide reads this device's library first, which can take a while. -->
-          <app-slow-wait [waiting]="openingGuide()" what="slow.guide" />
-
           <!-- Recently added: poster, title and category only -- the app holds
                no year, running time or season counts for them. Where there is
                no "Popular now": a device without a TMDB key. -->
@@ -518,36 +494,51 @@
             </section>
           }
 
-          <!-- Favourites as a row, on a television and a phone. -->
-          @if (favourites().length) {
-            <section class="flex flex-col gap-2" data-fy-inline>
-              <h2 class="nx-row-title">
-                {{ 'cat.favourites' | t }} <span class="ml-1 text-muted-foreground">{{ favourites().length }}</span>
-              </h2>
+          <!-- Favourite films and shows; the channels are in On now above. -->
+          @if (titleFavourites().length) {
+            <section class="flex flex-col gap-2" data-fy-favourites>
+              <div class="flex items-center gap-3">
+                <h2 class="nx-row-title">{{ 'cat.favourites' | t }}</h2>
+              </div>
               <div class="flex gap-3 overflow-x-auto pb-2" data-tv-rail>
-                @for (favourite of favourites().slice(0, FAVOURITES_SHOWN); track favourite.type + favourite.stream.stream_id) {
+                @for (favourite of titleFavourites().slice(0, FAVOURITES_SHOWN); track favourite.type + favourite.stream.stream_id) {
                   <button
                     type="button"
                     appCardGestures
-                    class="flex h-[5.5rem] w-[14.25rem] shrink-0 items-center gap-3 overflow-hidden rounded-lg glass-card p-2.5 text-left"
-                    data-fy-card
+                    class="flex w-[7.875rem] shrink-0 flex-col gap-1.5 text-left"
+                    data-fy-poster
                     [attr.data-focus-key]="'fy-fav-' + favourite.type + '-' + favourite.stream.stream_id"
+                    [attr.data-spot-kind]="favourite.type"
+                    [attr.data-spot-id]="favourite.stream.stream_id"
+                    [attr.data-spot-name]="favourite.stream.name | posterTitle"
+                    [attr.data-spot-poster]="favourite.stream.stream_icon ?? ''"
+                    [title]="favourite.stream.name"
                     (activate)="openFavourite(favourite)"
                     (menu)="openMenu({ kind: 'favourite', favourite })"
                   >
-                    <span class="flex h-full w-14 shrink-0 items-center justify-center overflow-hidden rounded-md glass-card" data-fy-thumb>
+                    <span class="relative block h-[11.8rem] w-full overflow-hidden rounded-md glass-card" data-fy-poster-image>
                       @if ((favourite.stream.stream_icon && !failedIcons().has(favourite.stream.stream_icon))) {
-                        <img [src]="favourite.stream.stream_icon" (error)="iconFailed(favourite.stream.stream_icon)" alt="" loading="lazy" class="h-full w-full" [class]="favourite.type === 'live' ? 'object-contain p-1.5' : 'object-cover'" />
+                        <img [src]="favourite.stream.stream_icon" (error)="iconFailed(favourite.stream.stream_icon)" alt="" loading="lazy" class="h-full w-full object-cover" />
                       } @else {
-                        <span class="text-sm font-bold text-muted-foreground">{{ (favourite.stream.name | channelMonogram) }}</span>
+                        <span class="poster-placeholder absolute inset-0 flex p-3 text-xl font-bold" [class]="favourite.type === 'series' ? 'text-series' : 'text-vod'">{{ (favourite.stream.name | posterTitle | channelMonogram) }}</span>
                       }
                     </span>
-                    <span class="min-w-0 flex-1 truncate font-semibold">{{ (favourite.stream.name | posterTitle) }}</span>
+                    <span class="block w-full truncate text-sm font-semibold">{{ (favourite.stream.name | posterTitle) }}</span>
+                    <span class="block w-full truncate text-xs text-muted-foreground">{{ (favourite.type === 'series' ? 'fy.show' : 'fy.film') | t }}</span>
                   </button>
                 }
-                @if (favourites().length > FAVOURITES_SHOWN) {
-                  <button type="button" class="flex h-[5.5rem] w-[14.25rem] shrink-0 items-center justify-center rounded-lg border border-dashed border-border-2 text-muted-foreground" data-fy-card (click)="moreFavourites()">
-                    {{ 'fy.more' | t: { count: favourites().length - FAVOURITES_SHOWN } }}
+                @for (kind of moreTitles(); track kind.type) {
+                  <button
+                    type="button"
+                    class="w-[7.875rem] shrink-0 self-start text-left"
+                    data-fy-poster
+                    [attr.data-focus-key]="'fy-all-' + kind.type"
+                    (click)="allFavourites(kind.type)"
+                  >
+                    <span class="relative flex h-[11.8rem] w-full flex-col justify-end gap-1 overflow-hidden rounded-md bg-card p-3 hover:bg-card-2" data-fy-poster-image>
+                      <span class="text-base leading-tight font-bold">{{ (kind.type === 'series' ? 'nav.shows' : 'nav.movies') | t }}</span>
+                      <span class="text-xs text-muted-foreground">{{ 'search.showAll' | t: { count: kind.count } }}</span>
+                    </span>
                   </button>
                 }
               </div>
@@ -555,60 +546,6 @@
           }
         </div>
 
-        <!-- FY-D: the side column, on a desktop only. -->
-        @if (!dayOne()) {
-        <aside class="hidden flex-col gap-6 lg:flex" data-fy-side>
-          <section class="flex flex-col gap-2">
-            <h2 class="nx-row-title">{{ 'fy.quickWays' | t }}</h2>
-            <button type="button" class="flex items-center rounded-md border-l-4 border-live glass-card px-4 py-3 text-left text-sm font-semibold" (click)="browseGuide()">
-              <span class="flex-1">{{ 'fy.browseGuide' | t }}</span><span class="text-muted-foreground">→</span>
-            </button>
-            <button type="button" class="flex items-center rounded-md border-l-4 border-vod glass-card px-4 py-3 text-left text-sm font-semibold" (click)="go('/movies')">
-              <span class="flex-1">{{ 'nav.movies' | t }}</span><span class="text-muted-foreground">→</span>
-            </button>
-            <button type="button" class="flex items-center rounded-md border-l-4 border-series glass-card px-4 py-3 text-left text-sm font-semibold" (click)="go('/shows')">
-              <span class="flex-1">{{ 'nav.shows' | t }}</span><span class="text-muted-foreground">→</span>
-            </button>
-            <button type="button" class="flex items-center rounded-md border-l-4 border-primary-bright glass-card px-4 py-3 text-left text-sm font-semibold" (click)="openSearch()">
-              <span class="flex-1">{{ 'nav.search' | t }}</span><span class="text-muted-foreground">→</span>
-            </button>
-          </section>
-
-          @if (favourites().length) {
-            <section class="flex flex-col gap-2">
-              <h2 class="nx-row-title">{{ 'cat.favourites' | t }}</h2>
-              @for (favourite of favourites().slice(0, 6); track favourite.type + favourite.stream.stream_id) {
-                <button
-                  type="button"
-                  appCardGestures
-                  class="flex h-12 items-center gap-3 overflow-hidden rounded-md glass-card px-2 text-left"
-                  (activate)="openFavourite(favourite)"
-                  (menu)="openMenu({ kind: 'favourite', favourite })"
-                >
-                  <span class="flex h-9 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-[var(--glass-quiet)]">
-                    @if ((favourite.stream.stream_icon && !failedIcons().has(favourite.stream.stream_icon))) {
-                      <img [src]="favourite.stream.stream_icon" (error)="iconFailed(favourite.stream.stream_icon)" alt="" loading="lazy" class="h-full w-full" [class]="favourite.type === 'live' ? 'object-contain p-1' : 'object-cover'" />
-                    } @else {
-                      <span class="text-xs font-bold text-muted-foreground">{{ (favourite.stream.name | channelMonogram) }}</span>
-                    }
-                  </span>
-                  <span class="min-w-0 flex-1 truncate text-sm font-semibold">
-                    {{ (favourite.stream.name | posterTitle) }}
-                    @if ((favourite.stream.name | channelTags)) {
-                      <span class="text-[10px]">{{ (favourite.stream.name | channelTags) }}</span>
-                    }
-                  </span>
-                </button>
-              }
-              @if (favourites().length > 6) {
-                <button type="button" class="rounded-md border border-border-2 px-4 py-3 text-sm text-muted-foreground hover:bg-[var(--glass-quiet)]" (click)="moreFavourites()">
-                  {{ 'fy.more' | t: { count: favourites().length - 6 } }}
-                </button>
-              }
-            </section>
-          }
-        </aside>
-        }
       </div>
     } @else {
       <p class="flex items-center gap-2 text-sm text-muted-foreground">

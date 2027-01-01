@@ -1,6 +1,6 @@
 <!-- Popular films or shows this week (TV-26, D-18, P-15): For You's row, carried on. -->
 <div #page [class]="within() ? '' : 'h-full overflow-y-auto'" data-popular-page [attr.data-popular-kind]="kind()">
-  <div class="mx-auto flex max-w-[1600px] flex-col gap-5 px-4 sm:px-6" [class]="within() ? 'pt-4 pb-6' : 'py-6'" [attr.data-tv-wide]="within() ? null : ''">
+  <div class="page-width flex flex-col gap-5" [class]="within() ? 'pt-4 pb-6' : 'py-6'" [attr.data-tv-wide]="within() ? null : ''">
     @if (!within() || genre()) {
     <div class="flex flex-wrap items-center gap-3">
       @if (!within()) {

@@ -130,6 +130,8 @@
     <button
       type="button"
       class="flex w-full shrink-0 items-center gap-2 rounded-md px-2 text-left text-sm transition-colors"
+      data-favourites-row
+      data-focus-key="category-favourites"
       [style.height.px]="ROW_HEIGHT_PX()"
       [class]="
         selectedId() === favoritesId()

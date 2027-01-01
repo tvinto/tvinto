@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideInfo, lucideLoaderCircle, lucidePlay, lucideX } from '@ng-icons/lucide';
+import { lucideEllipsis, lucideInfo, lucideLoaderCircle, lucidePlay, lucideX } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Category, Stream, StreamType, WatchProgress } from '@shared/types';
 import { XtreamService } from '../../services/xtream.service';
@@ -11,6 +11,7 @@ import { AccountService } from '../../services/account.service';
 import { GuideService } from '../../services/guide.service';
 import { GuideSourcesService, guideName } from '../../services/guide-sources.service';
 import { DeviceSyncService } from '../../services/device-sync.service';
+import { TvNavigationService } from '../../services/tv-navigation.service';
 import { BackButtonService } from '../../services/back-button.service';
 import { CardGesturesDirective } from '../../directives/card-gestures.directive';
 import { ItemAction, ItemActionsComponent } from '../item-actions/item-actions.component';
@@ -51,6 +52,7 @@ import { DescriptionsService } from '../../services/descriptions.service';
 import { SpotlightComponent, SpotlightHostDirective } from '../spotlight/spotlight.component';
 import { runtimeLabel } from '../film/film.component';
 import { GuideByStream } from '../../utils/guide.utils';
+import { WIDE_LAYOUT_QUERY, wideLayoutNow } from '../../utils/layout.utils';
 import { oneCardPerTitle } from '../../utils/one-per-title.utils';
 
 /** A favourite, with the library it belongs to. */
@@ -120,7 +122,7 @@ type MenuTarget =
   selector: 'app-for-you',
   standalone: true,
   imports: [RouterLink, SpotlightComponent, SpotlightHostDirective, StorageBannerComponent, AgeCoverComponent, SlowWaitComponent, TPipe, ProviderNamePipe, NgIcon, HlmButton, CardGesturesDirective, ItemActionsComponent, SubtitlePickerComponent, ChannelTitlePipe, ChannelTagsPipe, ChannelMonogramPipe, PosterTitlePipe],
-  providers: [provideIcons({ lucideInfo, lucideLoaderCircle, lucidePlay, lucideX })],
+  providers: [provideIcons({ lucideEllipsis, lucideInfo, lucideLoaderCircle, lucidePlay, lucideX })],
   templateUrl: './for-you.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -213,8 +215,27 @@ export class ForYouComponent {
   /** Placeholder rows in place of the doors while the first sync is out. */
   readonly waitingForAccount = computed(() => this.nothingYet() && this.deviceSync.firstSync());
 
-  /** The favourites shown before "+ N more". */
-  readonly FAVOURITES_SHOWN = 8;
+  /** The favourite films and shows in their row, before the card for all of them. */
+  readonly FAVOURITES_SHOWN = 12;
+
+  private readonly television = inject(TvNavigationService).isTelevision;
+  private readonly phone = signal(!wideLayoutNow());
+
+  /** Favourite channels on this page: two rows of them, or a phone's screenful. */
+  readonly channelsShown = computed(() => (this.television() ? 6 : this.phone() ? 5 : 8));
+
+  readonly titleFavourites = computed(() => this.favourites().filter(favourite => favourite.type !== 'live'));
+
+  /** The libraries with favourites the row has no room for, and how many each has. */
+  readonly moreTitles = computed(() => {
+    const all = this.titleFavourites();
+    if (all.length <= this.FAVOURITES_SHOWN) {
+      return [];
+    }
+    return (['vod', 'series'] as const)
+      .map(type => ({ type, count: all.filter(favourite => favourite.type === type).length }))
+      .filter(kind => kind.count > 0);
+  });
 
   constructor() {
     // Read again whenever a sync brings something in -- the first one after
@@ -255,6 +276,11 @@ export class ForYouComponent {
     // The minutes left and the meters move; a minute is as fine as they read.
     const tick = setInterval(() => this.now.set(Date.now()), 60_000);
     inject(DestroyRef).onDestroy(() => clearInterval(tick));
+
+    const wide = window.matchMedia?.(WIDE_LAYOUT_QUERY);
+    const onWidth = () => this.phone.set(!wideLayoutNow());
+    wide?.addEventListener('change', onWidth);
+    inject(DestroyRef).onDestroy(() => wide?.removeEventListener('change', onWidth));
   }
 
   private load(): void {
@@ -644,7 +670,7 @@ export class ForYouComponent {
 
   /** Favourite channels, each with what is on and its number. */
   readonly liveFavouriteRows = computed(() =>
-    this.liveFavourites().map(favourite => ({
+    this.liveFavourites().slice(0, this.channelsShown()).map(favourite => ({
       favourite,
       onNow: this.onNowFor(favourite.stream.stream_id),
       number: this.number(favourite.stream)
@@ -711,33 +737,13 @@ export class ForYouComponent {
 
   // --- Ways in --------------------------------------------------------------
 
-  /** Whether "Browse the guide" is waiting for the first category, to say so when that takes long. */
-  readonly openingGuide = signal(false);
-
-  browseGuide(): void {
-    if (this.openingGuide()) {
-      return;
-    }
-    this.openingGuide.set(true);
-    this.xtream.getCategories('live').subscribe({
-      next: categories => {
-        this.openingGuide.set(false);
-        void this.router.navigate(['/tv'], categories[0] ? { queryParams: { category: categories[0].category_id } } : {});
-      },
-      error: () => {
-        this.openingGuide.set(false);
-        void this.router.navigate(['/tv']);
-      }
-    });
-  }
-
   go(path: string): void {
     void this.router.navigate([path]);
   }
 
-  moreFavourites(): void {
-    const first = this.favourites()[0]?.type ?? 'live';
-    const path = first === 'live' ? '/tv' : first === 'vod' ? '/movies' : '/shows';
+  /** All of one library's favourites, on that library's page. */
+  allFavourites(type: StreamType): void {
+    const path = type === 'live' ? '/tv' : type === 'vod' ? '/movies' : '/shows';
     void this.router.navigate([path], { queryParams: { category: '__favorites__' } });
   }
 
