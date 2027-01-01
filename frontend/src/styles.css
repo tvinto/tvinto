@@ -1338,25 +1338,12 @@ html.tv ::-webkit-scrollbar {
 
 /* The shows front page (TV-12): a 410-wide Continue card with a small poster
    in it, 180x270 favourite posters, and the Browse tile beside them. */
-.tv [data-tv-continue] {
-  width: 25.625rem; /* 410 */
-}
-
-.tv [data-tv-continue-poster] {
-  width: 6.5rem;
-  height: 9.75rem;
-}
-
 .tv [data-tv-favourite-poster] {
   width: 11.25rem; /* 180 */
 }
 
 .tv [data-tv-favourite-poster] [data-tv-poster] {
   height: 16.875rem; /* 270 */
-}
-
-.tv [data-tv-browse-tile]:not([data-front-pill]) {
-  min-width: 25rem;
 }
 
 /* Arrange (TV-14): the rows, and a 460-wide keypad column beside them. The
@@ -1549,19 +1536,12 @@ html.tv ::-webkit-scrollbar {
   display: none;
 }
 
+/* A poster is one size wherever it is: 180x270. */
 .tv [data-fy-poster] {
-  width: 12.5rem; /* 200 */
+  width: 11.25rem;
 }
 .tv [data-fy-poster-image] {
-  height: 18.75rem; /* 300 */
-}
-/* On a library's front page TMDB's rows are the size of its other posters,
-   so the rows read as one shelf (14 November). */
-.tv [data-front] [data-fy-poster] {
-  width: 11.25rem; /* 180 */
-}
-.tv [data-front] [data-fy-poster-image] {
-  height: 16.875rem; /* 270 */
+  height: 16.875rem;
 }
 /* Popular this week (FY-TV-2, FY-D-2, FY-P-2): the way to the rest of the list
    differs by surface -- two end cards on a television, two links in the
@@ -1576,24 +1556,15 @@ html.tv ::-webkit-scrollbar {
   display: none;
 }
 
-/* A film's page (TV-27, D-19, P-16): the copies are a button that opens them
-   on a television and a phone, and a list on the page itself on a desktop. */
-[data-film-copies-inline] {
-  display: none;
+/* A film's copies, as many to a row as fit. */
+[data-film-copies-grid] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
 }
-:root:not(.tv) [data-film-copies-inline] {
-  display: flex;
+.tv [data-film-copies-grid] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-:root:not(.tv) [data-film-copy-button] {
-  display: none;
-}
-@media (max-width: 767px), (max-height: 379px) {
-  :root:not(.tv) [data-film-copies-inline] {
-    display: none;
-  }
-  :root:not(.tv) [data-film-copy-button] {
-    display: inline-flex;
-  }
+.tv [data-film-copy-row] {
+  padding-block: 1rem;
 }
 
 /* Choosing a copy (TV-28): what the page is for on the left, never moving, the list on the right. */
@@ -1846,8 +1817,11 @@ html.tv ::-webkit-scrollbar {
   display: none;
 }
 
-.tv [data-search-results] {
-  padding: 0 0.75rem 0.75rem;
+/* Pulled back by as much as it is padded: the cards line up with the field
+   above them, and a focused one at the edge is not cut by what scrolls. */
+.tv :is([data-search-results], [data-search-start]) {
+  margin: 0 -0.75rem;
+  padding: 0.75rem;
 }
 
 /* `a[...]`: the phone's Show all is a pill, whose own display came later and
@@ -1932,7 +1906,9 @@ a[data-search-show-all-phone],
 
 /* The chips scroll sideways on a phone when they do not fit (SR-P-2), without
    a scrollbar drawn under them: the chip cut at the edge says there is more. */
-[data-search-scopes] {
+[data-search-scopes],
+[data-search-facets],
+[data-sport-tabs] {
   scrollbar-width: none;
 }
 
@@ -3684,11 +3660,11 @@ html.tv .account-page[data-account-page] {
 }
 @media (min-width: 640px) {
   :root:not(.tv) .nx-title {
-    font-size: 3.75rem;
+    font-size: 3rem;
   }
 }
 .tv .nx-title {
-  font-size: 6.875rem; /* 110 */
+  font-size: 5.5rem; /* 88 */
   line-height: 1;
 }
 
@@ -3758,12 +3734,13 @@ html.tv .account-page[data-account-page] {
   font-size: 1.875rem; /* 30 */
 }
 
-/* The top of a title page fills the first screen on a television, so the
-   first row peeks in at the foot (NX-TV-3, NX-TV-5). */
+/* The top of a title page is half a television's screen, as the billboards are,
+   and its copies or episodes start under it, on the page's own ground. It was
+   the whole screen, with the first row peeking in at the foot. */
 .tv [data-nx-top] {
-  min-height: calc(50rem / var(--ui-scale, 1)); /* 800 at every display size */
-  padding-top: 4rem;
-  gap: 1.5rem;
+  min-height: 50vh;
+  justify-content: flex-end;
+  gap: 1rem;
 }
 
 /* A show's episodes (NX-TV-6, NX-P-3). On a television the seasons stand down
@@ -3780,54 +3757,21 @@ html.tv .account-page[data-account-page] {
 .tv [data-show-season-tabs] button {
   display: none;
 }
-/* The season chips stand over the backdrop's right-hand side, where nothing
-   fades it: at rest, the DS chip's grey words and faint edge vanished into a
-   bright picture (12 November). Here they sit on a veil of the page's own
-   ground, blurred like the film page's glass, with the words in the full
-   colour; the one chosen keeps the chip's white double edge and check and
-   takes a stronger veil, so it is still the different one on a dark picture
-   as on a bright one. */
-[data-show-season-tabs] .chip {
-  border-color: color-mix(in oklch, var(--foreground) 38%, transparent);
-  background: color-mix(in oklch, var(--background) 62%, transparent);
-  color: color-mix(in oklch, var(--foreground) 88%, transparent);
-  -webkit-backdrop-filter: blur(12px) saturate(1.2);
-  backdrop-filter: blur(12px) saturate(1.2);
-}
-[data-show-season-tabs] .chip:hover {
-  border-color: color-mix(in oklch, var(--foreground) 70%, transparent);
-  background: color-mix(in oklch, var(--background) 72%, transparent);
-  color: var(--foreground);
-}
-[data-show-season-tabs] .chip[aria-pressed='true'] {
-  border-color: var(--foreground);
-  background: color-mix(in oklch, var(--background) 86%, transparent);
-  color: var(--foreground);
-}
-
 /* The same for the glass pills over a title page's backdrop -- Back, the row
-   under the description, More, and an episode's Subtitles where there is a pointer:
+   under the description, More:
    white glass on a white picture was white on white. The glass is laid over a
    veil of the page's ground, so on a dark picture it looks as it always has.
    `:where` so a television's focus, the solid fill, still wins. */
-:where([data-show-actions], [data-film-actions], [data-nx-plot-block], [data-desktop-rail]) .pill:not(.pill-primary),
+:where([data-show-actions], [data-film-actions], [data-nx-plot-block]) .pill:not(.pill-primary),
 :where([data-show-page], [data-film-page]) .pill[data-screen-back] {
   background-color: color-mix(in oklch, var(--background) 55%, transparent);
   background-image: linear-gradient(var(--glass), var(--glass));
   -webkit-backdrop-filter: blur(12px) saturate(1.2);
   backdrop-filter: blur(12px) saturate(1.2);
 }
-:where([data-show-actions], [data-film-actions], [data-nx-plot-block], [data-desktop-rail]) .pill:not(.pill-primary):hover,
+:where([data-show-actions], [data-film-actions], [data-nx-plot-block]) .pill:not(.pill-primary):hover,
 :where([data-show-page], [data-film-page]) .pill[data-screen-back]:hover {
   background-image: linear-gradient(var(--glass-strong), var(--glass-strong));
-}
-/* And the episodes' words, which run under the right of the picture too. */
-[data-show-page] header,
-[data-show-season-tabs] .nx-row-title,
-[data-show-episode-list] {
-  text-shadow:
-    0 0 0.75rem color-mix(in oklch, var(--background) 70%, transparent),
-    0 1px 2px color-mix(in oklch, var(--background) 80%, transparent);
 }
 .tv [data-show-season-list] button {
   font-size: 1.75rem; /* 28 */
@@ -3835,9 +3779,8 @@ html.tv .account-page[data-account-page] {
 }
 [data-show-season-list] button[aria-current='true'] {
   color: var(--foreground);
-  font-weight: 800;
-  background: color-mix(in oklch, var(--foreground) 8%, transparent);
-  box-shadow: inset 0.3125rem 0 0 var(--series);
+  font-weight: 700;
+  background: var(--accent);
 }
 .tv [data-show-episode] {
   gap: 2.125rem;
@@ -3875,29 +3818,43 @@ html.tv .account-page[data-account-page] {
 
 /* For You's billboard (NX-TV-1, NX-P-1): its picture runs to the edges behind
    the top of the page, the first row peeking in under it. */
+:is([data-show-page], [data-film-page]) > .nx-hero,
 [data-fy-hero] {
-  height: min(56.25vw, 85vh);
+  height: min(40vw, 70vh);
 }
-[data-fy-hero] > img {
+:is([data-show-page], [data-film-page]) > .nx-hero > img:not([data-nx-hero-poster]),
+[data-fy-hero] > img:not([data-nx-hero-poster]) {
   height: 100%;
   aspect-ratio: auto;
 }
+.tv :is([data-show-page], [data-film-page]) > .nx-hero,
 .tv [data-fy-hero] {
-  height: 78vh;
+  height: 60vh;
+}
+/* As tall as the spotlight that replaces it, so the first row is whole under
+   it and nothing jumps when focus goes down. */
+@media (min-width: 640px) {
+  :root:not(.tv) [data-fy-billboard] {
+    padding-top: min(8vw, 14vh);
+  }
 }
 .tv [data-fy-billboard] {
-  min-height: calc(46rem / var(--ui-scale, 1)); /* 736: the first row starts at the foot of the picture */
-  justify-content: center;
-  gap: 1.375rem;
+  min-height: 50vh;
+  justify-content: flex-end;
+  gap: 1rem;
 }
-/* Six lines at Standard, four at Larger, three at Largest, so the first row
-   still peeks in under the billboard (card 54). */
+.tv [data-fy-billboard-title] {
+  font-size: calc(5rem / var(--ui-scale, 1)); /* 80, the spotlight's */
+  padding-bottom: 0.08em;
+}
+/* Three lines at Standard, fewer at Larger and Largest, where the words grow
+   and the screen does not (card 54). */
 .tv [data-fy-billboard-overview] {
-  -webkit-line-clamp: calc(6 - (var(--ui-scale, 1) - 1) * 11);
+  -webkit-line-clamp: calc(3 - (var(--ui-scale, 1) - 1) * 6);
 }
 @media (max-width: 639px) {
   :root:not(.tv) [data-fy-billboard] {
-    padding-top: calc(min(56.25vw, 85vh) - 9rem);
+    padding-top: calc(min(56.25vw, 85vh) - 7rem);
   }
 }
 
@@ -3938,9 +3895,12 @@ html.tv .account-page[data-account-page] {
 .pill ng-icon[name='lucidePlay'] svg {
   fill: currentColor;
 }
-/* No pointer rail on a television, so no room kept for it. */
-.tv [data-show-episode] .md\:pr-60 {
-  padding-right: 0;
+/* No button over the end of the row on a television, so no room kept for it. */
+.tv [data-show-episode] {
+  padding-right: 1.5rem;
+}
+.tv [data-show-episode-watched] {
+  font-size: 1.375rem;
 }
 
 /* A category row's last card, "All 1 240", the size of its posters (NX-TV-7). */
@@ -3963,7 +3923,7 @@ html.tv .account-page[data-account-page] {
 .nx-spotlight {
   position: sticky;
   top: 0;
-  z-index: 5;
+  z-index: 7;
   height: 50vh;
   margin-bottom: -50vh;
   padding: 4.5rem 3rem 0 1.5rem;
@@ -4006,15 +3966,9 @@ html.tv .account-page[data-account-page] {
   overflow: hidden;
 }
 
-/* Other copies on the page itself on a television too (NX-TV-4), each a row
-   that plays it; More still opens the copies page. */
-.tv [data-film-copies-inline] {
-  display: flex;
-}
-
-/* Lined up with each page's own left edge. */
-.tv [data-for-you] .nx-spotlight {
-  padding-left: 3rem; /* 48: the billboard at 136 */
+/* Lined up with the page's own left edge. */
+.tv .nx-spotlight {
+  padding-left: 1.25rem;
 }
 
 /* On a phone upright the main button is the width of the screen, the rest
@@ -4025,9 +3979,7 @@ html.tv .account-page[data-account-page] {
   }
 }
 
-/* A library's front page keeps the spotlight's room at its top on a
-   television, so its first row sits below the band rather than under it
-   (a user's TV, 31 October), and focus moving back up keeps rows clear. */
+/* Room kept for the spotlight where a page has no billboard of its own. */
 [data-nx-spot-room] {
   display: none;
 }
@@ -4035,75 +3987,16 @@ html.tv .account-page[data-account-page] {
   display: block;
   height: 50vh;
 }
-.tv [data-front-spot] {
-  scroll-padding-top: 58vh;
-  /* Half the screen, less what the page's name, the pills and the first row
-     grow by at Larger and Largest, so that row still starts on the screen
-     (card 54). Exactly 50vh at Standard on a 16:9 screen (33.75rem is 540). */
-  --front-band: min(50vh, 100vh - 33.75rem);
-}
-.tv [data-front-spot] [data-nx-spot-room] {
-  height: var(--front-band);
-}
-/* The picture runs up behind the page's name to the top of the screen, as For
-   You's does. Starting under the head it had a hard edge through people's
-   faces (3 December). The head scrolls away with the part behind it. */
-.tv [data-front-spot] {
-  --front-head: 8.25rem;
-}
-.tv [data-front-spot] [data-front-head] {
-  position: relative;
-  z-index: 6;
-  background: transparent;
-}
-.tv [data-front-spot] .nx-spotlight {
-  height: var(--front-band);
-  margin-bottom: calc(-1 * var(--front-band));
-  padding-top: 3rem;
-  overflow: visible;
-  clip-path: inset(calc(-1 * var(--front-head)) 0 0 0);
-}
-.tv [data-front-spot] .nx-spotlight .nx-hero {
-  top: calc(-1 * var(--front-head));
-}
-.tv [data-front-spot] .nx-hero > img:not([data-nx-hero-poster]) {
-  object-position: top; /* faces are in the upper part */
-}
-.tv [data-front-spot] .nx-spotlight::after {
-  content: '';
-  position: absolute;
-  inset: calc(-1 * var(--front-head)) 0 auto;
-  height: 8rem;
-  background: linear-gradient(180deg, var(--background), transparent);
-  pointer-events: none;
-}
-.tv [data-front-ways] {
-  padding-top: 0;
-}
-/* What the list below is filtered by is filled, and focus is an outline (the owner,
-   4 December): filled for focus alone, the chosen pill was the fainter one. */
-:is([data-front-pill], [data-popular-switch] .chip)[aria-pressed='true'] {
-  background: var(--foreground);
-  color: var(--on-focus);
-}
-[data-popular-switch] .chip[aria-pressed='true']::before {
-  content: none;
-}
-.tv :is([data-front-pill], [data-popular-switch] .chip):focus:not([aria-pressed='true']) {
-  outline: 2px solid var(--foreground);
-  outline-offset: -2px;
-  background: var(--glass);
-  color: var(--foreground);
-}
-/* Back up at the pills is back at the top of the page. */
-.tv [data-front-ways] [data-front-pill] {
-  scroll-margin-top: 6rem;
+/* Back up at a page's own controls is back at the top of it. */
+.tv [data-front-ways] .tab {
+  scroll-margin-top: 50vh;
 }
 
 /* A title in the spotlight or the billboard keeps to two lines, so a long one
    never runs into the rows under it. */
 [data-spotlight-title],
 [data-fy-billboard-title] {
+  padding-bottom: 0.12em; /* the tail of a g, which the two lines' edge cut */
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -4464,4 +4357,84 @@ html.tv [data-reader-foot] {
 .tv [data-tv-left-at] [data-tv-poster] {
   outline: 0.1875rem solid var(--primary-bright);
   outline-offset: -0.1875rem;
+}
+
+/* Sport: a grid of matches. */
+[data-sport-grid] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+}
+.tv [data-sport-grid] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.tv [data-sport-card] {
+  padding: 1.375rem;
+}
+.tv [data-sport-title] {
+  font-size: 1.75rem; /* 28 */
+}
+.tv [data-sport-bar] {
+  height: 0.3125rem;
+}
+@media (max-width: 639px) {
+  :root:not(.tv) [data-sport-times] {
+    width: 100%;
+  }
+  :root:not(.tv) [data-sport-times] .tab {
+    min-width: 0;
+    flex: 1;
+    justify-content: center;
+    height: 2.5rem;
+  }
+}
+/* A page's controls stay at the top of a television's screen while its list
+   goes by under them, so it always shows what the list is narrowed to, and
+   Back has somewhere on the screen to go. */
+.tv [data-sport-head] {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin: -1.5rem -0.5rem 0;
+  background: linear-gradient(180deg, var(--background) 88%, transparent);
+  padding: 1.5rem 0.5rem 1rem;
+}
+.tv main:has([data-sport-head]) {
+  scroll-padding-top: 13rem;
+}
+
+/* A list of things on one quiet ground, as the settings have it: what is
+   pressed or pointed at is a rounded row inside it. */
+.list-group {
+  display: flex;
+  flex-direction: column;
+  border-radius: 1rem;
+  background: var(--card);
+  padding: 0.375rem;
+}
+.list-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.625rem 0.75rem;
+}
+.list-press {
+  width: 100%;
+  flex: 1;
+  border-radius: 0.75rem;
+  text-align: left;
+  transition: background-color 120ms;
+}
+@media (hover: hover) {
+  .list-press:hover:not(:disabled) {
+    background: var(--card-2);
+  }
+}
+.tv .list-row {
+  padding: 1rem 1.25rem;
+}
+@media (max-width: 479px) {
+  :root:not(.tv) li.list-row {
+    flex-wrap: wrap;
+  }
 }

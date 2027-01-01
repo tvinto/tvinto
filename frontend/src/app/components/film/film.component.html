@@ -39,10 +39,10 @@
         }
         @if (progress()) {
           <div class="flex max-w-xl items-center gap-4" data-film-progress>
-            <span class="block h-1.5 w-40 shrink-0 overflow-hidden rounded-full bg-foreground/25 sm:w-56">
+            <span class="block h-1.5 w-40 min-w-12 shrink overflow-hidden rounded-full bg-foreground/25 sm:w-56">
               <span class="block h-full bg-primary-bright" [style.width.%]="watchedPercent()"></span>
             </span>
-            <span class="text-sm text-muted-foreground">{{ stoppedAt() }}</span>
+            <span class="text-sm whitespace-nowrap text-muted-foreground">{{ stoppedAt() }}</span>
           </div>
         }
         @if (film.overview) {
@@ -99,37 +99,42 @@
             </button>
           }
         </div>
-        @if (copiesLine()) {
-          <p class="text-sm text-muted-foreground" data-film-copies-line>{{ copiesLine() }}</p>
-        }
       </div>
 
-      <!-- With room and a pointer, the copies are on the page itself (D-19). -->
+      <!-- The copies, on the page itself on every device (D-19, NX-TV-4): each
+           plays, and the one Play would play says so. -->
       @if (film.copies.length > 1) {
-        <section class="flex w-full max-w-[34rem] flex-col gap-1.5" data-film-copies-inline>
+        <section class="flex w-full flex-col gap-3" data-film-copies-inline>
           <h2 class="nx-row-title">
             {{ 'film.copiesTitle' | t }}
-            <span class="ml-1 font-normal text-dim-foreground normal-case">{{ film.copies.length }}</span>
+            <span class="ml-1 font-normal text-dim-foreground">{{ film.copies.length }}</span>
           </h2>
-          @for (copy of inlineCopies(); track copy.stream.stream_id) {
-            <button
-              type="button"
-              class="glass-card flex items-center gap-3 rounded-lg px-3 py-2 text-left"
-              [class.opacity-60]="copy.cinema"
-              (click)="playChosen(copy)"
-            >
-              <span class="w-36 shrink-0 truncate font-semibold">{{ copy.languageName || ('film.unknownLanguage' | t) }}</span>
-              @if (copy.quality) {
-                <span class="shrink-0 rounded-sm border border-[var(--hairline)] px-1.5 text-xs font-semibold">{{ copy.quality }}</span>
-              }
-              <span class="min-w-0 flex-1 truncate text-sm text-dim-foreground">
-                @if (copy.cinema) { {{ 'film.cinemaShort' | t }} · }{{ copy.category }}
-              </span>
-              @if (copy.stream.stream_id | providerName; as provider) {
-                <span class="shrink-0 text-xs text-dim-foreground">{{ provider }}</span>
-              }
-            </button>
-          }
+          <div class="grid gap-1 rounded-xl bg-card p-2" data-film-copies-grid>
+            @for (copy of inlineCopies(); track copy.stream.stream_id) {
+              <button
+                type="button"
+                class="flex min-w-0 items-center gap-3 rounded-lg px-4 py-2.5 text-left transition-colors hover:bg-card-2"
+                [class.opacity-60]="copy.cinema"
+                data-film-copy-row
+                [attr.data-focus-key]="'film-copy-' + copy.stream.stream_id"
+                (click)="playChosen(copy)"
+              >
+                <span class="shrink-0 font-semibold">{{ copy.languageName || ('film.unknownLanguage' | t) }}</span>
+                @if (copy.quality) {
+                  <span class="shrink-0">{{ copy.quality }}</span>
+                }
+                <span class="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+                  @if (copy.cinema) { {{ 'film.cinemaShort' | t }} · }{{ copy.category }}
+                </span>
+                @if (copy === playCopy()) {
+                  <span class="shrink-0 text-sm font-semibold text-[var(--primary-bright)]">{{ 'film.firstChoice' | t }}</span>
+                }
+                @if (copy.stream.stream_id | providerName; as provider) {
+                  <span class="shrink-0 text-xs text-dim-foreground">{{ provider }}</span>
+                }
+              </button>
+            }
+          </div>
           @if (film.copies.length > 10 && !allCopiesShown()) {
             <button hlmBtn size="sm" type="button" class="self-start" (click)="allCopiesShown.set(true)">
               {{ 'film.showAll' | t: { count: film.copies.length } }}
@@ -164,7 +169,7 @@
                     @if (part.poster && !failedIcons().has(part.poster)) {
                       <img [src]="part.poster" (error)="iconFailed(part.poster)" alt="" loading="lazy" class="h-full w-full object-cover" />
                     } @else {
-                      <span class="poster-placeholder absolute inset-0 flex border-l-4 border-vod p-2 text-xl font-bold text-vod">{{ part.item.title | channelMonogram }}</span>
+                      <span class="poster-placeholder absolute inset-0 flex p-2 text-xl font-bold text-vod">{{ part.item.title | channelMonogram }}</span>
                     }
                   </span>
                   <span class="block w-full truncate text-sm font-semibold">{{ part.item.title }}</span>
@@ -203,7 +208,7 @@
                   @if (link.poster && !failedIcons().has(link.poster)) {
                     <img [src]="link.poster" (error)="iconFailed(link.poster)" alt="" loading="lazy" class="h-full w-full object-cover" />
                   } @else {
-                    <span class="poster-placeholder absolute inset-0 flex border-l-4 border-vod p-2 text-xl font-bold text-vod">{{ link.item.title | channelMonogram }}</span>
+                    <span class="poster-placeholder absolute inset-0 flex p-2 text-xl font-bold text-vod">{{ link.item.title | channelMonogram }}</span>
                   }
                 </span>
                 <span class="block w-full truncate text-sm font-semibold">{{ link.item.title }}</span>

@@ -11,27 +11,27 @@
       </button>
       <!-- Wide enough to read: on a phone the switch goes under it rather than squeezing it. -->
       <div class="min-w-[14rem] flex-1">
-        <h1 class="text-2xl font-bold tracking-tight">{{ title() }}</h1>
+        <h1 class="page-title">{{ title() }}</h1>
         <p class="text-sm text-muted-foreground">{{ 'popular.from' | t }}</p>
       </div>
       }
       @if (genre(); as genre) {
         <!-- A genre: Popular · Top rated, the same way (TV-32). -->
-        <div class="flex gap-2" role="group" data-popular-switch>
-          <button class="chip" type="button" [attr.aria-pressed]="!genre.top" data-focus-key="popular-switch-popular" (click)="showTop(false)">
+        <div class="segments" role="group" data-popular-switch>
+          <button class="tab" type="button" [attr.aria-pressed]="!genre.top" data-focus-key="popular-switch-popular" (click)="showTop(false)">
             {{ 'discover.popular' | t }}
           </button>
-          <button class="chip" type="button" [attr.aria-pressed]="genre.top" data-focus-key="popular-switch-top" (click)="showTop(true)">
+          <button class="tab" type="button" [attr.aria-pressed]="genre.top" data-focus-key="popular-switch-top" (click)="showTop(true)">
             {{ 'discover.topRated' | t }}
           </button>
         </div>
       } @else if (list() === 'trending') {
       <!-- Films · Shows: one route, so the switch replaces the grid. -->
-      <div class="flex gap-2" role="group" data-popular-switch>
-        <button class="chip" type="button" [attr.aria-pressed]="kind() === 'movie'" data-focus-key="popular-switch-movie" (click)="showKind('movie')">
+      <div class="segments" role="group" data-popular-switch>
+        <button class="tab" type="button" [attr.aria-pressed]="kind() === 'movie'" data-focus-key="popular-switch-movie" (click)="showKind('movie')">
           {{ 'popular.films' | t }}
         </button>
-        <button class="chip" type="button" [attr.aria-pressed]="kind() === 'tv'" data-focus-key="popular-switch-tv" (click)="showKind('tv')">
+        <button class="tab" type="button" [attr.aria-pressed]="kind() === 'tv'" data-focus-key="popular-switch-tv" (click)="showKind('tv')">
           {{ 'popular.shows' | t }}
         </button>
       </div>

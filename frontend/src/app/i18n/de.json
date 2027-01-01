@@ -297,6 +297,7 @@
     "shadow": "Schatten"
   },
   "common": {
+    "showMore": "Mehr anzeigen",
     "back": "Zurück",
     "close": "Schließen",
     "search": "Suchen",
@@ -639,6 +640,7 @@
     "installerFailed": "Das Installationsprogramm konnte nicht geöffnet werden."
   },
   "film": {
+    "firstChoice": "erste Wahl",
     "play": "Abspielen",
     "playCinema": "Abspielen · Kinoaufnahme",
     "resume": "Fortsetzen",
@@ -1345,6 +1347,7 @@
     "matchRateHelp": "Der Fernseher wechselt auf die Bildwiederholrate dessen, was läuft, damit Bewegungen flüssig sind"
   },
   "recordings": {
+    "done": "Aufgenommen",
     "where": "Wo neue Aufnahmen landen",
     "free": "{{size}} frei",
     "removable": "USB-Stick oder Speicherkarte",

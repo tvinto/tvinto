@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, computed, inject, signal, viewChild, viewChildren } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBell, lucideBellRing, lucideLoaderCircle, lucideSlidersHorizontal } from '@ng-icons/lucide';
+import { lucideBell, lucideBellRing, lucideLoaderCircle, lucideSlidersHorizontal, lucideTv } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Stream } from '@shared/types';
 import { Airing, SportItem } from '@shared/sport/page';
@@ -14,27 +14,26 @@ import { ClockService } from '../../services/clock.service';
 import { GuideService } from '../../services/guide.service';
 import { RemindersService } from '../../services/reminders.service';
 import { SportPlace, SportService, SportTime } from '../../services/sport.service';
-import { ChoiceChipsComponent } from '../../ui/choice-chips.component';
 import { ChoicePanelService } from '../../ui/choice-panel.service';
 import { channelDisplay, clockTime } from '../../utils/channel-display.utils';
 import { t } from '../../utils/i18n';
 import { languageNames } from '../../utils/languages';
 import { SportSettingsComponent } from '../sport-settings/sport-settings.component';
 
-/** Cards in a row before "Show all": two days of football is hundreds. */
-const IN_A_ROW = 24;
+/** Cards drawn at a time: a day of football is hundreds. */
+const AT_A_TIME = 48;
 
 /**
- * Sport: what is on now, and apart from it what comes in the next day, by
- * sport, each match once with the channels here that show it. Pressing one
+ * Sport: what is on now, and apart from it what comes in the next day, one
+ * grid narrowed by sport, each match once with the channels here that show it. Pressing one
  * that is on plays it, asking which channel when there are several; one that
  * is not on yet sets a reminder.
  */
 @Component({
   selector: 'app-sport',
   standalone: true,
-  imports: [TPipe, NgIcon, HlmButton, RouterLink, CardGesturesDirective, ChoiceChipsComponent, SportSettingsComponent],
-  providers: [provideIcons({ lucideBell, lucideBellRing, lucideLoaderCircle, lucideSlidersHorizontal })],
+  imports: [TPipe, NgIcon, HlmButton, RouterLink, CardGesturesDirective, SportSettingsComponent],
+  providers: [provideIcons({ lucideBell, lucideBellRing, lucideLoaderCircle, lucideSlidersHorizontal, lucideTv })],
   templateUrl: './sport.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -50,7 +49,6 @@ export class SportComponent {
 
   /** Where Back returns to; opened afresh, the page starts from its top. */
   private readonly back = this.router.getCurrentNavigation()?.trigger === 'popstate' ? this.sport.left : null;
-  private readonly rows = viewChildren<ElementRef<HTMLElement>>('row');
 
   readonly settingsOpen = signal(false);
   private readonly settingsButton = viewChild<ElementRef<HTMLElement>>('settingsButton');
@@ -58,7 +56,9 @@ export class SportComponent {
   readonly time = signal<SportTime>(this.back?.time ?? 'now');
   /** Whether the sports not followed are shown too. */
   readonly withOthers = signal(this.back?.withOthers ?? false);
-  private readonly whole = signal<ReadonlySet<SportId>>(this.back?.whole ?? new Set());
+  /** The one sport the page is narrowed to, from the tabs; null for all of them. */
+  readonly only = signal<SportId | null>(this.back?.only ?? null);
+  private readonly drawn = signal(this.back?.shown ?? AT_A_TIME);
 
   /** The sections of the time chosen; what comes later is by the clock alone. */
   private readonly inTime = computed(() => {
@@ -90,24 +90,34 @@ export class SportComponent {
   /** How many sports the filter keeps back, or would. */
   readonly others = computed(() => (this.sport.settings().follow.length ? this.inTime().filter(section => !section.followed).length : 0));
 
-  readonly sections = computed(() => {
+  /** The sports with something in the time chosen, each with how much. */
+  readonly tabs = computed(() => this.shown().map(section => ({ sport: section.sport, name: t(`sport.names.${section.sport}`), count: section.items.length })));
+
+  /** The tab on; one whose matches have all finished falls back to all of them. */
+  readonly chosen = computed(() => (this.tabs().some(tab => tab.sport === this.only()) ? this.only() : null));
+
+  /** In the order of the sports followed for what is on now; what comes later, soonest first. */
+  private readonly items = computed(() => {
+    const chosen = this.chosen();
+    const items = this.shown().filter(section => !chosen || section.sport === chosen).flatMap(section => section.items);
+    return this.time() === 'now' ? items : [...items].sort((a, b) => a.start - b.start);
+  });
+
+  readonly total = computed(() => this.items().length);
+  readonly more = computed(() => this.total() > this.drawn());
+
+  readonly cards = computed(() => {
     const now = this.clock.minute();
     this.reminders.all();
-    return this.shown().map(section => {
-      const shown = this.whole().has(section.sport) ? section.items : section.items.slice(0, IN_A_ROW);
-      return {
-        ...section,
-        name: t(`sport.names.${section.sport}`),
-        more: section.items.length > shown.length,
-        cards: shown.map(item => ({
-          item,
-          ...this.statusOf(item, now),
-          channels: this.channelsOf(item),
-          later: !item.onNow,
-          reminded: item.airings.some(airing => airing.start > now && this.reminders.has(airing.channel.stream_id, airing.start))
-        }))
-      };
-    });
+    return this.items().slice(0, this.drawn()).map(item => ({
+      item,
+      sport: t(`sport.names.${item.sport}`),
+      ...this.statusOf(item, now),
+      percent: item.onNow ? Math.min(100, Math.max(0, ((now - item.start) / (item.stop - item.start)) * 100)) : 0,
+      channels: this.channelsOf(item),
+      later: !item.onNow,
+      reminded: item.airings.some(airing => airing.start > now && this.reminders.has(airing.channel.stream_id, airing.start))
+    }));
   });
 
   constructor() {
@@ -126,28 +136,24 @@ export class SportComponent {
     this.sport.left = {
       time: this.time(),
       withOthers: this.withOthers(),
-      whole: this.whole(),
-      top: this.scroller()?.scrollTop ?? 0,
-      rows: new Map(this.rows().map(({ nativeElement: row }) => [row.dataset['sportRow'] ?? '', row.scrollLeft]))
+      only: this.only(),
+      shown: this.drawn(),
+      top: this.scroller()?.scrollTop ?? 0
     };
   }
 
   /**
-   * Scrolls the page and its rows to where they were, once they are drawn.
-   * The card itself is PlaceMemoryService's; this is what it does not hold:
-   * the other rows, and the page when that match has finished meanwhile.
+   * Scrolls the page to where it was, once its cards are drawn. The card
+   * itself is PlaceMemoryService's; this is what it does not hold: the page
+   * when that match has finished meanwhile.
    */
   private returnTo(place: SportPlace | null): void {
     let waiting = !!place;
     afterRenderEffect(() => {
-      const rows = this.rows();
-      if (!waiting || !place || !rows.length) {
+      if (!waiting || !place || !this.cards().length) {
         return;
       }
       waiting = false;
-      for (const { nativeElement: row } of rows) {
-        row.scrollLeft = place.rows.get(row.dataset['sportRow'] ?? '') ?? 0;
-      }
       const page = this.scroller();
       if (page) {
         page.scrollTop = place.top;
@@ -170,17 +176,18 @@ export class SportComponent {
     this.settingsButton()?.nativeElement.focus();
   }
 
-  /** A row opened whole or scrolled along belongs to the other list. */
-  showTime(time: SportTime | null): void {
-    this.time.set(time ?? 'now');
-    this.whole.set(new Set());
-    for (const { nativeElement: row } of this.rows()) {
-      row.scrollLeft = 0;
-    }
+  showTime(time: SportTime): void {
+    this.time.set(time);
+    this.drawn.set(AT_A_TIME);
   }
 
-  showAll(sport: SportId): void {
-    this.whole.update(open => new Set(open).add(sport));
+  showSport(sport: SportId | null): void {
+    this.only.set(sport);
+    this.drawn.set(AT_A_TIME);
+  }
+
+  showMore(): void {
+    this.drawn.update(drawn => drawn + AT_A_TIME);
   }
 
   /** On now: watch it. Later: a reminder. On the one channel there is, or the one picked. */
@@ -214,7 +221,7 @@ export class SportComponent {
   private channelsFrom(opened: SportItem<Stream>, picked: Stream): Stream[] {
     const now = Date.now();
     const channels = new Map<string, Stream>();
-    for (const item of this.shown().flatMap(section => section.items)) {
+    for (const item of this.items()) {
       const channel = item.key === opened.key ? picked : item.airings.find(airing => airing.start <= now && airing.stop > now)?.channel;
       if (channel && !channels.has(String(channel.stream_id))) {
         channels.set(String(channel.stream_id), channel);
@@ -246,7 +253,8 @@ export class SportComponent {
       return { when: [t('sport.live'), item.clock].filter(Boolean).join(' · '), live: true };
     }
     if (item.start <= now) {
-      return { when: `${t(item.status === 'repeat' ? 'sport.repeat' : 'sport.onNow')} · ${t('sport.until', { time: clockTime(item.stop) })}`, live: false };
+      const until = t('sport.until', { time: clockTime(item.stop) });
+      return { when: item.status === 'repeat' ? `${t('sport.repeat')} · ${until}` : until, live: false };
     }
     const today = new Date(item.start).toDateString() === new Date(now).toDateString();
     return { when: t(today ? 'search.todayAt' : 'search.tomorrowAt', { time: clockTime(item.start) }), live: false };

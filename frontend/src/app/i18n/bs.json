@@ -300,6 +300,7 @@
     "shadow": "Sjena"
   },
   "common": {
+    "showMore": "Prikaži još",
     "back": "Nazad",
     "close": "Zatvori",
     "search": "Traži",
@@ -653,6 +654,7 @@
     "installerFailed": "Instalacijski program se nije mogao otvoriti."
   },
   "film": {
+    "firstChoice": "prvi izbor",
     "play": "Pusti",
     "playCinema": "Pusti · snimak iz kina",
     "resume": "Nastavi",
@@ -1379,6 +1381,7 @@
     "matchRateHelp": "Televizor se prebacuje na osvježavanje onoga što se pušta, pa je pokret glatak"
   },
   "recordings": {
+    "done": "Snimljeno",
     "where": "Gdje idu nove snimke",
     "free": "slobodno {{size}}",
     "removable": "USB disk ili memorijska kartica",

@@ -297,6 +297,7 @@
     "shadow": "Ombre"
   },
   "common": {
+    "showMore": "Afficher plus",
     "back": "Retour",
     "close": "Fermer",
     "search": "Rechercher",
@@ -639,6 +640,7 @@
     "installerFailed": "Impossible d'ouvrir le programme d'installation."
   },
   "film": {
+    "firstChoice": "premier choix",
     "play": "Lire",
     "playCinema": "Lire · enregistrement en salle",
     "resume": "Reprendre",
@@ -1345,6 +1347,7 @@
     "matchRateHelp": "Le téléviseur passe à la fréquence de rafraîchissement de ce qui est lu, pour un mouvement fluide"
   },
   "recordings": {
+    "done": "Enregistré",
     "where": "Où vont les nouveaux enregistrements",
     "free": "{{size}} libres",
     "removable": "Clé USB ou carte mémoire",

@@ -303,6 +303,7 @@
     "shadow": "Cień"
   },
   "common": {
+    "showMore": "Pokaż więcej",
     "back": "Wstecz",
     "close": "Zamknij",
     "search": "Szukaj",
@@ -667,6 +668,7 @@
     "installerFailed": "Nie udało się otworzyć instalatora."
   },
   "film": {
+    "firstChoice": "pierwszy wybór",
     "play": "Odtwórz",
     "playCinema": "Odtwórz · nagranie z kina",
     "resume": "Wznów",
@@ -1413,6 +1415,7 @@
     "matchRateHelp": "Telewizor przełącza się na odświeżanie tego, co gra, więc ruch jest płynny"
   },
   "recordings": {
+    "done": "Nagrane",
     "where": "Gdzie trafiają nowe nagrania",
     "free": "wolne {{size}}",
     "removable": "Pendrive lub karta pamięci",

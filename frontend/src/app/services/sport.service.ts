@@ -32,13 +32,15 @@ type OnChannel = { programme: GuideProgramme; copies: Stream[] };
 /** What is on now, or what comes later. */
 export type SportTime = 'now' | 'later';
 
-/** How the page was left, for Back to it: which sports were opened, and how far it and its rows were scrolled. */
+/** How the page was left, for Back to it: what it was narrowed to, and how far it was scrolled. */
 export interface SportPlace {
   time: SportTime;
   withOthers: boolean;
-  whole: ReadonlySet<SportId>;
+  /** The one sport shown, or every one. */
+  only: SportId | null;
+  /** How many of the cards were drawn. */
+  shown: number;
   top: number;
-  rows: ReadonlyMap<string, number>;
 }
 
 /**

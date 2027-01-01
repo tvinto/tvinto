@@ -297,6 +297,7 @@
     "shadow": "Ombra"
   },
   "common": {
+    "showMore": "Mostra altro",
     "back": "Indietro",
     "close": "Chiudi",
     "search": "Cerca",
@@ -639,6 +640,7 @@
     "installerFailed": "Impossibile aprire il programma di installazione."
   },
   "film": {
+    "firstChoice": "prima scelta",
     "play": "Riproduci",
     "playCinema": "Riproduci · registrazione al cinema",
     "resume": "Riprendi",
@@ -1345,6 +1347,7 @@
     "matchRateHelp": "Il televisore passa alla frequenza di aggiornamento di ciò che viene riprodotto, così il movimento è fluido"
   },
   "recordings": {
+    "done": "Registrati",
     "where": "Dove vanno le nuove registrazioni",
     "free": "{{size}} liberi",
     "removable": "Chiavetta USB o scheda di memoria",

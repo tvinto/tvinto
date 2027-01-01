@@ -297,6 +297,7 @@
     "shadow": "Shadow"
   },
   "common": {
+    "showMore": "Show more",
     "back": "Back",
     "close": "Close",
     "search": "Search",
@@ -639,6 +640,7 @@
     "installerFailed": "Could not open the installer."
   },
   "film": {
+    "firstChoice": "first choice",
     "play": "Play",
     "playCinema": "Play · cinema recording",
     "resume": "Resume",
@@ -1327,6 +1329,7 @@
     "matchRateHelp": "The television switches to the refresh rate of what plays, so movement is smooth"
   },
   "recordings": {
+    "done": "Recorded",
     "where": "Where new recordings go",
     "free": "{{size}} free",
     "removable": "USB drive or memory card",

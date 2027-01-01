@@ -47,10 +47,8 @@ import { ShowNews, newsForRow, newsOrder, showNews } from '@shared/tmdb/episodes
 import { newsChip, newsTileLine } from '../../utils/show-news.utils';
 import { RouterLink } from '@angular/router';
 import { ProviderNamePipe } from '../../pipes/provider-name.pipe';
-import { FilmService } from '../../services/film.service';
-import { DescriptionsService } from '../../services/descriptions.service';
+import { Billboard, BillboardComponent } from '../spotlight/billboard.component';
 import { SpotlightComponent, SpotlightHostDirective } from '../spotlight/spotlight.component';
-import { runtimeLabel } from '../film/film.component';
 import { GuideByStream } from '../../utils/guide.utils';
 import { WIDE_LAYOUT_QUERY, wideLayoutNow } from '../../utils/layout.utils';
 import { oneCardPerTitle } from '../../utils/one-per-title.utils';
@@ -70,16 +68,6 @@ interface NewShow {
   line: string;
   /** Not out yet: "Announced" under the date. */
   announced: boolean;
-}
-
-/** What the billboard shows of the title it is about (NX-TV-1). */
-interface FeaturedDetails {
-  key: string;
-  backdrop: string;
-  overview: string;
-  meta: string;
-  rating: string;
-  vote: number | null;
 }
 
 /** A recently added film or show, with the name of its category. */
@@ -121,7 +109,7 @@ type MenuTarget =
 @Component({
   selector: 'app-for-you',
   standalone: true,
-  imports: [RouterLink, SpotlightComponent, SpotlightHostDirective, StorageBannerComponent, AgeCoverComponent, SlowWaitComponent, TPipe, ProviderNamePipe, NgIcon, HlmButton, CardGesturesDirective, ItemActionsComponent, SubtitlePickerComponent, ChannelTitlePipe, ChannelTagsPipe, ChannelMonogramPipe, PosterTitlePipe],
+  imports: [BillboardComponent, RouterLink, SpotlightComponent, SpotlightHostDirective, StorageBannerComponent, AgeCoverComponent, SlowWaitComponent, TPipe, ProviderNamePipe, NgIcon, HlmButton, CardGesturesDirective, ItemActionsComponent, SubtitlePickerComponent, ChannelTitlePipe, ChannelTagsPipe, ChannelMonogramPipe, PosterTitlePipe],
   providers: [provideIcons({ lucideEllipsis, lucideInfo, lucideLoaderCircle, lucidePlay, lucideX })],
   templateUrl: './for-you.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -576,75 +564,22 @@ export class ForYouComponent {
 
   // --- The billboard (NX-TV-1, NX-P-1) ------------------------------------------
 
-  private readonly films = inject(FilmService);
-  private readonly descriptions = inject(DescriptionsService);
-
   /** What the billboard is about: the newest film or show in Continue watching. */
   readonly featured = computed(() => this.continueRows().find(row => row.entry.type !== 'live') ?? null);
 
-  /** Its backdrop and words once TMDB has them; its poster and name until then, or without a key. */
-  readonly featuredDetails = signal<FeaturedDetails | null>(null);
-  /** The Descriptions language the billboard was last asked in. */
-  private featuredLanguage = '';
-
-  private readonly findFeatured = effect(() => {
+  readonly billboard = computed<Billboard | null>(() => {
     const row = this.featured();
     if (!row) {
-      return;
+      return null;
     }
-    const entry = row.entry;
-    const key = entry.type + entry.itemId;
-    // Read here so a new Descriptions language asks again; the old words stay on screen until the new ones come.
-    const language = this.descriptions.language();
-    untracked(() => {
-      if (this.featuredDetails()?.key === key && this.featuredLanguage === language) {
-        return;
-      }
-      this.featuredLanguage = language;
-      const done = (found: Omit<FeaturedDetails, 'key'> | null) => {
-        if (this.featured()?.entry.itemId === entry.itemId && this.featuredLanguage === language) {
-          this.featuredDetails.set({ key, ...(found ?? { backdrop: '', overview: '', meta: '', rating: '', vote: null }) });
-        }
-      };
-      if (entry.type === 'vod') {
-        void this.films
-          .feature(entry.itemId, entry.name)
-          .then(film =>
-            done(
-              film && {
-                backdrop: film.backdrop,
-                overview: film.overview,
-                meta: [film.year, runtimeLabel(film.runtime), film.genres.slice(0, 2).join(', ')].filter(Boolean).join(' · '),
-                rating: film.rating,
-                vote: film.vote
-              }
-            )
-          )
-          .catch(() => done(null));
-      } else {
-        void this.shows
-          .feature(showOf(entry), entry.name)
-          .then(show =>
-            done(
-              show && {
-                backdrop: show.backdrop,
-                overview: show.overview,
-                meta: [show.year, show.genres.slice(0, 2).join(', '), show.seasons ? t('show.seasons', { count: show.seasons }) : ''].filter(Boolean).join(' · '),
-                rating: show.rating,
-                vote: show.vote
-              }
-            )
-          )
-          .catch(() => done(null));
-      }
-    });
-  });
-
-  /** The billboard's details, once they are the featured title's own. */
-  readonly featuredShown = computed(() => {
-    const row = this.featured();
-    const details = this.featuredDetails();
-    return row && details?.key === row.entry.type + row.entry.itemId ? details : null;
+    const { entry } = row;
+    const film = entry.type === 'vod';
+    return {
+      spot: { kind: entry.type, id: film ? entry.itemId : row.showId, name: posterTitle(entry.name).title, poster: entry.icon ?? '', line: '' },
+      percent: film ? row.percent : 0,
+      progress: film && row.percent > 0 ? row.leftAndWhen : row.chip || t('fy.watched', { when: row.when }),
+      play: t('film.resume')
+    };
   });
 
   /** More info: the film's page, or the show's. */

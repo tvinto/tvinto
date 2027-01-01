@@ -303,6 +303,7 @@
     "shadow": "Senca"
   },
   "common": {
+    "showMore": "Pokaži več",
     "back": "Nazaj",
     "close": "Zapri",
     "search": "Išči",
@@ -667,6 +668,7 @@
     "installerFailed": "Namestitvenega programa ni bilo mogoče odpreti."
   },
   "film": {
+    "firstChoice": "prva izbira",
     "play": "Predvajaj",
     "playCinema": "Predvajaj · posnetek iz kina",
     "resume": "Nadaljuj",
@@ -1413,6 +1415,7 @@
     "matchRateHelp": "Televizor preklopi na osveževanje tega, kar se predvaja, zato je gibanje gladko"
   },
   "recordings": {
+    "done": "Posneto",
     "where": "Kam gredo novi posnetki",
     "free": "prosto {{size}}",
     "removable": "Ključek USB ali pomnilniška kartica",

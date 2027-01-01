@@ -6,57 +6,41 @@
     class="relative h-full overflow-y-auto"
     appSpotlightHost
     #spot="spotlightHost"
-    [spotlightKeep]="true"
+    [spotlightKeep]="!billboard()"
     [attr.data-front-spot]="type() === 'live' ? null : ''"
   >
-    <!-- The head (14 November): the name and Search. Under it, on Movies and
-         TV Shows, one row of pills -- every category first, then TMDB's Top
-         rated and genres. Small, so the rows carry the page; on a television
-         the pills are where focus starts. -->
-    <header class="page-width flex flex-col gap-4 pt-6" data-front-head>
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 class="page-title">{{ title() }}</h1>
-          @if (frontCounts()) {
-            <p class="page-facts">{{ frontCounts() }}</p>
-          }
-        </div>
-
-        <!-- Round 11: the library's Search is the one search page, narrowed
-             to this library (SR-TV-3). A pill since round 14 (DS-TV-6), not a
-             square field in the corner. Not on a computer, whose field is in
-             the top bar (SR-D-1). -->
-        @if (type() !== "live") {
-        <button hlmBtn type="button" data-library-search [attr.aria-label]="searchPlaceholder()" (click)="openSearch()">
-          <ng-icon name="lucideSearch" aria-hidden="true" />
-          {{ 'nav.search' | t }}
-        </button>
+    @if (type() === "live") {
+      <!-- Only until the guide opens (see opensOnTheGuide), or when there is
+           nothing for it to open on. -->
+      <header class="page-width flex flex-col gap-4 pt-6" data-front-head>
+        <h1 class="page-title">{{ title() }}</h1>
+      </header>
+    } @else {
+      <!-- The top of the page is a title, as For You's is, and on a television
+           down in the rows it is the one focus rests on (NX-TV-7). With a pill's
+           list chosen the page is that list, under its own name. -->
+      <app-spotlight [target]="spot.target()" />
+      @if (billboard(); as about) {
+        <h1 class="sr-only">{{ title() }}</h1>
+        <app-billboard [about]="about" (play)="playBillboard()" (info)="openBillboard()" />
+      } @else {
+        @if (spot.target()) {
+          <div data-nx-spot-room aria-hidden="true"></div>
+        } @else {
+          <header class="page-width pt-6" data-front-head>
+            <h1 class="page-title">{{ title() }}</h1>
+          </header>
         }
-      </div>
-    </header>
-
-    <!-- NX-TV-7: under the head, the title focus rests on -- the page's first
-         until focus reaches one -- with room kept for it, so the first row is
-         never under it (a user's TV, 31 October). Not on Live TV: a channel
-         has no picture or words of its own to show there. -->
-    @if (type() !== "live") {
-      <app-spotlight [target]="spot.target()" [fallback]="frontSpot()" />
-      <!-- Only with something to show: a library with no artwork and nothing
-           focused yet kept half the screen empty above its title. -->
-      @if (spot.target() || frontSpot()) {
-        <div data-nx-spot-room aria-hidden="true"></div>
       }
       <!-- Under the picture: above it they cut it off, and over it they could not be read (3 December). -->
-      <div class="page-width  pt-4" data-front-ways>
+      <div class="page-width relative pt-6" data-front-ways data-tv-controls>
         <nav class="flex gap-2 overflow-x-auto pb-1" data-tv-rail data-front-pills [attr.aria-label]="'discover.browseBy' | t">
           <!-- What "Browse films" was: the provider's categories, opening on the one last left. -->
           <button
-            hlmBtn
-            size="sm"
             type="button"
-            class="shrink-0"
+            class="tab"
             data-tv-browse-tile
-            data-front-pill
+            data-tv-controls-first
             data-focus-key="front-all-categories"
             (click)="browseCategories()"
             [disabled]="!store.categories().length"
@@ -75,13 +59,14 @@
          without TMDB), Recently added. Cards carry no hover-only chips -- the
          card is the target, and right-click (or holding it, or Menu) opens the
          actions panel, which is where removing and unstarring live. -->
-    <div class="page-width flex flex-col gap-6 pt-6 pb-6" data-front>
+    <div class="page-width relative flex flex-col gap-8 pt-6 pb-6" data-front>
       @if (store.error()) {
         <div class="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {{ store.error() }}
         </div>
       }
 
+      @if (type() !== "live") {
       <!-- Continue watching -->
       @if (continueShown().length) {
         <section class="flex flex-col gap-2">
@@ -93,46 +78,9 @@
           <div class="flex snap-x gap-3 overflow-x-auto pb-2" data-tv-rail>
             @for (row of continueRows(); track row.entry.type + row.entry.itemId) {
               @let entry = row.entry;
-              @if (type() === "series") {
-                <!-- TV-12 / D-8: the show, never one of its episodes (the
-                     owner, 2 October). OK opens its page on what is next. -->
-                <div class="group relative flex w-[300px] shrink-0 snap-start" data-tv-continue>
-                  <button
-                    type="button"
-                    appCardGestures
-                    class="flex w-full items-stretch gap-3 overflow-hidden rounded-lg bg-card p-2.5 text-left transition-colors hover:bg-card-2"
-                    [attr.data-focus-key]="'recent-' + entry.type + '-' + entry.itemId"
-                    [attr.data-spot-kind]="entry.type"
-                    [attr.data-spot-id]="entry.type === 'series' ? (entry.seriesId ?? entry.itemId) : entry.itemId"
-                    [attr.data-spot-name]="entry.type === 'live' ? null : row.title"
-                    [attr.data-spot-poster]="entry.icon ?? ''"
-                    (activate)="resumeEntry(entry)"
-                    (menu)="openMenu({ kind: 'recent', entry })"
-                    [title]="entry.name"
-                  >
-                    <span class="relative h-[108px] w-[72px] shrink-0 overflow-hidden rounded-sm bg-background-2" data-tv-continue-poster>
-                      @if (entry.icon) {
-                        <img
-                          [src]="entry.icon"
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          class="h-full w-full object-cover"
-                          (error)="$any($event.target).style.display = 'none'"
-                        />
-                      }
-                    </span>
-                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span class="truncate text-sm text-muted-foreground">{{ 'fy.show' | t }}@if (row.prefix; as tag) { · {{ tag }} }</span>
-                      <span class="line-clamp-2 font-semibold">{{ row.title }}</span>
-                      <span class="text-sm text-muted-foreground">{{ row.when }}</span>
-                    </span>
-                  </button>
-                </div>
-              } @else if (type() === "vod") {
                 <!-- D-4: films lead with the poster, a meter across its foot
                      and the time left under it. -->
-                <div class="group relative flex w-[150px] shrink-0 snap-start" data-tv-favourite-poster>
+                <div class="group relative flex w-[126px] shrink-0 snap-start" data-tv-favourite-poster>
                   <button
                     type="button"
                     appCardGestures
@@ -146,7 +94,7 @@
                     (menu)="openMenu({ kind: 'recent', entry })"
                     [title]="entry.name"
                   >
-                    <span class="relative block h-[225px] w-full overflow-hidden rounded-md bg-card-2" data-tv-poster>
+                    <span class="relative block h-[189px] w-full overflow-hidden rounded-md bg-card-2" data-tv-poster>
                       @if (entry.icon && !brokenLogos().has(entry.itemId)) {
                         <img
                           [src]="entry.icon"
@@ -157,12 +105,12 @@
                           (error)="iconFailed(entry.itemId)"
                         />
                       } @else {
-                        <span class="poster-placeholder absolute inset-0 flex flex-col border-l-4 border-vod p-3">
-                          <span class="text-2xl font-bold text-vod">{{ row.monogram }}</span>
+                        <span class="poster-placeholder absolute inset-0 flex flex-col p-3">
+                          <span class="text-2xl font-bold" [class]="entry.type === 'series' ? 'text-series' : 'text-vod'">{{ row.monogram }}</span>
                           <span class="mt-auto line-clamp-2 text-sm font-semibold">{{ row.title }}</span>
                         </span>
                       }
-                      @if (entry.durationSeconds > 0) {
+                      @if (entry.type === "vod" && entry.durationSeconds > 0) {
                         <span class="absolute inset-x-0 bottom-0 h-1.5 bg-black/50">
                           <span class="block h-full bg-primary-bright" [style.width.%]="row.percent"></span>
                         </span>
@@ -170,59 +118,14 @@
                     </span>
                     <span class="block w-full truncate text-sm font-semibold">{{ row.title }}</span>
                     <span class="block w-full truncate text-xs text-muted-foreground">
-                      {{ row.year }}{{ row.year && row.remaining ? " · " : "" }}{{ row.remaining }}
-                    </span>
-                  </button>
-                </div>
-              } @else {
-                <!-- D-1: a channel is its logo or its initials in the kind's
-                     colour, and a line saying what is on it now. -->
-                <div class="group relative flex w-[210px] shrink-0 snap-start" data-front-channel>
-                  <button
-                    type="button"
-                    appCardGestures
-                    class="flex w-full flex-col overflow-hidden rounded-lg bg-card text-left transition-colors hover:bg-card-2"
-                    [attr.data-focus-key]="'recent-' + entry.type + '-' + entry.itemId"
-                    [attr.data-spot-kind]="entry.type"
-                    [attr.data-spot-id]="entry.type === 'series' ? (entry.seriesId ?? entry.itemId) : entry.itemId"
-                    [attr.data-spot-name]="entry.type === 'live' ? null : row.title"
-                    [attr.data-spot-poster]="entry.icon ?? ''"
-                    (activate)="resumeEntry(entry)"
-                    (menu)="openMenu({ kind: 'recent', entry })"
-                    [title]="entry.name"
-                  >
-                    <span class="relative flex h-[92px] w-full items-center justify-center bg-card-2" data-front-tile>
-                      @if (entry.icon && !brokenLogos().has(entry.itemId)) {
-                        <img
-                          [src]="entry.icon"
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          class="h-full w-full object-contain p-3"
-                          (error)="iconFailed(entry.itemId)"
-                        />
+                      @if (entry.type === "series") {
+                        {{ row.when }}
                       } @else {
-                        <span class="text-2xl font-bold text-live">{{ row.monogram }}</span>
+                        {{ row.year }}{{ row.year && row.remaining ? " · " : "" }}{{ row.remaining }}
                       }
-                      @if (row.now; as now) {
-                        <span class="absolute inset-x-0 bottom-0 h-0.5 bg-black/40">
-                          <span class="block h-full bg-on-air" [style.width.%]="now.percent"></span>
-                        </span>
-                      }
-                    </span>
-                    <span class="flex w-full min-w-0 flex-col gap-0.5 p-2.5">
-                      <span class="truncate text-sm font-semibold">{{ row.title }}</span>
-                      <span class="truncate text-xs text-muted-foreground">
-                        @if (row.now; as now) {
-                          {{ now.title }}{{ now.left ? " · " + now.left : "" }}
-                        } @else {
-                          {{ 'section.liveChannel' | t }}
-                        }
-                      </span>
                     </span>
                   </button>
                 </div>
-              }
             }
           </div>
         </section>
@@ -238,69 +141,10 @@
           }
         </h2>
 
-        @if (favorites().length && type() === "live") {
-          <!-- P-1: on a phone, favourite channels are a list -- what is on
-               each fits on a row, where a rail of tiles would hide all but two. -->
-          <ul class="flex flex-col gap-1.5" data-phone-only>
-            @for (card of favouriteRows(); track card.id) {
-              @let stream = card.stream;
-              <li class="flex items-center gap-1 rounded-lg bg-card">
-                <button
-                  type="button"
-                  appCardGestures
-                  class="flex min-w-0 flex-1 items-center gap-3 p-2.5 text-left"
-                  (activate)="openCard(stream)"
-                  (menu)="openMenu({ kind: 'stream', stream })"
-                  [title]="stream.name"
-                >
-                  <span class="flex h-10 w-12 shrink-0 items-center justify-center rounded-md bg-card-2">
-                    @if ((stream.stream_icon && !brokenLogos().has(card.id))) {
-                      <img [src]="stream.stream_icon" alt="" loading="lazy" class="h-8 w-10 object-contain" (error)="logoFailed(stream)" />
-                    } @else {
-                      <span class="text-sm font-bold text-live">{{ card.display.monogram }}</span>
-                    }
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <span class="block truncate font-semibold">
-                      {{ card.display.title }}
-                      @if (card.display.tags) {
-                        <span class="text-[10px]">{{ card.display.tags }}</span>
-                      }
-                    </span>
-                    <span class="block truncate text-xs">
-                      @if (card.now(); as now) {
-                        <span class="text-on-air">{{ 'epg.onAirShort' | t }}</span> · <span class="text-muted-foreground">{{ now.title }}</span>
-                      } @else {
-                        <span class="text-dim-foreground">{{ 'fy.noGuide' | t }}</span>
-                      }
-                    </span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  class="flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground"
-                  [attr.aria-label]="'section.actionsFor' | t: { name: stream.name }"
-                  (click)="openMenu({ kind: 'stream', stream })"
-                >
-                  ···
-                </button>
-              </li>
-            }
-            @if (favouriteTitles().length > FRONT_FAVOURITES) {
-              <li>
-                <button type="button" class="w-full rounded-lg border border-border-2 p-3 text-sm text-muted-foreground" (click)="openFavorites()">
-                  {{ 'fy.more' | t: { count: favouriteTitles().length - FRONT_FAVOURITES } }}
-                </button>
-              </li>
-            }
-          </ul>
-        }
-
         @if (favorites().length) {
-          <div class="flex snap-x gap-3 overflow-x-auto pb-2" data-tv-rail [attr.data-desktop-rail]="type() === 'live' ? '' : null">
+          <div class="flex snap-x gap-3 overflow-x-auto pb-2" data-tv-rail>
             @for (card of favouriteRows(); track card.id) {
               @let stream = card.stream;
-              @if (type() !== "live") {
                 <!-- Plain portrait posters, because OK here opens a page or a
                      film rather than resuming: the shape is the promise. -->
                 <div class="group relative flex w-[126px] shrink-0 snap-start" data-tv-favourite-poster>
@@ -329,8 +173,7 @@
                         />
                       } @else {
                         <span
-                          class="poster-placeholder absolute inset-0 flex flex-col border-l-4 p-3"
-                          [class]="type() === 'series' ? 'border-series' : 'border-vod'"
+                          class="poster-placeholder absolute inset-0 flex flex-col p-3"
                         >
                           <span class="text-2xl font-bold" [class]="type() === 'series' ? 'text-series' : 'text-vod'">
                             {{ card.poster.monogram }}
@@ -345,52 +188,17 @@
                     }
                   </button>
                 </div>
-              } @else {
-                <!-- D-1: a compact tile -- initials or logo, then number and
-                     what is on, "on air" in the on-air colour, "no guide" dim. -->
-                <div class="group relative flex w-[180px] shrink-0 snap-start" data-front-favourite-tile>
-                  <button
-                    type="button"
-                    appCardGestures
-                    class="flex h-[96px] w-full flex-col items-center justify-center gap-1.5 overflow-hidden rounded-lg bg-card px-2 text-center transition-colors hover:bg-card-2"
-                    [attr.data-focus-key]="'favourite-' + stream.stream_id"
-                    (activate)="openCard(stream)"
-                    (menu)="openMenu({ kind: 'stream', stream })"
-                    [title]="stream.name"
-                  >
-                    @if ((stream.stream_icon && !brokenLogos().has(card.id))) {
-                      <img
-                        [src]="stream.stream_icon"
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        class="h-9 max-w-[120px] object-contain"
-                        (error)="logoFailed(stream)"
-                      />
-                    } @else {
-                      <span class="text-xl font-bold text-live">{{ card.display.monogram }}</span>
-                    }
-                    <span class="block w-full truncate text-xs">
-                      @if (card.now(); as now) {
-                        <span class="text-muted-foreground">{{ card.number }}</span>{{ card.number ? " · " : "" }}<span class="text-muted-foreground">{{ now.title }}</span>
-                      } @else {
-                        <span class="text-dim-foreground">{{ card.display.title }} · {{ 'section.noGuideLower' | t }}</span>
-                      }
-                    </span>
-                  </button>
-                </div>
-              }
             }
 
             @if (favouriteTitles().length > FRONT_FAVOURITES) {
               <button
                 type="button"
-                class="flex shrink-0 items-center justify-center rounded-lg border border-border-2 px-6 text-sm text-muted-foreground transition-colors hover:bg-card"
-                [class]="type() === 'live' ? 'h-[96px] w-[180px]' : 'h-[189px] w-[126px]'"
+                class="flex h-[189px] w-[126px] shrink-0 items-center justify-center rounded-md bg-card px-3 text-center text-sm text-muted-foreground transition-colors hover:bg-card-2"
+                
                 data-front-more
                 (click)="openFavorites()"
               >
-                {{ 'fy.more' | t: { count: favouriteTitles().length - FRONT_FAVOURITES } }}
+                {{ 'search.showAll' | t: { count: favouriteTitles().length } }}
               </button>
             }
           </div>
@@ -399,16 +207,13 @@
 
       <!-- TMDB's rows (14 November): Popular, Trending, Top rated, New
            releases and the genres watched most, only what the library has. -->
-      @if (type() !== "live") {
-        <app-discover [kind]="type() === 'series' ? 'tv' : 'movie'" (state)="discoverState.set($event)" />
-      }
+      <app-discover [kind]="type() === 'series' ? 'tv' : 'movie'" (state)="discoverState.set($event)" />
 
       <!-- NX-TV-7, now only without TMDB, so the page is never empty: the
            categories as rows of posters -- the ones opened most, the one left
            last, then the next in this library's order, each only if this
            device holds it -- each ending in its whole list. Then, with or
            without, what the library added lately. -->
-      @if (type() !== "live") {
         @for (row of discoverState() === "none" ? categoryRows() : []; track row.id) {
           <section class="flex flex-col gap-2" data-front-category-row>
             <h2 class="nx-row-title" data-front-heading>
@@ -436,7 +241,7 @@
                       @if (stream.stream_icon && !brokenLogos().has(stream.stream_id + '')) {
                         <img [src]="stream.stream_icon" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover" (error)="logoFailed(stream)" />
                       } @else {
-                        <span class="poster-placeholder absolute inset-0 flex flex-col border-l-4 p-3" [class]="type() === 'series' ? 'border-series' : 'border-vod'">
+                        <span class="poster-placeholder absolute inset-0 flex flex-col p-3">
                           <span class="text-2xl font-bold" [class]="type() === 'series' ? 'text-series' : 'text-vod'">{{ stream.name | posterTitle | channelMonogram }}</span>
                           <span class="mt-auto line-clamp-2 text-sm font-semibold">{{ stream.name | posterTitle }}</span>
                         </span>
@@ -490,7 +295,7 @@
                       @if (stream.stream_icon && !brokenLogos().has(stream.stream_id + '')) {
                         <img [src]="stream.stream_icon" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover" (error)="logoFailed(stream)" />
                       } @else {
-                        <span class="poster-placeholder absolute inset-0 flex flex-col border-l-4 p-3" [class]="type() === 'series' ? 'border-series' : 'border-vod'">
+                        <span class="poster-placeholder absolute inset-0 flex flex-col p-3">
                           <span class="text-2xl font-bold" [class]="type() === 'series' ? 'text-series' : 'text-vod'">{{ stream.name | posterTitle | channelMonogram }}</span>
                           <span class="mt-auto line-clamp-2 text-sm font-semibold">{{ stream.name | posterTitle }}</span>
                         </span>
@@ -503,53 +308,19 @@
             </div>
           </section>
         }
-      }
 
-      <!-- Round 14 (DS-TV-6): the ways on as pills -- into the categories, Arrange,
-           and across to the other thing you might be watching -- rather than
-           wide boxes with a coloured spine and an arrow. -->
-      <!-- On Movies and TV Shows the way into the categories is the head's
-           first pill; what is left here is the other library's film or show. -->
       <section class="flex flex-wrap items-center gap-3" data-front-links>
-        @if (type() === "live") {
-          <button
-            hlmBtn
-            variant="primary"
-            type="button"
-            class="max-w-full"
-            data-tv-browse-tile
-            (click)="browseCategories()"
-            [disabled]="!store.categories().length"
-          >
-            <ng-icon name="lucideLayoutPanelLeft" aria-hidden="true" />
-            <!-- Always what it does, not where it goes: "Back to HR| CROATIA" was
-                 not recognisable as the way into the guide (2 November).
-                 It still opens on the category last left. -->
-            <span class="truncate">{{ 'fy.browseGuide' | t }}</span>
-          </button>
-        }
-
-        @if (type() === "live" && recordings.available()) {
-          <button hlmBtn type="button" (click)="openRecordings()" data-recordings-link>
-            <ng-icon name="lucideCircleDot" aria-hidden="true" />
-            {{ 'recordings.title' | t }}
-          </button>
-        }
-
-        @if (type() === "live" && canChangeSetup()) {
-          <button hlmBtn type="button" data-desktop-rail (click)="openReorder('category')" [disabled]="!store.categories().length">
-            <ng-icon name="lucideArrowUpDown" aria-hidden="true" />
-            {{ 'arrange.categories' | t }}
-          </button>
-        } @else if (crossRecent(); as other) {
+        <!-- Across to the other library's film or show. -->
+        @if (crossRecent(); as other) {
           <button hlmBtn type="button" [title]="other.name | posterTitle" (click)="resumeEntry(other)">
             <ng-icon name="lucidePlay" aria-hidden="true" />
             {{ (other.type === 'series' ? 'section.continueShowInstead' : 'section.continueFilmInstead') | t }}
           </button>
         }
-        <!-- Reading a large library on a television can take a while: say so. -->
-        <app-slow-wait class="basis-full" [waiting]="!store.categoriesLoaded()" what="slow.categories" />
       </section>
+      }
+      <!-- Reading a large library on a television can take a while: say so. -->
+      <app-slow-wait [waiting]="!store.categoriesLoaded()" what="slow.categories" />
     </div>
     }
   </div>

@@ -8,6 +8,8 @@ import { FocusScopeDirective } from '../../directives/focus-scope.directive';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideCaptions,
+  lucideInfo,
+  lucideRotateCcw,
   lucideListVideo,
   lucidePlay,
   lucideStar,
@@ -71,7 +73,7 @@ export interface ItemNowPlaying {
   standalone: true,
   imports: [TPipe, NgIcon, HlmButton, FocusScopeDirective, NgTemplateOutlet, CutOffDirective],
   providers: [
-    provideIcons({ lucideCircleDot, lucideCircleStop, lucideCaptions, lucideListVideo, lucidePlay, lucideStar, lucideTrash2, lucideTv, lucideX })
+    provideIcons({ lucideCircleDot, lucideCircleStop, lucideCaptions, lucideInfo, lucideRotateCcw, lucideListVideo, lucidePlay, lucideStar, lucideTrash2, lucideTv, lucideX })
   ],
   templateUrl: './item-actions.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush

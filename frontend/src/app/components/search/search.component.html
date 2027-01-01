@@ -1,7 +1,10 @@
 <!-- S-1. The query stays on screen while you look, which is why it is not in the
      part that scrolls: on a phone the chips and the sort scroll away with the
      results, and the query and Back do not. -->
-<div class="flex h-full flex-col gap-4 p-4 sm:p-5" data-search-page>
+<div class="page-width flex h-full flex-col gap-4 pt-4" data-search-page>
+  <!-- On a television Back comes here from the results, to the words themselves:
+       what somebody deep in the results most likely wants next is another search. -->
+  <div class="flex shrink-0 flex-col gap-4 empty:hidden" data-tv-controls>
   <!-- Not on a computer, whose field is the one in the top bar (SR-D-2). -->
   <div class="flex shrink-0 items-center gap-3" data-search-head>
     <!-- Not on a television, where Right or Back does this from anywhere. -->
@@ -23,6 +26,8 @@
         (keydown.escape)="onQueryEscape($event)"
         [placeholder]="'search.placeholder' | t"
         [attr.aria-label]="'search.aria' | t"
+        data-tv-controls-first
+        data-focus-key="search-field"
         data-tv-down="[data-search-scope][aria-pressed='true']"
         class="field-search field-clearable"
       />
@@ -41,27 +46,27 @@
   </div>
 
   <!-- Where to look (SR-TV-2, SR-TV-3): Everything or one library, each with
-       what it found once there is a search. -->
-  <div class="flex shrink-0 gap-2 overflow-x-auto pb-1" role="group" [attr.aria-label]="'search.where' | t" data-search-scopes>
-    @for (chip of scopeChips(); track chip.label; let last = $last) {
-      <button
-        type="button"
-        class="chip"
-        [attr.data-tv-right]="last ? '[data-search-sort]' : null"
-        [attr.aria-pressed]="chip.chosen"
-        [attr.data-focus-key]="'search-scope-' + (chip.scope ?? 'all')"
-        data-search-scope
-        (click)="chooseScope(chip.scope)"
-      >
-        @if (chip.chosen) {
-          <ng-icon name="lucideCheck" aria-hidden="true" />
-        }
-        {{ chip.label }}
-        @if (chip.count !== null) {
-          <span class="tabular-nums opacity-70">{{ chip.count }}</span>
-        }
-      </button>
-    }
+       what it found. Before there are words there is nothing to narrow. -->
+  @if (query().trim().length >= 3 || scope()) {
+    <div class="flex shrink-0 gap-2 overflow-x-auto" role="group" [attr.aria-label]="'search.where' | t" data-search-scopes>
+      @for (chip of scopeChips(); track chip.label; let last = $last) {
+        <button
+          type="button"
+          class="tab"
+          [attr.data-tv-right]="last ? '[data-search-sort]' : null"
+          [attr.aria-pressed]="chip.chosen"
+          [attr.data-focus-key]="'search-scope-' + (chip.scope ?? 'all')"
+          data-search-scope
+          (click)="chooseScope(chip.scope)"
+        >
+          {{ chip.label }}
+          @if (chip.count !== null) {
+            <span class="tab-count">{{ chip.count }}</span>
+          }
+        </button>
+      }
+    </div>
+  }
   </div>
 
   @if (working() && !counted()) {
@@ -70,27 +75,56 @@
       {{ 'search.lookingThrough' | t: { library: working() } }}
     </p>
   } @else if (query().trim().length < 3) {
-    @if (recent.list().length) {
-      <!-- The last few searches on this device, one press each (SR-TV-2). -->
-      <section class="flex flex-col gap-2" data-search-recent>
-        <h2 class="nx-row-title">{{ 'search.recent' | t }}</h2>
-        <div class="flex flex-wrap gap-2" data-tv-rail>
-          @for (term of recent.list(); track term) {
-            <button
-              hlmBtn
-              variant="secondary"
-              size="sm"
-              type="button"
-              [attr.data-focus-key]="'search-recent-' + term"
-              data-search-recent-term
-              (click)="searchAgain(term)"
-            >
-              {{ term }}
-            </button>
-          }
-        </div>
-      </section>
-    }
+    <div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pb-6" data-search-start>
+      @if (recent.list().length) {
+        <!-- The last few searches on this device, one press each (SR-TV-2). -->
+        <section class="flex flex-col gap-3" data-search-recent>
+          <h2 class="nx-row-title">{{ 'search.recent' | t }}</h2>
+          <div class="flex flex-wrap gap-2" data-tv-rail>
+            @for (term of recent.list(); track term) {
+              <button type="button" class="tab" [attr.data-focus-key]="'search-recent-' + term" data-search-recent-term (click)="searchAgain(term)">
+                {{ term }}
+              </button>
+            }
+          </div>
+        </section>
+      }
+      @if (popular().length) {
+        <section class="flex flex-col gap-3" data-search-popular>
+          <h2 class="nx-row-title">{{ 'fy.popularWeek' | t }}</h2>
+          <div class="flex gap-3 overflow-x-auto pb-2" data-tv-rail>
+            @for (card of popular(); track card.item.kind + card.item.id) {
+              <button
+                type="button"
+                appCardGestures
+                class="flex w-[7.875rem] shrink-0 flex-col gap-1.5 text-left"
+                data-fy-poster
+                [attr.data-focus-key]="'search-popular-' + card.item.kind + '-' + card.item.id"
+                [title]="card.item.title"
+                (activate)="openPopular(card)"
+                (menu)="openPopular(card)"
+              >
+                <span class="relative block h-[11.8rem] w-full overflow-hidden rounded-md bg-card-2" data-fy-poster-image>
+                  @if (card.poster && !failedIcons().has(card.poster)) {
+                    <img [src]="card.poster" (error)="iconFailed(card.poster)" alt="" loading="lazy" class="h-full w-full object-cover" />
+                  } @else {
+                    <span class="poster-placeholder absolute inset-0 flex p-2 text-xl font-bold" [class]="card.type === 'series' ? 'text-series' : 'text-vod'">{{ card.item.title | channelMonogram }}</span>
+                  }
+                  @if (ages.lockedLabel(card.item.kind, card.item.id); as rating) {
+                    <app-age-cover [rating]="rating" />
+                  }
+                </span>
+                <span class="block w-full truncate text-sm font-semibold">{{ card.item.title }}</span>
+                <span class="block w-full truncate text-xs text-muted-foreground">{{ card.kindWord }}@if (card.year) { · {{ card.year }} }</span>
+              </button>
+            }
+          </div>
+        </section>
+      }
+      @if (query().trim() || (!recent.list().length && !popular().length)) {
+        <p class="order-first text-muted-foreground" data-search-hint>{{ 'search.typeThree' | t }}</p>
+      }
+    </div>
   } @else if (nothingFound()) {
     <!-- TV-10: what was asked, and what to do about it, rather than an empty page. -->
     <div class="flex flex-col gap-2">
@@ -100,7 +134,7 @@
       </p>
     </div>
   } @else {
-    <div #results class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto" data-search-results>
+    <div #results class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-6" data-search-results>
       <!--
         The chips and the sort: the row above the results, All selected by
         default, and the sort with its current value spelled out.
@@ -117,18 +151,12 @@
 
         @if (facets().families.length || facets().categories.length > 1) {
           <div class="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1" data-search-facets>
-            <button type="button" class="chip" [attr.aria-pressed]="!facetChosen()" (click)="facetChosen.set(null)">
-              @if (!facetChosen()) {
-                <ng-icon name="lucideCheck" aria-hidden="true" />
-              }
+            <button type="button" class="tab" [attr.aria-pressed]="!facetChosen()" (click)="facetChosen.set(null)">
               {{ 'search.all' | t: { count: total() } }}
             </button>
             @for (family of facets().families; track family.key) {
-              <button type="button" class="chip" [attr.aria-pressed]="chosenFamily() === family.key" (click)="chooseFacet('family', family.key)">
-                @if (chosenFamily() === family.key) {
-                  <ng-icon name="lucideCheck" aria-hidden="true" />
-                }
-                {{ family.label }} {{ family.count }}
+              <button type="button" class="tab" [attr.aria-pressed]="chosenFamily() === family.key" (click)="chooseFacet('family', family.key)">
+                {{ family.label }} <span class="tab-count">{{ family.count }}</span>
               </button>
             }
           </div>
@@ -164,7 +192,7 @@
                 appCardGestures
                 data-search-card
                 data-search-programme
-                class="flex w-[16rem] shrink-0 flex-col gap-1 rounded-lg glass-card p-3 text-left"
+                class="flex w-[16rem] shrink-0 flex-col gap-1 rounded-lg bg-card p-3 text-left"
                 [attr.data-focus-key]="'search-guide-' + find.stream.stream_id + '-' + find.start"
                 (activate)="openFind(find)"
                 (menu)="openFind(find)"
@@ -226,7 +254,7 @@
                   [attr.data-focus-key]="'search-' + section.type + '-' + stream.stream_id"
                   [class]="
                     section.type === 'live'
-                      ? 'relative flex h-[5.5rem] w-[14.25rem] shrink-0 items-center gap-3 overflow-hidden rounded-lg glass-card p-2.5 text-left transition-colors'
+                      ? 'relative flex h-[5.5rem] w-[14.25rem] shrink-0 items-center gap-3 overflow-hidden rounded-lg bg-card p-2.5 text-left transition-colors'
                       : 'flex w-[7.875rem] shrink-0 flex-col gap-1.5 text-left'
                   "
                   [title]="stream.name"
@@ -251,11 +279,11 @@
                       </span>
                     </span>
                   } @else {
-                    <span class="relative block h-[11.8rem] w-full overflow-hidden rounded-md glass-card" data-fy-poster-image>
+                    <span class="relative block h-[11.8rem] w-full overflow-hidden rounded-md bg-card" data-fy-poster-image>
                       @if (stream.stream_icon && !failedIcons().has(stream.stream_icon)) {
                         <img [src]="stream.stream_icon" (error)="iconFailed(stream.stream_icon)" alt="" loading="lazy" class="h-full w-full object-cover" />
                       } @else {
-                        <span class="poster-placeholder absolute inset-0 flex border-l-4 p-2 text-xl font-bold" [class]="section.type === 'series' ? 'border-series text-series' : 'border-vod text-vod'">
+                        <span class="poster-placeholder absolute inset-0 flex p-2 text-xl font-bold" [class]="section.type === 'series' ? 'text-series' : 'text-vod'">
                           {{ stream.name | posterTitle | channelMonogram }}
                         </span>
                       }
@@ -295,7 +323,7 @@
                   [attr.data-fy-poster]="section.type === 'live' ? null : ''"
                   [class]="
                     section.type === 'live'
-                      ? 'relative flex h-[5.5rem] w-[14.25rem] shrink-0 items-center gap-3 overflow-hidden rounded-lg glass-card p-2.5 text-left transition-colors'
+                      ? 'relative flex h-[5.5rem] w-[14.25rem] shrink-0 items-center gap-3 overflow-hidden rounded-lg bg-card p-2.5 text-left transition-colors'
                       : 'flex w-[7.875rem] shrink-0 flex-col gap-1.5 text-left'
                   "
                 >
@@ -308,7 +336,7 @@
                       <span class="block truncate text-sm text-muted-foreground">{{ section.label | lowercase }}</span>
                     </span>
                   } @else {
-                    <span class="relative flex h-[11.8rem] w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-md glass-card" data-fy-poster-image>
+                    <span class="relative flex h-[11.8rem] w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-md bg-card" data-fy-poster-image>
                       <span class="text-3xl font-bold tabular-nums">{{ allCount }}</span>
                       <ng-icon name="lucideArrowRight" size="24" class="text-muted-foreground" />
                     </span>

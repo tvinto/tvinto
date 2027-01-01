@@ -297,6 +297,7 @@
     "shadow": "Sombra"
   },
   "common": {
+    "showMore": "Mostrar más",
     "back": "Atrás",
     "close": "Cerrar",
     "search": "Buscar",
@@ -639,6 +640,7 @@
     "installerFailed": "No se pudo abrir el instalador."
   },
   "film": {
+    "firstChoice": "primera opción",
     "play": "Reproducir",
     "playCinema": "Reproducir · grabación de cine",
     "resume": "Reanudar",
@@ -1345,6 +1347,7 @@
     "matchRateHelp": "El televisor cambia a la frecuencia de actualización de lo que se reproduce, para que el movimiento sea fluido"
   },
   "recordings": {
+    "done": "Grabado",
     "where": "Dónde van las grabaciones nuevas",
     "free": "{{size}} libres",
     "removable": "Memoria USB o tarjeta de memoria",

@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck, lucideCircleStop, lucidePlay, lucideTrash2 } from '@ng-icons/lucide';
+import { lucideArrowLeft, lucideCheck, lucideCircleStop, lucidePlay, lucideSlidersHorizontal, lucideTrash2, lucideX } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Recording, RecordingVolume } from '@shared/recording/recording';
+import { BackButtonService } from '../../services/back-button.service';
 import { RecordingsService } from '../../services/recordings.service';
 import { NativePlayerService } from '../../services/native-player.service';
 import { ConfirmService } from '../../services/confirm.service';
@@ -23,111 +25,159 @@ const KEEP_STEPS = [3, 7, 14, 30, 60, 90];
   selector: 'app-recordings',
   standalone: true,
   imports: [TPipe, NgIcon, HlmButton],
-  providers: [provideIcons({ lucideCheck, lucideCircleStop, lucidePlay, lucideTrash2 })],
+  providers: [provideIcons({ lucideArrowLeft, lucideCheck, lucideCircleStop, lucidePlay, lucideSlidersHorizontal, lucideTrash2, lucideX })],
   template: `
-    <section class="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8" data-recordings>
-      <header class="flex flex-col gap-1">
-        <h1 class="text-2xl font-bold">{{ 'recordings.title' | t }}</h1>
-        <p class="text-sm text-muted-foreground">{{ 'recordings.lead' | t }}</p>
+    <section class="page-width flex flex-col gap-6 pt-6 pb-8" data-recordings>
+      <header class="flex flex-wrap items-center gap-3" data-tv-controls>
+        <!-- Not on a television, where Back does this from anywhere. -->
+        <button hlmBtn variant="quiet" size="sm" type="button" (click)="back()" data-screen-back>
+          <ng-icon name="lucideArrowLeft" aria-hidden="true" />
+          {{ 'common.back' | t }}
+        </button>
+        <div class="mr-auto flex flex-wrap items-baseline gap-x-3">
+          <h1 class="page-title">{{ 'recordings.title' | t }}</h1>
+          @if (free(); as free) {
+            <span class="text-sm text-muted-foreground" data-recordings-free>{{ 'recordings.free' | t: { size: free } }}</span>
+          }
+        </div>
+        @if (recordings.available() || recordings.planned().length) {
+          <button #optionsButton hlmBtn size="sm" type="button" [attr.aria-expanded]="optionsOpen()" data-recording-options-button data-focus-key="recording-options" (click)="optionsOpen.set(!optionsOpen())">
+            <ng-icon name="lucideSlidersHorizontal" aria-hidden="true" />
+            {{ 'recordings.optionsTitle' | t }}
+          </button>
+        }
       </header>
+
+      @if (optionsOpen()) {
+        <div class="flex flex-col gap-5" data-recording-settings>
+          <!-- For the account: every device records with these. -->
+          <ul class="list-group" data-recording-options>
+            @for (row of optionRows(); track row.key) {
+              <li class="list-row">
+                <p class="min-w-0 flex-1 font-semibold">{{ row.label | t }}</p>
+                <button hlmBtn size="sm" type="button" [attr.aria-label]="'recordings.less' | t" [disabled]="!row.canLess" (click)="step(row.key, -1)">−</button>
+                <span class="min-w-[6em] text-center tabular-nums" [attr.data-option]="row.key">{{ row.shown }}</span>
+                <button hlmBtn size="sm" type="button" [attr.aria-label]="'recordings.more' | t" [disabled]="!row.canMore" (click)="step(row.key, 1)">+</button>
+              </li>
+            }
+          </ul>
+          @if (recordings.volumes().length > 1) {
+            <!-- This device's own: a USB drive or memory card, when one is in. -->
+            <section class="flex flex-col gap-2">
+              <h2 class="nx-row-title">{{ 'recordings.where' | t }}</h2>
+              <ul class="list-group" data-recording-volumes>
+                @for (volume of recordings.volumes(); track volume.id) {
+                  <li>
+                    <button type="button" class="list-row list-press" [attr.aria-pressed]="volume.chosen" (click)="recordings.chooseVolume(volume.id)">
+                      <span class="min-w-0 flex-1 font-semibold">{{ volumeName(volume) }}</span>
+                      <span class="text-sm text-muted-foreground tabular-nums">{{ 'recordings.free' | t: { size: size(volume.freeBytes) } }}</span>
+                      <ng-icon name="lucideCheck" aria-hidden="true" [class.invisible]="!volume.chosen" />
+                    </button>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
+      }
 
       @if (!recordings.available() && !recordings.planned().length) {
         <p class="text-muted-foreground">{{ 'recordings.notHere' | t }}</p>
       } @else if (!recordings.recordings().length && !recordings.planned().length) {
         <p class="text-muted-foreground">{{ 'recordings.none' | t }}</p>
-      } @else {
-        @if (recordings.planned().length) {
-          <h2 class="text-sm font-semibold tracking-wider text-muted-foreground uppercase">{{ 'recordings.upcoming' | t }}</h2>
-          <ul class="flex flex-col gap-2" data-bookings>
+      }
+
+      @if (running().length) {
+        <section class="flex flex-col gap-2">
+          <h2 class="nx-row-title">{{ 'recordings.now' | t }}</h2>
+          <ul class="list-group">
+            @for (one of running(); track one.id) {
+              <li class="list-row" data-recording>
+                <span class="size-2.5 shrink-0 rounded-full bg-on-air" aria-hidden="true"></span>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate font-semibold">{{ one.title }}</p>
+                  <p class="truncate text-sm text-muted-foreground">{{ lineFor(one) }}</p>
+                </div>
+                <button hlmBtn size="sm" type="button" [attr.data-focus-key]="'recording-stop-' + one.id" (click)="stop(one)">
+                  <ng-icon name="lucideCircleStop" aria-hidden="true" />{{ 'recordings.stop' | t }}
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (recordings.planned().length) {
+        <section class="flex flex-col gap-2">
+          <h2 class="nx-row-title">{{ 'recordings.upcoming' | t }}</h2>
+          <ul class="list-group" data-bookings>
             @for (one of recordings.planned(); track one.id) {
-              <li class="flex flex-wrap items-center gap-4 rounded-xl bg-[var(--glass-quiet)] px-4 py-3">
-                <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <li class="list-row">
+                <div class="min-w-0 flex-1">
                   <p class="truncate font-semibold">{{ one.title }}</p>
                   <p class="truncate text-sm text-muted-foreground">
                     {{ one.channel }} · {{ when(one.startMs) }}@if (one.device !== recordings.deviceKey) { · {{ 'recordings.on' | t: { device: recordings.deviceName(one.device) } }}}
                   </p>
                 </div>
-                <button hlmBtn variant="quiet" size="sm" type="button" (click)="cancel(one.id)">{{ 'recordings.cancelBooking' | t }}</button>
+                <button hlmBtn size="sm" type="button" [attr.data-focus-key]="'booking-' + one.id" (click)="cancel(one.id)">
+                  <ng-icon name="lucideX" aria-hidden="true" />{{ 'recordings.cancelBooking' | t }}
+                </button>
               </li>
             }
           </ul>
-        }
-        <ul class="flex flex-col gap-2">
-          @for (one of recordings.recordings(); track one.id) {
-            <li class="flex flex-wrap items-center gap-4 rounded-xl bg-[var(--glass-quiet)] px-4 py-3" data-recording>
-              <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                <p class="truncate font-semibold">{{ one.title }}</p>
-                <p class="truncate text-sm text-muted-foreground">{{ lineFor(one) }}</p>
-              </div>
-              @if (one.state === 'recording') {
-                <span class="rounded-full bg-[var(--live,#e5484d)] px-2 py-0.5 text-xs font-bold text-white">{{ 'recordings.now' | t }}</span>
-                <button hlmBtn variant="secondary" size="sm" type="button" (click)="stop(one)">
-                  <ng-icon name="lucideCircleStop" />{{ 'recordings.stop' | t }}
-                </button>
-              } @else {
-                <button hlmBtn variant="primary" size="sm" type="button" [disabled]="one.state === 'failed'" (click)="play(one)">
-                  <ng-icon name="lucidePlay" />{{ 'recordings.play' | t }}
-                </button>
-                <button hlmBtn variant="quiet" size="sm" type="button" (click)="remove(one)">
-                  <ng-icon name="lucideTrash2" />{{ 'recordings.delete' | t }}
-                </button>
-              }
-            </li>
-          }
-        </ul>
+        </section>
       }
 
-      @if (recordings.volumes().length > 1) {
-        <!-- This device's own: a USB drive or memory card, when one is in. -->
-        <h2 class="text-sm font-semibold tracking-wider text-muted-foreground uppercase">{{ 'recordings.where' | t }}</h2>
-        <ul class="flex flex-col gap-2" data-recording-volumes>
-          @for (volume of recordings.volumes(); track volume.id) {
-            <li>
-              <button
-                type="button"
-                class="flex w-full flex-wrap items-center gap-4 rounded-xl bg-[var(--glass-quiet)] px-4 py-3 text-left"
-                [attr.aria-pressed]="volume.chosen"
-                (click)="recordings.chooseVolume(volume.id)"
-              >
-                <span class="min-w-0 flex-1 font-semibold">{{ volumeName(volume) }}</span>
-                <span class="text-sm text-muted-foreground tabular-nums">{{ 'recordings.free' | t: { size: size(volume.freeBytes) } }}</span>
-                @if (volume.chosen) {
-                  <ng-icon name="lucideCheck" />
-                }
-              </button>
-            </li>
-          }
-        </ul>
+      @if (finished().length) {
+        <section class="flex flex-col gap-2">
+          <h2 class="nx-row-title">{{ 'recordings.done' | t }} <span class="font-normal text-muted-foreground">{{ finished().length }}</span></h2>
+          <ul class="list-group">
+            @for (one of finished(); track one.id) {
+              <!-- The row plays it; only what cannot be undone is a button of its own. -->
+              <li class="flex items-center gap-1" data-recording>
+                <button
+                  type="button"
+                  class="list-row list-press"
+                  [disabled]="one.state === 'failed'"
+                  [attr.aria-label]="('recordings.play' | t) + ' ' + one.title"
+                  [attr.data-focus-key]="'recording-' + one.id"
+                  data-recording-play
+                  (click)="play(one)"
+                >
+                  <ng-icon name="lucidePlay" class="shrink-0" aria-hidden="true" [class.invisible]="one.state === 'failed'" />
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate font-semibold">{{ one.title }}</span>
+                    <span class="block truncate text-sm text-muted-foreground">{{ lineFor(one) }}</span>
+                  </span>
+                </button>
+                <button hlmBtn variant="quiet" size="icon-sm" type="button" class="mr-2 shrink-0" [attr.aria-label]="('recordings.delete' | t) + ' ' + one.title" data-recording-delete (click)="remove(one)">
+                  <ng-icon name="lucideTrash2" aria-hidden="true" />
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
       }
 
       @if (recordings.rules().length) {
-        <h2 class="text-sm font-semibold tracking-wider text-muted-foreground uppercase">{{ 'recordings.rules' | t }}</h2>
-        <ul class="flex flex-col gap-2" data-recording-rules>
-          @for (rule of recordings.rules(); track rule.id) {
-            <li class="flex flex-wrap items-center gap-4 rounded-xl bg-[var(--glass-quiet)] px-4 py-3">
-              <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                <p class="truncate font-semibold">{{ rule.title }}</p>
-                <p class="truncate text-sm text-muted-foreground">{{ 'recordings.ruleLine' | t: { channel: rule.channel, device: recordings.deviceName(rule.device) } }}</p>
-              </div>
-              <button hlmBtn variant="quiet" size="sm" type="button" (click)="stopEvery(rule.id)">{{ 'recordings.stopEvery' | t }}</button>
-            </li>
-          }
-        </ul>
+        <section class="flex flex-col gap-2">
+          <h2 class="nx-row-title">{{ 'recordings.rules' | t }}</h2>
+          <ul class="list-group" data-recording-rules>
+            @for (rule of recordings.rules(); track rule.id) {
+              <li class="list-row">
+                <div class="min-w-0 flex-1">
+                  <p class="truncate font-semibold">{{ rule.title }}</p>
+                  <p class="truncate text-sm text-muted-foreground">{{ 'recordings.ruleLine' | t: { channel: rule.channel, device: recordings.deviceName(rule.device) } }}</p>
+                </div>
+                <button hlmBtn size="sm" type="button" (click)="stopEvery(rule.id)">{{ 'recordings.stopEvery' | t }}</button>
+              </li>
+            }
+          </ul>
+        </section>
       }
 
-      @if (recordings.available() || recordings.planned().length) {
-        <!-- For the account: every device records with these. -->
-        <h2 class="mt-2 text-sm font-semibold tracking-wider text-muted-foreground uppercase">{{ 'recordings.optionsTitle' | t }}</h2>
-        <ul class="flex flex-col gap-2" data-recording-options>
-          @for (row of optionRows(); track row.key) {
-            <li class="flex flex-wrap items-center gap-4 rounded-xl bg-[var(--glass-quiet)] px-4 py-3">
-              <p class="min-w-0 flex-1 font-semibold">{{ row.label | t }}</p>
-              <button hlmBtn variant="quiet" size="sm" type="button" [attr.aria-label]="'recordings.less' | t" [disabled]="!row.canLess" (click)="step(row.key, -1)">−</button>
-              <span class="min-w-[6em] text-center tabular-nums" [attr.data-option]="row.key">{{ row.shown }}</span>
-              <button hlmBtn variant="quiet" size="sm" type="button" [attr.aria-label]="'recordings.more' | t" [disabled]="!row.canMore" (click)="step(row.key, 1)">+</button>
-            </li>
-          }
-        </ul>
+      @if (recordings.available()) {
+        <p class="text-sm text-muted-foreground">{{ 'recordings.lead' | t }}</p>
       }
     </section>
   `,
@@ -139,8 +189,37 @@ export class RecordingsComponent {
   private readonly confirm = inject(ConfirmService);
   private readonly toasts = inject(ToastService);
 
+  private readonly router = inject(Router);
+
+  /** How it records, and where: behind a button, since it is set once and the recordings are what one comes for. */
+  readonly optionsOpen = signal(false);
+  private readonly optionsButton = viewChild<ElementRef<HTMLElement>>('optionsButton');
+
+  readonly running = computed(() => this.recordings.recordings().filter(one => one.state === 'recording'));
+  readonly finished = computed(() => this.recordings.recordings().filter(one => one.state !== 'recording'));
+
+  /** The room left where recordings go now. */
+  readonly free = computed(() => {
+    const volumes = this.recordings.volumes();
+    const chosen = volumes.find(volume => volume.chosen) ?? volumes[0];
+    return chosen ? this.size(chosen.freeBytes) : null;
+  });
+
   constructor() {
     void this.recordings.refresh();
+    inject(BackButtonService).bindTo(this.optionsOpen, () => {
+      this.optionsOpen.set(false);
+      // What had focus is gone with the panel.
+      this.optionsButton()?.nativeElement.focus();
+    });
+  }
+
+  back(): void {
+    if (history.length > 1) {
+      history.back();
+    } else {
+      void this.router.navigate(['/tv']);
+    }
   }
 
   when(ms: number): string {

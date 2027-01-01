@@ -297,6 +297,7 @@
     "shadow": "Sombra"
   },
   "common": {
+    "showMore": "Mostrar mais",
     "back": "Voltar",
     "close": "Fechar",
     "search": "Buscar",
@@ -639,6 +640,7 @@
     "installerFailed": "Não foi possível abrir o instalador."
   },
   "film": {
+    "firstChoice": "primeira escolha",
     "play": "Reproduzir",
     "playCinema": "Reproduzir · gravação de cinema",
     "resume": "Retomar",
@@ -1345,6 +1347,7 @@
     "matchRateHelp": "A TV muda para a frequência do que está tocando, para o movimento ficar suave"
   },
   "recordings": {
+    "done": "Gravado",
     "where": "Para onde vão as novas gravações",
     "free": "{{size}} livres",
     "removable": "Pen drive ou cartão de memória",

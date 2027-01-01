@@ -297,6 +297,7 @@
     "shadow": "Gölge"
   },
   "common": {
+    "showMore": "Daha fazla göster",
     "back": "Geri",
     "close": "Kapat",
     "search": "Ara",
@@ -639,6 +640,7 @@
     "installerFailed": "Yükleyici açılamadı."
   },
   "film": {
+    "firstChoice": "ilk tercih",
     "play": "Oynat",
     "playCinema": "Oynat · sinema kaydı",
     "resume": "Devam ettir",
@@ -1345,6 +1347,7 @@
     "matchRateHelp": "Televizyon, oynatılan içeriğin yenileme hızına geçer, böylece hareket akıcı olur"
   },
   "recordings": {
+    "done": "Kaydedilenler",
     "where": "Yeni kayıtların gideceği yer",
     "free": "{{size}} boş",
     "removable": "USB bellek veya hafıza kartı",

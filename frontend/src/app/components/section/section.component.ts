@@ -124,7 +124,8 @@ import { ReorderDialogComponent, ReorderItem } from '../reorder-dialog/reorder-d
 import { SubtitlePickerComponent } from '../subtitle-picker/subtitle-picker.component';
 import { SubtitleItem } from '../../services/subtitle-library.service';
 import { PlaybackProgress, VideoPlayerComponent } from '../video-player/video-player.component';
-import { SpotTarget, SpotlightComponent, SpotlightHostDirective } from '../spotlight/spotlight.component';
+import { Billboard, BillboardComponent } from '../spotlight/billboard.component';
+import { SpotlightComponent, SpotlightHostDirective } from '../spotlight/spotlight.component';
 import { ItemAction, ItemActionsComponent } from '../item-actions/item-actions.component';
 import { CardGesturesDirective } from '../../directives/card-gestures.directive';
 import { ToastService } from '../../services/toast.service';
@@ -285,7 +286,7 @@ const GUIDE_HOURS_SHOWN = 2;
 @Component({
   selector: 'app-section',
   standalone: true,
-  imports: [DiscoverComponent, DiscoverPillsComponent, PopularComponent, SlowWaitComponent, AgeCoverComponent, TPipe, ProviderNamePipe, PosterTitlePipe, ChannelTitlePipe, ChannelMonogramPipe,
+  imports: [BillboardComponent, DiscoverComponent, DiscoverPillsComponent, PopularComponent, SlowWaitComponent, AgeCoverComponent, TPipe, ProviderNamePipe, PosterTitlePipe, ChannelTitlePipe, ChannelMonogramPipe,
     CommonModule,
     ReactiveFormsModule,
     ScrollingModule,
@@ -1083,7 +1084,6 @@ export class SectionComponent {
   /** Continue watching on a section's front page. */
   readonly continueRows = computed(() => {
     this.clockMinute();
-    const live = this.type() === 'live';
     return this.continueShown().map(entry => {
       const title = this.recentTitle(entry);
       return {
@@ -1094,15 +1094,14 @@ export class SectionComponent {
         when: this.menuWhen(entry),
         monogram: channelMonogram(title),
         percent: watchedPercent(entry),
-        remaining: remainingLabel(entry),
-        now: live ? this.frontNow(entry.itemId, entry.name) : null
+        remaining: remainingLabel(entry)
       };
     });
   });
 
   /** The favourites on the front page. */
   readonly favouriteRows = computed(() =>
-    this.frontFavourites().map(stream => this.card(stream, () => this.frontNow(stream.stream_id, stream.name)))
+    this.frontFavourites().map(stream => this.card(stream, () => null))
   );
 
   /** A phone's list of channels, with "until 21:00" under what is on. */
@@ -1972,7 +1971,7 @@ export class SectionComponent {
 
   /** Back from a pill's list: the front page's rows again, focus on the pill. */
   private closeFrontList(): void {
-    document.querySelector<HTMLElement>('[data-front-pill][aria-pressed="true"]')?.focus();
+    document.querySelector<HTMLElement>('[data-front-pills] [aria-pressed="true"]')?.focus();
     void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
   }
 
@@ -2195,32 +2194,6 @@ export class SectionComponent {
     this.onCategorySelected(this.FAVORITES_CATEGORY);
   }
 
-  /**
-   * "834 categories · guide from 2 sources" or "363 categories · 4 part-watched"
-   * under the front page's title (D-1, D-4, TV-12).
-   *
-   * The boards also count every channel and film; the device only knows the
-   * categories it has opened, and counting the rest would mean asking the
-   * provider for all of them, which is a sweep.
-   */
-  readonly frontCounts = computed(() => {
-    const categories = this.store.categories().length;
-    const parts = [categories ? t('section.categoriesCount', { count: categories }) : ''];
-    if (this.type() === 'live') {
-      const guides = this.guideSources.sources().filter(source => source.enabled).length;
-      parts.push(guides ? t('section.guideFrom', { count: guides }) : '');
-    } else {
-      // Shows counted as shows, as Continue watching lists them.
-      const started = this.type() === 'series' ? this.continueShown().length : this.recent().filter(entry => !isComplete(entry)).length;
-      parts.push(started ? t('section.partWatched', { count: started }) : '');
-    }
-    return parts.filter(Boolean).join(' · ');
-  });
-
-  readonly searchPlaceholder = computed(() =>
-    t(this.type() === 'live' ? 'section.searchChannels' : this.type() === 'vod' ? 'section.searchFilms' : 'section.searchShows')
-  );
-
   /** How many favourites the front page shows before "+ N more" (D-1, D-4). */
   readonly FRONT_FAVOURITES = 6;
 
@@ -2234,9 +2207,6 @@ export class SectionComponent {
    * Movies, a film on TV Shows -- for "Continue a show instead" (D-4).
    */
   readonly crossRecent = signal<WatchProgress | null>(null);
-
-  /** "34 min left", for that card. */
-  readonly crossRemaining = computed(() => remainingLabel(this.crossRecent()));
 
   /** "FR" of "FR - Supernatural": two copies of a show told apart. */
   prefix(name: string): string {
@@ -2458,24 +2428,67 @@ export class SectionComponent {
   }
 
   /**
-   * The front page's spotlight before focus rests on a card (NX-TV-7): its
-   * first title -- what is being watched, else a favourite, else the first
-   * category row's, else what was added.
+   * What the front page opens on: what is being watched, else a favourite,
+   * else the first category row's first, else what was added. A film not
+   * started plays from here; a show's first episode is chosen on its page.
    */
-  readonly frontSpot = computed<SpotTarget | null>(() => {
-    const type = this.type();
-    if (type === 'live') {
+  private readonly featured = computed<{ entry: WatchProgress } | { stream: Stream } | null>(() => {
+    if (this.type() === 'live' || this.frontList()) {
       return null;
     }
-    const recent = this.continueRows().find(row => row.entry.type !== 'live');
+    const recent = this.continueShown()[0];
     if (recent) {
-      const entry = recent.entry;
-      return { kind: entry.type, id: entry.type === 'series' ? (entry.seriesId ?? entry.itemId) : entry.itemId, name: recent.title, poster: entry.icon ?? '', line: '' };
+      return { entry: recent };
     }
     const rows = this.discoverState() === 'none' ? this.categoryRows() : [];
     const stream = this.frontFavourites()[0] ?? rows[0]?.streams[0] ?? this.addedRow()[0];
-    return stream ? { kind: type, id: String(stream.stream_id), name: posterTitle(stream.name).title, poster: stream.stream_icon ?? '', line: '' } : null;
+    return stream ? { stream } : null;
   });
+
+  readonly billboard = computed<Billboard | null>(() => {
+    const about = this.featured();
+    if (!about) {
+      return null;
+    }
+    if ('entry' in about) {
+      const { entry } = about;
+      const film = entry.type === 'vod';
+      const percent = film ? watchedPercent(entry) : 0;
+      return {
+        spot: { kind: entry.type, id: film ? entry.itemId : showOf(entry), name: this.recentTitle(entry), poster: entry.icon ?? '', line: '' },
+        percent,
+        progress: (film && remainingLabel(entry)) || this.menuWhen(entry),
+        play: t('film.resume')
+      };
+    }
+    const { stream } = about;
+    const type = this.type();
+    return {
+      spot: { kind: type, id: String(stream.stream_id), name: posterTitle(stream.name).title, poster: stream.stream_icon ?? '', line: '' },
+      percent: 0,
+      progress: '',
+      play: type === 'vod' ? t('film.play') : null
+    };
+  });
+
+  playBillboard(): void {
+    const about = this.featured();
+    if (about) {
+      if ('entry' in about) {
+        this.resumeEntry(about.entry);
+      } else {
+        this.onStreamClick(about.stream);
+      }
+    }
+  }
+
+  /** More info: the film's page, or the show's. */
+  openBillboard(): void {
+    const about = this.featured();
+    if (about) {
+      this.openCard('entry' in about ? ({ stream_id: this.billboard()?.spot.id, name: about.entry.name, stream_icon: about.entry.icon } as Stream) : about.stream);
+    }
+  }
 
   /** "All 1 240": the whole category, in the browser. */
   openRowCategory(categoryId: string): void {
@@ -2494,54 +2507,6 @@ export class SectionComponent {
       }
     }
     this.onCategorySelected(categoryId);
-  }
-
-  // --- The front page's guide ----------------------------------------------
-
-  /**
-   * Programmes for the channels on the front page -- favourites and the ones
-   * watched lately -- read from this device's guide, never the provider.
-   *
-   * Kept apart from the store's, which belongs to whatever category is open
-   * and is replaced when one is.
-   */
-  private readonly frontGuide = signal<GuideByStream>({});
-
-  private readonly loadFrontGuide = effect(() => {
-    if (this.type() !== 'live') {
-      return;
-    }
-    const favourites = this.favorites();
-    const recent = this.recent().filter(entry => entry.type === 'live');
-    untracked(() => {
-      const seen = new Set<string>();
-      const streams: Stream[] = [];
-      for (const stream of [
-        ...favourites,
-        ...recent.map(entry => ({ stream_id: entry.itemId, name: entry.name, icon: entry.icon ?? '' }) as Stream)
-      ]) {
-        const id = String(stream.stream_id);
-        if (!seen.has(id)) {
-          seen.add(id);
-          streams.push(stream);
-        }
-      }
-      if (!streams.length) {
-        return;
-      }
-      this.xtreamService.guideForStreams(streams).subscribe({
-        next: guide => this.frontGuide.set(guide ?? {}),
-        error: () => this.frontGuide.set({})
-      });
-    });
-  });
-
-  /** What is on a front-page channel now, or null. */
-  frontNow(streamId: string | number, name: string): NowPlaying | null {
-    if (!this.frontGuide()[String(streamId)]?.length) {
-      return null;
-    }
-    return this.nowPlayingOn({ stream_id: String(streamId), name } as Stream, this.frontGuide());
   }
 
   // --- Playback -----------------------------------------------------------
@@ -4202,18 +4167,6 @@ export class SectionComponent {
 
   showGrid(): void {
     this.gridWanted.set(true);
-  }
-
-  /**
-   * "Search": the one search page, narrowed to this library (SR-TV-3).
-   *
-   * It opened a search of this library's own, which looked and behaved unlike
-   * the search page; there is one search now. Filtering an open category's
-   * list stays in the field beside the button: that narrows what is on screen
-   * rather than searching.
-   */
-  openSearch(): void {
-    void this.router.navigate(['/search'], { queryParams: { in: this.type() } });
   }
 
   programStyle(prog: LooseProgramme): { [key: string]: string } {

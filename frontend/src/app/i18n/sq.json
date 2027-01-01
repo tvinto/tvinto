@@ -297,6 +297,7 @@
     "shadow": "Hije"
   },
   "common": {
+    "showMore": "Shfaq më shumë",
     "back": "Prapa",
     "close": "Mbyll",
     "search": "Kërko",
@@ -639,6 +640,7 @@
     "installerFailed": "Instaluesi nuk u hap."
   },
   "film": {
+    "firstChoice": "zgjedhja e parë",
     "play": "Luaj",
     "playCinema": "Luaj · regjistrim nga kinemaja",
     "resume": "Vazhdo",
@@ -1345,6 +1347,7 @@
     "matchRateHelp": "Televizori kalon në rifreskimin e asaj që luhet, ndaj lëvizja është e rrjedhshme"
   },
   "recordings": {
+    "done": "Të regjistruara",
     "where": "Ku shkojnë regjistrimet e reja",
     "free": "{{size}} të lira",
     "removable": "USB ose kartë memorie",

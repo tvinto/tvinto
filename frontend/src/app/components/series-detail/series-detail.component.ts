@@ -213,7 +213,6 @@ export class SeriesDetailComponent implements OnInit {
         title: this.titleOf(episode),
         percent,
         watched,
-        resumable: percent > 0 && !watched,
         caption: this.episodeCaption(episode),
         thumbnail: this.thumbnailOf(episode),
         tag: this.nextTag(episode),
@@ -648,6 +647,61 @@ export class SeriesDetailComponent implements OnInit {
     }
   }
 
+  // --- An episode's own menu ------------------------------------------------
+
+  readonly episodeMenu = signal<Episode | null>(null);
+
+  readonly episodeActions = computed<ItemAction[]>(() => {
+    const episode = this.episodeMenu();
+    if (!episode) {
+      return [];
+    }
+    const at = this.progressByEpisode()[String(episode.id)]?.positionSeconds ?? 0;
+    const resumable = this.percentWatched(episode) > 0 && !this.isWatched(episode);
+    return [
+      resumable
+        ? { id: 'play', label: t('actions.resume'), hint: t('actions.from', { time: formatTimecode(at) }), icon: 'lucidePlay' }
+        : { id: 'play', label: t('actions.play'), icon: 'lucidePlay' },
+      ...(resumable ? [{ id: 'start', label: t('film.startOver'), icon: 'lucideRotateCcw' }] : []),
+      ...(this.descriptionOf(episode) ? [{ id: 'read', label: t('describe.read'), icon: 'lucideInfo' }] : []),
+      { id: 'subtitles', label: t('actions.addSubtitles'), icon: 'lucideCaptions' }
+    ];
+  });
+
+  episodeName(episode: Episode): string {
+    return this.titleOf(episode);
+  }
+
+  openEpisodeMenu(episode: Episode): void {
+    this.episodeMenu.set(episode);
+  }
+
+  closeEpisodeMenu(): void {
+    const episode = this.episodeMenu();
+    this.episodeMenu.set(null);
+    if (episode) {
+      const key = `episode-${episode.id}`;
+      setTimeout(() => document.querySelector<HTMLElement>(`[data-focus-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true }));
+    }
+  }
+
+  onEpisodeAction(id: string): void {
+    const episode = this.episodeMenu();
+    this.closeEpisodeMenu();
+    if (!episode) {
+      return;
+    }
+    if (id === 'play') {
+      this.playEpisode(episode);
+    } else if (id === 'start') {
+      this.playEpisode(episode, 0);
+    } else if (id === 'read') {
+      this.readEpisode(episode);
+    } else if (id === 'subtitles') {
+      this.addSubtitles(episode);
+    }
+  }
+
   /** "Continue" on the episode part-watched, "Up next" on the one to start; nothing on the rest. */
   private nextTag(episode: Episode): string {
     const next = this.nextUp();
@@ -768,6 +822,7 @@ export class SeriesDetailComponent implements OnInit {
     // Back closes the player before it leaves the page.
     this.back.bindTo(this.showPlayer, () => this.closePlayer());
     this.back.bindTo(this.moreOpen, () => this.closeMore());
+    this.back.bindTo(computed(() => this.episodeMenu() !== null), () => this.closeEpisodeMenu());
 
     // Resuming needs both halves: the episode list, which comes from the
     // provider, and the stored positions, which come from local disk and

@@ -297,6 +297,7 @@
     "shadow": "Schaduw"
   },
   "common": {
+    "showMore": "Meer tonen",
     "back": "Terug",
     "close": "Sluiten",
     "search": "Zoeken",
@@ -639,6 +640,7 @@
     "installerFailed": "Het installatieprogramma kon niet worden geopend."
   },
   "film": {
+    "firstChoice": "eerste keuze",
     "play": "Afspelen",
     "playCinema": "Afspelen · bioscoopopname",
     "resume": "Hervatten",
@@ -1345,6 +1347,7 @@
     "matchRateHelp": "De tv schakelt naar de verversingssnelheid van wat er speelt, zodat beweging soepel is"
   },
   "recordings": {
+    "done": "Opgenomen",
     "where": "Waar nieuwe opnames komen",
     "free": "{{size}} vrij",
     "removable": "USB-stick of geheugenkaart",

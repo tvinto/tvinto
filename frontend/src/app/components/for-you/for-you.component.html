@@ -16,67 +16,11 @@
   @if (!featured() && spot.target()) {
     <div data-nx-spot-room aria-hidden="true"></div>
   }
-  <!-- NX-TV-1, NX-P-1: the billboard's picture, to the edges behind the top of the page. -->
-  @if (!dayOne() && featured(); as row) {
-    <div class="nx-hero" data-fy-hero aria-hidden="true">
-      @if (featuredShown()?.backdrop; as backdrop) {
-        <img [src]="backdrop" alt="" />
-      } @else if (row.entry.icon && !failedIcons().has(row.entry.icon)) {
-        <img [src]="row.entry.icon" alt="" data-nx-hero-poster (error)="iconFailed(row.entry.icon)" />
-      }
-    </div>
+  <h1 class="sr-only">{{ 'nav.forYou' | t }}</h1>
+  @if (!dayOne() && billboard(); as about) {
+    <app-billboard [about]="about" (play)="resume(featured()!.entry)" (info)="featuredInfo()" />
   }
   <div class="relative page-width flex flex-col gap-6 py-6" data-tv-wide>
-    @if (!dayOne() && featured(); as row) {
-      <!-- The billboard (NX-TV-1): the first film or show in Continue watching,
-           the details, where it got to, what it is
-           about, and Resume -- which is where focus starts, so opening the
-           app and pressing OK carries on watching. Nothing plays by itself. -->
-      <section class="flex max-w-[60rem] min-w-0 flex-col gap-4" data-fy-billboard>
-        <h1 class="nx-title" data-fy-billboard-title>{{ row.entry.name | posterTitle }}</h1>
-        @if (featuredShown(); as shown) {
-          @if (shown.meta || shown.rating || shown.vote !== null) {
-            <div class="nx-meta text-base">
-              @if (shown.meta) {
-                <span>{{ shown.meta }}</span>
-              }
-              @if (shown.rating) {
-                <span class="nx-age">{{ shown.rating }}+</span>
-              }
-              @if (shown.vote !== null) {
-                <span class="nx-score">{{ 'film.tmdbScore' | t: { score: shown.vote } }}</span>
-              }
-            </div>
-          }
-        }
-        <div class="flex max-w-full min-w-0 items-center gap-4" data-fy-billboard-progress>
-          @if (row.entry.type === 'vod' && row.percent > 0) {
-            <span class="block h-1.5 w-32 shrink-0 overflow-hidden rounded-full bg-foreground/25 sm:w-48">
-              <span class="block h-full bg-primary-bright" [style.width.%]="row.percent"></span>
-            </span>
-            <span class="min-w-0 truncate text-sm text-muted-foreground">{{ row.leftAndWhen }}</span>
-          } @else {
-            <span class="min-w-0 truncate text-sm text-muted-foreground">{{ row.chip || ('fy.watched' | t: { when: row.when }) }}</span>
-          }
-        </div>
-        @if (featuredShown()?.overview; as overview) {
-          <p class="nx-plot line-clamp-6" data-fy-billboard-overview>{{ overview }}</p>
-        }
-        <div class="flex flex-wrap items-center gap-3 pt-2">
-          <button type="button" class="pill pill-primary" data-focus-key="fy-billboard-resume" (click)="resume(row.entry)">
-            <ng-icon name="lucidePlay" />{{ 'film.resume' | t }}
-          </button>
-          <button type="button" class="pill" data-focus-key="fy-billboard-info" (click)="featuredInfo()">
-            <ng-icon name="lucideInfo" />{{ 'fy.moreInfo' | t }}
-          </button>
-        </div>
-      </section>
-    } @else {
-      <!-- No greeting (1 November): with nothing to carry on with,
-           the page starts at its rows. The heading is for screen readers. -->
-      <h1 class="sr-only">{{ 'nav.forYou' | t }}</h1>
-    }
-
     <app-storage-banner />
 
     <!-- What is still loading is said once, by the shell's activity notice
@@ -199,12 +143,12 @@
                     </button>
                     <button
                       type="button"
-                      class="absolute top-1 right-1 flex h-11 w-11 items-center justify-center text-muted-foreground"
+                      class="absolute top-0 right-0 h-11 w-11 items-center justify-center"
                       data-phone-only
                       [attr.aria-label]="'section.actionsFor' | t: { name: entry.name }"
                       (click)="openMenu({ kind: 'recent', entry })"
                     >
-                      ···
+                      <span class="flex size-7 items-center justify-center rounded-full bg-black/60 text-white"><ng-icon name="lucideEllipsis" size="16" aria-hidden="true" /></span>
                     </button>
                   </div>
                 }
