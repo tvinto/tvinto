@@ -99,13 +99,14 @@ final class PlaybackCheckpoint {
     }
 
     /**
-     * The player is closing because nobody can see it: a tablet locked, Home,
-     * the television off. Android hands the page the player's result only when
+     * The player is closing, by Back or because nobody can see it: a tablet
+     * locked, Home, the television off. Android hands the page the player's result only when
      * the app is in front again, so the position stayed on this device until
-     * then, and the television went on from an older one (1 January). Sent at
-     * once instead, with the page woken to save and sync it. On the main thread.
+     * then, and the television went on from an older one (1 January). After
+     * Back it comes a moment later, which locking the tablet can forestall.
+     * Sent at once instead, with the page woken to save and sync it. On the main thread.
      */
-    static void closedOutOfSight() {
+    static void closing() {
         PlaybackReports.PlaybackReport held = PlaybackReports.held();
         if (!reporting || held == null || held.errorCode != null || held.itemId == null || held.itemId.isEmpty()
             || held.durationSeconds <= 0 || held.positionSeconds <= 0) {

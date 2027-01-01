@@ -1081,7 +1081,7 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
     private void closeOutOfSight() {
         PlaybackReports.closedOutOfSight();
         publishPosition();
-        PlaybackCheckpoint.closedOutOfSight();
+        PlaybackCheckpoint.closing();
         // Paused, not stopped: a stopped VLC reports the position as 0 when closing reports it again.
         if (player != null && player.isPlaying()) {
             player.pause();
@@ -1124,6 +1124,9 @@ public class VlcPlayerActivity extends Activity implements SleepTimerPanel.Owner
             player.pause();
         }
         publishPosition();
+        if (isFinishing()) {
+            PlaybackCheckpoint.closing();
+        }
     }
 
     @Override

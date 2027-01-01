@@ -3245,7 +3245,8 @@ export class SectionComponent {
 
     this.xtreamService
       .saveProgress({ ...this.progressEntry(item), positionSeconds: progress.positionSeconds, durationSeconds: duration }, at)
-      .subscribe();
+      // At once: the tablet may be locked, or the app closed, within a second of Back.
+      .subscribe(() => this.deviceSync.syncNow());
   }
 
   /** What the history keeps about an item, apart from how far it got. */

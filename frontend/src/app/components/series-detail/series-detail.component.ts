@@ -29,7 +29,7 @@ import { PlatformService } from '../../services/platform.service';
 import { IntroSkipsService } from '../../services/intro-skips.service';
 import { Skip } from '@shared/tmdb/introdb';
 import { AheadEpisode, EpisodesAhead, FilmPresentation, ListedEpisode, ShowSeasons, bySeason, episodePresentation, episodesAfter, nextSeasonOpener } from '../../utils/film-presentation.utils';
-import { catchError, firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
+import { catchError, finalize, firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
 import { historyOf, positionsByEpisode } from '@shared/progressAcrossCopies';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -97,6 +97,9 @@ const MOST_SHOWS_LOOKED_AT = 3;
 
 /** How much of the history a show page looks through for the show on other providers: the most the sync service answers. */
 const SHOWS_HISTORY_LOOKED_AT = 100;
+
+/** How long Resume waits for what other devices have watched, when pressed as the page opens or the television comes on. */
+const CATCH_UP_MS = 3000;
 
 /** The episode with this season and number in a show's list, if it has one. */
 function episodeAt(info: SeriesInfo, season: number, number: number): Episode | null {
@@ -817,6 +820,11 @@ export class SeriesDetailComponent implements OnInit {
       }
     };
     document.addEventListener('keydown', moved, true);
+    // A television switched off on this page comes back to it, after an
+    // evening on the tablet.
+    const cameBack = () => document.visibilityState === 'visible' && this.seriesId() && this.askOtherDevices(this.seriesId());
+    document.addEventListener('visibilitychange', cameBack);
+    inject(DestroyRef).onDestroy(() => document.removeEventListener('visibilitychange', cameBack));
     inject(DestroyRef).onDestroy(() => document.removeEventListener('keydown', moved, true));
 
     // Back closes the player before it leaves the page.
@@ -958,6 +966,7 @@ export class SeriesDetailComponent implements OnInit {
 
       this.store.loadSeriesInfo(id);
       this.loadProgress();
+      this.askOtherDevices(id);
       this.xtreamService
         .getFavoriteIds('series')
         .subscribe({ next: ids => this.isFavourite.set(ids.map(String).includes(String(id))), error: () => {} });
@@ -970,7 +979,7 @@ export class SeriesDetailComponent implements OnInit {
    * the history by name and year: an episode watched anywhere shows as
    * watched here, the newest position winning.
    */
-  private loadProgress(): void {
+  private loadProgress(): Promise<void> {
     const id = this.seriesId();
     // Only the latest load's answer is used: an earlier one may have looked for another name.
     const mine = ++this.progressLoads;
@@ -981,7 +990,7 @@ export class SeriesDetailComponent implements OnInit {
     const own = posterTitle(this.knownName());
     const title = show ? { title: show.title, originalTitle: show.title, year: show.year } : { title: own.title, originalTitle: own.title, year: own.year };
     // shortcut: only the last SHOWS_HISTORY_LOOKED_AT history entries are matched; a lookup by name on the sync service if older ones are missed.
-    this.xtreamService
+    return new Promise(done => this.xtreamService
       .getWatchHistory('series', SHOWS_HISTORY_LOOKED_AT)
       .pipe(
         catchError(() => of([] as WatchProgress[])),
@@ -989,7 +998,8 @@ export class SeriesDetailComponent implements OnInit {
           const elsewhere = historyOf(title, history, titleOfName).map(entry => String(entry.seriesId ?? ''));
           const ids = [...new Set([id, ...others, ...elsewhere])].filter(Boolean);
           return forkJoin(ids.map(one => this.xtreamService.getSeriesProgress(one).pipe(catchError(() => of({} as Record<string, WatchProgress>)))));
-        })
+        }),
+        finalize(done)
       )
       .subscribe(([here, ...theirs]) => {
         if (this.seriesId() !== id || mine !== this.progressLoads) {
@@ -1002,7 +1012,7 @@ export class SeriesDetailComponent implements OnInit {
           this.progressLoaded.set(true);
         }
         this.progressCovers.set(others.join(','));
-      });
+      }));
   }
 
   /** Positions again once the show's name, then TMDB's and its other copies, are known: the other providers' are found by them. */
@@ -1029,8 +1039,38 @@ export class SeriesDetailComponent implements OnInit {
     }
   }
 
+  /** The account being asked, on opening or coming back, what another device has watched since; null once answered. */
+  private catchingUp: Promise<void> | null = null;
+  private waitingToContinue = false;
+
+  private askOtherDevices(id: string): void {
+    const asked: Promise<void> = this.deviceSync
+      .catchUp(CATCH_UP_MS)
+      .then(moved => (moved && this.seriesId() === id ? this.loadProgress() : undefined))
+      .finally(() => {
+        if (this.catchingUp === asked) {
+          this.catchingUp = null;
+        }
+      });
+    this.catchingUp = asked;
+  }
+
   /** Plays whatever `nextUp` decided, at wherever it decided. */
   continueWatching(): void {
+    // Pressed before the account has answered: from the old place otherwise.
+    if (this.catchingUp) {
+      if (!this.waitingToContinue) {
+        const id = this.seriesId();
+        this.waitingToContinue = true;
+        void this.catchingUp.then(() => {
+          this.waitingToContinue = false;
+          if (!this.destroyed && this.seriesId() === id) {
+            this.continueWatching();
+          }
+        });
+      }
+      return;
+    }
     const next = this.nextUp();
     if (next) {
       this.playEpisode(next.episode, next.resumeAt);
@@ -1251,7 +1291,8 @@ export class SeriesDetailComponent implements OnInit {
   private saveProgressFor(episode: Episode, progress: PlaybackProgress, at?: string): void {
     this.xtreamService
       .saveProgress({ ...this.progressEntry(episode), positionSeconds: progress.positionSeconds, durationSeconds: progress.durationSeconds }, at)
-      .subscribe();
+      // At once: the tablet may be locked, or the app closed, within a second of Back.
+      .subscribe(() => this.deviceSync.syncNow());
   }
 
   /** What the history keeps about an episode, apart from how far it got. */

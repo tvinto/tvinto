@@ -1882,7 +1882,7 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
     private void closeOutOfSight() {
         PlaybackReports.closedOutOfSight();
         publishPosition();
-        PlaybackCheckpoint.closedOutOfSight();
+        PlaybackCheckpoint.closing();
         sleptOut = true;
         if (player != null) {
             player.setPlayWhenReady(false);
@@ -1964,6 +1964,9 @@ public class PlayerActivity extends Activity implements SleepTimerPanel.Owner {
             player.setPlayWhenReady(false);
         }
         publishPosition();
+        if (isFinishing()) {
+            PlaybackCheckpoint.closing();
+        }
     }
 
     /** Whether this closes onto the guide's preview, without the fade: the guide is already there behind it. */
