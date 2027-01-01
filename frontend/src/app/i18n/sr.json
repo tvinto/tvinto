@@ -11,7 +11,7 @@
       "loadedToday": "učitan danas u {{time}}",
       "loadedOn": "učitan {{date}} u {{time}}"
     },
-    "title": "Nalog",
+    "title": "Podešavanja",
     "subscriptions": {
       "one": "{{count}} pretplata",
       "few": "{{count}} pretplate",
@@ -43,8 +43,13 @@
       "account": "Nalog",
       "lock": "Roditeljska zaštita",
       "providers": "Provajderi",
-      "subtitles": "Reprodukcija",
-      "family": "Porodica"
+      "family": "Porodica",
+      "familyLock": "Porodica i zaštita",
+      "sources": "Provajderi i vodiči",
+      "languages": "Jezici",
+      "playback": "Reprodukcija i titlovi",
+      "app": "Aplikacija",
+      "advanced": "Napredno"
     },
     "notSent": "Niste odjavljeni",
     "notSentBody": "Promene napravljene na ovom uređaju još nisu stigle do servisa za sinhronizaciju i bile bi izgubljene. Ponovo pritisnite Odjava da se ipak odjavite."
@@ -122,7 +127,9 @@
   },
   "language": {
     "title": "Jezik",
-    "body": "Jezik aplikacije na ovom uređaju."
+    "body": "Jezik aplikacije na ovom uređaju.",
+    "app": "Jezik aplikacije",
+    "watching": "Dok gledate"
   },
   "login": {
     "signIn": "Prijava",
@@ -141,7 +148,7 @@
     "usernameRule": "Najmanje 3 znaka.",
     "passwordRule": "Najmanje 8 znakova.",
     "invite": "Kod za poziv",
-    "inviteHelp": "Od nekoga ko već ima nalog: Nalog, zatim Pozovite nekoga.",
+    "inviteHelp": "Od nekoga ko već ima nalog: Podešavanja, zatim Porodica i zaštita.",
     "inviteOptional": "Kod za poziv (nije obavezan)",
     "inviteOptionalHelp": "Ovaj server prima nove naloge i bez koda. Kod od nekoga odavde vas stavlja u njegovu porodicu.",
     "noAccountYet": "Još nemate nalog?",
@@ -309,7 +316,7 @@
     "title": "Titlovi",
     "allowance": "Danas preostaje {{remaining}} od {{allowed}} preuzimanja",
     "linkFirst": "Prvo povežite OpenSubtitles nalog",
-    "linkHow": "Za dodavanje titlova treba besplatan OpenSubtitles nalog. Uradite to jednom na telefonu ili računaru: Nalog, zatim Titlovi, zatim Poveži nalog. Čuva se na ovom nalogu, pa će ga ovaj televizor imati čim se vratite.",
+    "linkHow": "Za dodavanje titlova treba besplatan OpenSubtitles nalog. Uradite to jednom na telefonu ili računaru: Podešavanja, zatim Reprodukcija i titlovi, zatim Poveži nalog. Čuva se na ovom nalogu, pa će ga ovaj televizor imati čim se vratite.",
     "checkAgain": "Proveri ponovo",
     "backToFilm": "Nazad na film",
     "usedUp": "Današnja preuzimanja su potrošena",
@@ -369,7 +376,7 @@
     "cannotDecode": "Ovaj pregledač ne može da dekodira ovaj video: čućete ga, ali ga nećete videti. Obično je reč o 4K ili HEVC. Android aplikacija ih pušta.",
     "backup": "Probam rezervni plejer",
     "skipIntros": "Preskakanje uvoda",
-    "skipIntrosSub": "Uvodi i rezimei, gde su poznati",
+    "skipIntrosSub": "Gde su im vremena poznata, iz TheIntroDB-a",
     "skipButton": "Dugmetom",
     "skipAuto": "Sami",
     "skipOff": "Isključeno",
@@ -378,8 +385,7 @@
     "noCopyPlayed": "Ova epizoda nije proradila ni u jednoj kopiji",
     "fromStart": "Nije se otvorila gde ste stali. Krećem od početka",
     "skipIntroDesktop": "Preskoči uvod · Enter",
-    "skipRecapDesktop": "Preskoči rezime · Enter",
-    "skipIntrosHelp": "Dugmetom prikazuje dugme Preskoči tokom uvoda ili rezimea. Sami ga preskače bez pitanja. Samo za epizode čija su vremena poznata: dolaze iz TheIntroDB-a, besplatne zajedničke baze, a za pronalaženje serije tamo treba TMDB."
+    "skipRecapDesktop": "Preskoči rezime · Enter"
   },
   "guides": {
     "reading": "Čitam vodiče na ovom uređaju…",
@@ -572,7 +578,7 @@
     "liveTv": "TV uživo",
     "movies": "Filmovi",
     "showsShort": "Serije",
-    "account": "Nalog",
+    "account": "Podešavanja",
     "search": "Pretraga"
   },
   "show": {
@@ -736,7 +742,8 @@
   "yourLanguages": {
     "title": "Vaši jezici",
     "order": "Kopije i trejleri ovim redom: {{languages}}",
-    "reset": "Nazad na jezik aplikacije, pa engleski"
+    "sub": "Kojim redom dolaze kopije filmova i serija",
+    "pick": "Najviše tri, redom važnosti. Bez izbora: jezik aplikacije, pa engleski."
   },
   "preview": {
     "readMore": "Pročitaj više",
@@ -1019,7 +1026,7 @@
     "couldNotLoad": "Učitavanje nije uspelo: {{what}}",
     "noAnswer": "Vaš provajder se nije javio. Proverite internet vezu ili pokušajte ponovo za minut.",
     "refusedSignIn": "Vaš provajder je odbio prijavu",
-    "refusedSignInHelp": "Pretplata je možda istekla ili joj je promenjena lozinka. Proverite pod Nalog.",
+    "refusedSignInHelp": "Pretplata je možda istekla ili joj je promenjena lozinka. Proverite u podešavanjima.",
     "gone": "Vaš provajder to više nema.",
     "troubled": "Vaš provajder trenutno ima problema. Pokušajte ponovo za minut.",
     "somethingWrong": "Nešto je pošlo naopako u upitu provajderu. Pokušajte ponovo.",
@@ -1352,7 +1359,6 @@
     "fromTmdb": "Sa TMDB-a",
     "more": "Više",
     "read": "Opis",
-    "languageHelp": "Provajderi opise često šalju na drugom jeziku. Izaberite jezik i Tvinto će ih preuzeti sa TMDB-a na tom jeziku.",
     "needsKey": "Za ovo je potreban TMDB ključ, koji je besplatan. Dodajte svoj ispod. Ili se prijavite na servis za sinhronizaciju koji ga ima, pa ga dobijaju svi vaši uređaji bez kucanja."
   },
   "remind": {
@@ -1370,7 +1376,7 @@
   "picture": {
     "title": "Slika",
     "matchRate": "Uskladi broj sličica",
-    "matchRateHelp": "Televizor se prebacuje na osvežavanje onoga što se pušta (50 Hz za evropske kanale, 24 za većinu filmova), pa je pokret gladak. Ekran se na trenutak zatamni pri prebacivanju."
+    "matchRateHelp": "Televizor se prebacuje na osvežavanje onoga što se pušta, pa je pokret gladak"
   },
   "recordings": {
     "where": "Gde idu novi snimci",
@@ -1512,7 +1518,7 @@
     "syncWithAccount": "Sinhronizuj sa nalogom",
     "tmdbTitle": "Posteri i opisi",
     "tmdbLead": "TMDB je besplatna baza filmova i serija. Ključ sa njega Tvintu daje postere, opise, glumce, ocene i ono što je popularno.",
-    "tmdbWithout": "Bez njega su Popularno i stranice filmova i serija uglavnom prazne. Možete ga dodati i kasnije, na Nalogu, pod Opisi.",
+    "tmdbWithout": "Bez njega su Popularno i stranice filmova i serija uglavnom prazne. Možete ga dodati i kasnije, u podešavanjima, pod Napredno.",
     "tmdbSkip": "Preskoči za sada",
     "tmdbSaveContinue": "Sačuvaj i nastavi",
     "tmdbAdded": "Ključ dodat"
@@ -1779,13 +1785,12 @@
     "body": "Kad nešto pođe naopako, Tvinto šalje šta nije uspelo, verziju aplikacije i vrstu uređaja. Nikad vašeg provajdera, kanale, šta gledate ni vaš nalog.",
     "onboarding": "Kad nešto ne uspe, Tvinto šalje šta je pošlo naopako, nikad ko ste ni šta gledate. Možete to isključiti u podešavanjima.",
     "noticeTitle": "Tvinto šalje izveštaje o greškama",
-    "noticeBody": "Kad nešto ne uspe: šta nije uspelo i vrstu uređaja, ništa lično. Možete to isključiti pod Nalog, Reprodukcija.",
+    "noticeBody": "Kad nešto ne uspe: šta nije uspelo i vrstu uređaja, ništa lično. Možete to isključiti pod Podešavanja, Aplikacija.",
     "noticeAction": "Podešavanja"
   },
   "myLanguages": {
     "title": "Samo naslovi na mojim jezicima",
     "body": { "one": "{{languages}}: snimljeno na njemu ili sa kopijom na njemu", "few": "{{languages}}: snimljeno na jednom od njih ili sa kopijom na jednom", "other": "{{languages}}: snimljeno na jednom od njih ili sa kopijom na jednom" },
-    "noneChosen": "Nijedan jezik nije izabran: prvo ih izaberite u „Vaši jezici”",
     "end": "To su svi naslovi sa ove liste na vašim jezicima ({{languages}})",
     "none": "Nijedan dosad pregledan naslov sa ove liste nije na vašim jezicima ({{languages}})",
     "rowsNone": "Uključeno je „Samo naslovi na mojim jezicima” ({{languages}}), a nijedna TMDB lista nema takav naslov u vašoj biblioteci. Vaše kategorije su ispod."
@@ -1844,6 +1849,15 @@
       "darts": "Pikado",
       "snooker": "Snuker",
       "horses": "Konjske trke"
-    }
+    },
+    "followed": "Sportovi koje pratite",
+    "followOrder": "Prikazuju se redom kojim ih izaberete.",
+    "all": "Svi",
+    "chosenCount": "Izabrano: {{count}}"
+  },
+  "theme": {
+    "title": "Tema",
+    "dark": "Tamna",
+    "light": "Svetla"
   }
 }

@@ -18,7 +18,7 @@
   }
 
   @if (settingsOpen()) {
-    <app-sport-settings (closed)="closeSettings()" />
+    <app-sport-settings />
   }
 
   @if (guide.supported && !sport.ask() && sport.sections().length) {

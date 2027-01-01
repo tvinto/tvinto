@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, untracked } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck, lucideSettings } from '@ng-icons/lucide';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { TPipe } from '../pipes/t.pipe';
 import { BackButtonService } from '../services/back-button.service';
 import { FocusScopeDirective } from '../directives/focus-scope.directive';
 import { ChoicePanelService, PanelRequest } from './choice-panel.service';
@@ -9,12 +11,13 @@ import { ChoicePanelService, PanelRequest } from './choice-panel.service';
  * The panel itself (ChoicePanelService), mounted once beside the other
  * dialogs. Focus starts on the row that is on, so OK straight away changes
  * nothing; Back and the backdrop close it without changing anything, and
- * focus goes back to what opened it.
+ * focus goes back to what opened it. Where several may be chosen each shows
+ * its place in the order, and nothing applies until Done.
  */
 @Component({
   selector: 'app-choice-panel',
   standalone: true,
-  imports: [NgIcon, FocusScopeDirective],
+  imports: [NgIcon, FocusScopeDirective, HlmButton, TPipe],
   providers: [provideIcons({ lucideCheck, lucideSettings })],
   template: `
     @if (shown(); as request) {
@@ -30,6 +33,42 @@ import { ChoicePanelService, PanelRequest } from './choice-panel.service';
       >
         <div class="panel" (click)="$event.stopPropagation()">
           <h2 class="panel-title" [id]="'panel-title-' + request.id">{{ request.title }}</h2>
+          @if (request.many; as many) {
+            <p class="panel-note">{{ many.note }}</p>
+            <div class="panel-rows" role="group" [attr.aria-labelledby]="'panel-title-' + request.id">
+              @for (choice of request.choices; track $index) {
+                <button
+                  type="button"
+                  class="choice-row"
+                  role="checkbox"
+                  [attr.aria-checked]="place(choice.value) > 0"
+                  [attr.aria-disabled]="(!place(choice.value) && full()) || null"
+                  [attr.data-focus-first]="$first ? '' : null"
+                  data-tv-right="[data-panel-done]"
+                  (click)="toggle(choice.value)"
+                >
+                  <span class="choice-row-mark">
+                    @if (place(choice.value); as n) {
+                      <span class="choice-row-place">{{ n }}</span>
+                    }
+                  </span>
+                  <span class="choice-row-label">{{ choice.label }}</span>
+                </button>
+              }
+            </div>
+            <!-- On a television beside the list, a press of Right from any row:
+                 under it, it was thirty presses away. -->
+            <div class="panel-actions">
+              <button hlmBtn variant="primary" type="button" [disabled]="picked().length < (many.min ?? 0)" (click)="choose(request, picked())" data-panel-done>
+                {{ 'lock.done' | t }}
+              </button>
+              @if (many.all) {
+                <button hlmBtn variant="quiet" type="button" (click)="all(request)" data-panel-all>
+                  {{ (picked().length ? 'sport.chooseNone' : 'sport.chooseAll') | t }}
+                </button>
+              }
+            </div>
+          } @else {
           <div class="panel-rows" role="radiogroup" [attr.aria-labelledby]="'panel-title-' + request.id">
             @for (choice of request.choices; track $index) {
               <button
@@ -64,6 +103,7 @@ import { ChoicePanelService, PanelRequest } from './choice-panel.service';
               </button>
             }
           </div>
+          }
         </div>
       </div>
     }
@@ -74,6 +114,30 @@ export class ChoicePanelComponent {
   private readonly panels = inject(ChoicePanelService);
 
   readonly shown = computed(() => this.panels.open());
+
+  /** Where several may be chosen: those chosen so far, in order. */
+  readonly picked = linkedSignal<readonly unknown[]>(() => {
+    const request = this.shown();
+    return request?.many ? (request.value as readonly unknown[]) : [];
+  });
+  readonly full = computed(() => this.picked().length >= (this.shown()?.many?.max ?? Infinity));
+
+  /** 1 for the first chosen, 0 for one not chosen. */
+  place(value: unknown): number {
+    return this.picked().indexOf(value) + 1;
+  }
+
+  toggle(value: unknown): void {
+    if (this.place(value)) {
+      this.picked.update(now => now.filter(one => one !== value));
+    } else if (!this.full()) {
+      this.picked.update(now => [...now, value]);
+    }
+  }
+
+  all(request: PanelRequest): void {
+    this.picked.set(this.picked().length ? [] : request.choices.map(choice => choice.value));
+  }
 
   /** What had focus when the panel opened -- the row that opened it. */
   private returnTo: HTMLElement | null = null;

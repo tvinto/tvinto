@@ -10,7 +10,7 @@
       "loadedToday": "vandaag geladen om {{time}}",
       "loadedOn": "geladen op {{date}} om {{time}}"
     },
-    "title": "Account",
+    "title": "Instellingen",
     "subscriptions": {
       "one": "{{count}} abonnement",
       "other": "{{count}} abonnementen"
@@ -41,8 +41,13 @@
       "account": "Account",
       "lock": "Ouderlijk toezicht",
       "providers": "Aanbieders",
-      "subtitles": "Afspelen",
-      "family": "Gezin"
+      "family": "Gezin",
+      "familyLock": "Gezin en slot",
+      "sources": "Aanbieders en gidsen",
+      "languages": "Talen",
+      "playback": "Afspelen en ondertitels",
+      "app": "App",
+      "advanced": "Geavanceerd"
     },
     "notSent": "Niet afgemeld",
     "notSentBody": "Wijzigingen op dit apparaat hebben de synchronisatiedienst nog niet bereikt en zouden verloren gaan. Druk nogmaals op Afmelden om je toch af te melden."
@@ -120,7 +125,9 @@
   },
   "language": {
     "title": "Taal",
-    "body": "De taal van de app op dit apparaat."
+    "body": "De taal van de app op dit apparaat.",
+    "app": "Taal van de app",
+    "watching": "Tijdens het kijken"
   },
   "login": {
     "signIn": "Aanmelden",
@@ -139,7 +146,7 @@
     "usernameRule": "Minstens 3 tekens.",
     "passwordRule": "Minstens 8 tekens.",
     "invite": "Uitnodigingscode",
-    "inviteHelp": "Van iemand die al een account heeft: Account, dan Iemand uitnodigen.",
+    "inviteHelp": "Van iemand die al een account heeft: Instellingen, dan Gezin en slot.",
     "inviteOptional": "Uitnodigingscode (optioneel)",
     "inviteOptionalHelp": "Deze server neemt ook nieuwe accounts zonder code aan. Een code van iemand hier plaatst je in diens gezin.",
     "noAccountYet": "Nog geen account?",
@@ -306,7 +313,7 @@
     "title": "Ondertitels",
     "allowance": "Nog {{remaining}} van {{allowed}} downloads vandaag",
     "linkFirst": "Koppel eerst een OpenSubtitles-account",
-    "linkHow": "Voor ondertitels toevoegen is een gratis OpenSubtitles-account nodig. Doe dit één keer op je telefoon of pc: Account, dan Ondertitels, dan Account koppelen. Het wordt in dit account bewaard, dus deze tv heeft het zodra je terugkomt.",
+    "linkHow": "Voor ondertitels toevoegen is een gratis OpenSubtitles-account nodig. Doe dit één keer op je telefoon of pc: Instellingen, dan Afspelen en ondertitels, dan Account koppelen. Het wordt in dit account bewaard, dus deze tv heeft het zodra je terugkomt.",
     "checkAgain": "Opnieuw controleren",
     "backToFilm": "Terug naar de film",
     "usedUp": "De downloads van vandaag zijn op",
@@ -365,7 +372,7 @@
     "cannotDecode": "Deze browser kan deze video niet decoderen: je hoort hem wel, maar ziet hem niet. Meestal gaat het om 4K of HEVC. De Android-app speelt deze af.",
     "backup": "De reservespeler wordt geprobeerd",
     "skipIntros": "Intro's overslaan",
-    "skipIntrosSub": "Intro's en samenvattingen, waar ze bekend zijn",
+    "skipIntrosSub": "Waar de tijden bekend zijn, via TheIntroDB",
     "skipButton": "Met een knop",
     "skipAuto": "Vanzelf",
     "skipOff": "Uit",
@@ -374,8 +381,7 @@
     "noCopyPlayed": "Deze aflevering speelde in geen enkele versie af",
     "fromStart": "Hij opende niet waar je was gebleven. Begint bij het begin",
     "skipIntroDesktop": "Intro overslaan · Enter",
-    "skipRecapDesktop": "Samenvatting overslaan · Enter",
-    "skipIntrosHelp": "Met een knop toont een Overslaan-knop tijdens een intro of samenvatting. Vanzelf slaat die over zonder te vragen. Alleen bij afleveringen waarvan de tijden bekend zijn: die komen van TheIntroDB, een vrije gedeelde database, en om een serie daar te vinden is TMDB nodig."
+    "skipRecapDesktop": "Samenvatting overslaan · Enter"
   },
   "guides": {
     "reading": "De gidsen op dit apparaat worden gelezen…",
@@ -560,7 +566,7 @@
     "liveTv": "Live-tv",
     "movies": "Films",
     "showsShort": "Series",
-    "account": "Account",
+    "account": "Instellingen",
     "search": "Zoeken"
   },
   "show": {
@@ -716,7 +722,8 @@
   "yourLanguages": {
     "title": "Jouw talen",
     "order": "Versies en trailers in deze volgorde: {{languages}}",
-    "reset": "Terug naar de taal van de app, dan Engels"
+    "sub": "Welke versies van films en series eerst komen",
+    "pick": "Maximaal drie, op volgorde van belang. Zonder keuze: de taal van de app, dan Engels."
   },
   "preview": {
     "readMore": "Meer lezen",
@@ -993,7 +1000,7 @@
     "couldNotLoad": "Kon {{what}} niet laden",
     "noAnswer": "Je aanbieder antwoordde niet. Controleer de internetverbinding of probeer het over een minuut opnieuw.",
     "refusedSignIn": "Je aanbieder weigerde de aanmelding",
-    "refusedSignInHelp": "Het abonnement is misschien verlopen of het wachtwoord gewijzigd. Controleer het bij Account.",
+    "refusedSignInHelp": "Het abonnement is misschien verlopen of het wachtwoord gewijzigd. Controleer het bij Instellingen.",
     "gone": "Je aanbieder heeft het niet meer.",
     "troubled": "Je aanbieder heeft nu problemen. Probeer het over een minuut opnieuw.",
     "somethingWrong": "Er ging iets mis bij het vragen aan je aanbieder. Probeer het opnieuw.",
@@ -1318,7 +1325,6 @@
     "fromTmdb": "Van TMDB",
     "more": "Meer",
     "read": "Beschrijving",
-    "languageHelp": "Aanbieders sturen beschrijvingen vaak in een andere taal. Kies een taal en Tvinto haalt ze in die taal van TMDB.",
     "needsKey": "Hiervoor is een TMDB-sleutel nodig, en die is gratis. Voeg hieronder je eigen toe. Of meld je aan bij een synchronisatiedienst die er een heeft, dan krijgen al je apparaten hem zonder dat je iets typt."
   },
   "remind": {
@@ -1336,7 +1342,7 @@
   "picture": {
     "title": "Beeld",
     "matchRate": "Framesnelheid aanpassen",
-    "matchRateHelp": "De tv schakelt naar de verversingssnelheid van wat er speelt (50 Hz voor Europese zenders, 24 voor de meeste films), zodat beweging soepel is. Het scherm wordt even zwart bij het overschakelen."
+    "matchRateHelp": "De tv schakelt naar de verversingssnelheid van wat er speelt, zodat beweging soepel is"
   },
   "recordings": {
     "where": "Waar nieuwe opnames komen",
@@ -1475,7 +1481,7 @@
     "syncWithAccount": "Synchroniseren met een account",
     "tmdbTitle": "Posters en beschrijvingen",
     "tmdbLead": "TMDB is een vrije database van films en series. Een sleutel ervan geeft Tvinto posters, beschrijvingen, cast, beoordelingen en wat populair is.",
-    "tmdbWithout": "Zonder blijven Populair en de film- en seriepagina's grotendeels leeg. Je kunt hem later toevoegen bij Account, onder Beschrijvingen.",
+    "tmdbWithout": "Zonder blijven Populair en de film- en seriepagina's grotendeels leeg. Je kunt hem later toevoegen bij Instellingen, onder Geavanceerd.",
     "tmdbSkip": "Nu overslaan",
     "tmdbSaveContinue": "Opslaan en doorgaan",
     "tmdbAdded": "Sleutel toegevoegd"
@@ -1739,13 +1745,12 @@
     "body": "Als er iets misgaat, stuurt Tvinto wat er misging, de app-versie en het soort apparaat. Nooit je provider, zenders, wat je kijkt of je account.",
     "onboarding": "Als er iets misgaat, stuurt Tvinto wat er fout ging, nooit wie je bent of wat je kijkt. Je kunt dit uitzetten in Instellingen.",
     "noticeTitle": "Tvinto stuurt foutrapporten",
-    "noticeBody": "Als er iets misgaat: wat er misging en het soort apparaat, niets persoonlijks. Uitzetten onder Account, Afspelen.",
+    "noticeBody": "Als er iets misgaat: wat er misging en het soort apparaat, niets persoonlijks. Uitzetten onder Instellingen, App.",
     "noticeAction": "Instellingen"
   },
   "myLanguages": {
     "title": "Alleen titels in mijn talen",
     "body": { "one": "{{languages}}: daarin gemaakt of met een kopie daarin", "other": "{{languages}}: in een ervan gemaakt of met een kopie in een ervan" },
-    "noneChosen": "Geen talen gekozen: kies ze eerst bij ‘Jouw talen’",
     "end": "Dit zijn alle titels op deze lijst in je talen ({{languages}})",
     "none": "Geen van de tot nu toe bekeken titels op deze lijst is in je talen ({{languages}})",
     "rowsNone": "‘Alleen titels in mijn talen’ staat aan ({{languages}}), en geen enkele TMDB-lijst heeft zo’n titel in je bibliotheek. Je categorieën staan hieronder."
@@ -1804,6 +1809,15 @@
       "darts": "Darts",
       "snooker": "Snooker",
       "horses": "Paardenrennen"
-    }
+    },
+    "followed": "Sporten die je volgt",
+    "followOrder": "Getoond in de volgorde waarin je ze kiest.",
+    "all": "Alle",
+    "chosenCount": "{{count}} gekozen"
+  },
+  "theme": {
+    "title": "Thema",
+    "dark": "Donker",
+    "light": "Licht"
   }
 }

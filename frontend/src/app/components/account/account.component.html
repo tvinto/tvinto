@@ -1,12 +1,11 @@
 <!--
-  D-13, D-17, P-14: Account as a list of sections, each its own page. On a
+  D-13, D-17, P-14: Settings as a list of sections, each its own page. On a
   desktop and a television the list stays on the left and the section on the
   right; on a phone the list is the page, and a section replaces it, with a
-  way back. Round 14 (DS-TV-2): the list is the player's pills, and each
-  section is groups of rows rather than boxed cards.
+  way back.
 -->
 <div class="h-full overflow-y-auto">
-  <div class="account-page mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-6 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-10" data-account-page>
+  <div class="account-page mx-auto grid px-4 py-8 sm:px-6" data-account-page>
     <nav
       class="flex-col gap-1 md:sticky md:top-0 md:self-start"
       [class]="chosen() !== null ? 'hidden md:flex' : 'flex'"
@@ -14,6 +13,7 @@
       data-account-sections
     >
       <h1 class="page-title mb-3 md:hidden">{{ 'account.title' | t }}</h1>
+      <div class="menu-list">
       @for (entry of sections(); track entry.id) {
         <button
           type="button"
@@ -23,23 +23,31 @@
           data-tv-right="[data-account-section] :is(button, input, a[href]):not([disabled])"
           (click)="choose(entry.id)"
         >
-          <span class="menu-item-label">{{ entry.label | t }}</span>
+          <ng-icon [name]="entry.icon" aria-hidden="true" />
+          <span class="menu-item-label">
+            {{ entry.label | t }}
+            @if (entry.line) {
+              <span class="menu-item-sub md:hidden">{{ entry.line }}</span>
+            }
+          </span>
           <!-- In a span: the icon's own display outranks a utility on it. -->
           <span class="flex md:hidden" aria-hidden="true"><ng-icon name="lucideChevronRight" /></span>
         </button>
       }
 
-      <!-- SR-P-3: on a phone, Guides lives here, its tab given to Search.
-           The television and the desktop keep Guides where it was. -->
-      @if (guidesLine(); as line) {
+      <!-- On a phone Guides has no tab (SR-P-3): it is under Providers, which
+           a kid does not have. -->
+      @if (kid()) {
         <a routerLink="/guides" class="menu-item md:hidden" data-account-guides>
+          <ng-icon name="lucideRadioTower" aria-hidden="true" />
           <span class="menu-item-label">
             {{ 'nav.guidesTitle' | t }}
-            <span class="menu-item-sub">{{ line }}</span>
+            <span class="menu-item-sub">{{ guidesLine() }}</span>
           </span>
           <ng-icon name="lucideChevronRight" aria-hidden="true" />
         </a>
       }
+      </div>
     </nav>
 
     <section class="min-w-0 flex-col gap-8" [class]="chosen() === null ? 'hidden md:flex' : 'flex'" data-account-section>
@@ -95,6 +103,8 @@
                 -->
                 <app-setting-row
                   [label]="'account.password.change' | t"
+                  kind="expand"
+                  [expanded]="passwordOpen()"
                   focusKey="account-password"
                   data-password-card
                   (activate)="passwordOpen.set(!passwordOpen())"
@@ -123,49 +133,22 @@
                   </form>
                 }
               }
-              <app-setting-row [label]="'account.signOut' | t" focusKey="account-sign-out" data-sign-out (activate)="signOut()" />
+              <app-setting-row [label]="'account.signOut' | t" kind="action" [danger]="true" focusKey="account-sign-out" data-sign-out (activate)="signOut()" />
             </app-setting-group>
-          }
-
-          <app-setting-group [heading]="'account.thisDevice' | t">
-            @if (accounts.canChangeSetup()) {
-              <app-display-size />
-              <app-language-picker />
-            }
-            <app-storage-settings />
-            <!-- What was searched for on this device (SR-TV-2): never synced,
-                 and cleared here. -->
-            @if (recentSearches.list().length) {
-              <app-setting-row
-                [label]="'search.recentTitle' | t"
-                [sub]="recentSearches.list().join(' · ')"
-                kind="static"
-                data-recent-searches
-              >
-                <button rowEnd hlmBtn size="sm" type="button" (click)="recentSearches.clear()">{{ 'search.clearRecent' | t }}</button>
-              </app-setting-row>
-            }
-            <app-setting-row label="Tvinto" kind="static" data-app-version>
-              <span rowEnd class="text-muted-foreground">{{ version() }}</span>
-            </app-setting-row>
-          </app-setting-group>
-
-          <!-- tvinto, signed in on a computer: to the sync
-               service, or to this app when it is used without an account. -->
-          @if (account()?.hasSignIn !== false) {
-            <app-tools />
           }
         }
         @case ('family') {
-          <app-family />
-        }
-        @case ('lock') {
-          <app-parental-lock />
+          @if (!lockOnly()) {
+            <app-family />
+          }
+          @if (!kid()) {
+            <app-parental-lock [heading]="lockOnly() ? '' : ('lock.account.title' | t)" />
+          }
         }
         @case ('providers') {
-          <app-providers />
+          <app-providers [heading]="'providers.title' | t" />
           @if (libraryLine(); as line) {
-            <p class="px-1 text-xs text-muted-foreground" data-library-updated>{{ line }}</p>
+            <p class="-mt-5 px-3 text-sm text-muted-foreground" data-library-updated>{{ line }}</p>
           }
 
           <!-- The old single-subscription form, only where there is no
@@ -180,25 +163,70 @@
               </div>
             </app-setting-group>
           }
+
+          <app-guides [embedded]="true" />
         }
-        @case ('subtitles') {
+        @case ('languages') {
           <app-language-settings />
-
-          <app-sport-settings />
-
-          <app-opensubtitles-link />
-
-          <app-subtitle-settings />
-
+        }
+        @case ('playback') {
           <app-picture-settings />
-
-          <app-startup-settings />
-
-          <app-preview-settings />
-
+          <app-subtitle-settings />
+        }
+        @case ('sport') {
+          <app-sport-settings />
+        }
+        @case ('app') {
+          <!-- This device's own, so not while setting a member up. -->
+          @if (!setup()) {
+            <app-setting-group data-this-device>
+              <app-choice-setting-row
+                [label]="'theme.title' | t"
+                [choices]="themes()"
+                [value]="theme.theme()"
+                (chosen)="theme.set($event)"
+                focusKey="theme"
+              />
+              @if (accounts.canChangeSetup()) {
+                <app-display-size />
+              }
+              <!-- What was searched for on this device (SR-TV-2): never synced,
+                   and cleared here. -->
+              @if (recentSearches.list().length) {
+                <app-setting-row
+                  [label]="'search.recentTitle' | t"
+                  [sub]="recentSearches.list().join(', ')"
+                  kind="static"
+                  data-recent-searches
+                >
+                  <button rowEnd hlmBtn size="sm" type="button" (click)="recentSearches.clear()">{{ 'search.clearRecent' | t }}</button>
+                </app-setting-row>
+              }
+              <app-storage-settings />
+            </app-setting-group>
+          }
+          @if (!kid()) {
+            <app-startup-settings />
+          }
+          <app-setting-group>
+            @if (!kid()) {
+              <app-error-report-settings />
+            }
+            <app-setting-row label="Tvinto" kind="static" data-app-version>
+              <span rowEnd class="setting-row-value">{{ version() }}</span>
+            </app-setting-row>
+          </app-setting-group>
+          @if (kid() && account()?.hasSignIn !== false) {
+            <app-tools />
+          }
+        }
+        @case ('advanced') {
           <app-description-settings />
-
-          <app-error-report-settings />
+          <!-- tvinto, signed in on a computer: to the sync service, or to this
+               app when it is used without an account. -->
+          @if (!setup() && account()?.hasSignIn !== false) {
+            <app-tools />
+          }
         }
       }
     </section>

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideLoaderCircle } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
-import { SettingGroupComponent, SettingRowComponent } from '../../ui/setting-row.component';
+import { SettingRowComponent } from '../../ui/setting-row.component';
 import { ToastService } from '../../services/toast.service';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
@@ -12,7 +12,7 @@ import { hasKey, t } from '../../utils/i18n';
 import { TPipe } from '../../pipes/t.pipe';
 
 /**
- * ST-D-1: the Account page's OpenSubtitles card, in its three states -- not
+ * ST-D-1: the Account page's OpenSubtitles row, in its three states -- not
  * linked, linking, linked -- plus the two that ask for linking again.
  *
  * The daily limit is stated before anyone signs up, because 20 a day shapes
@@ -22,7 +22,7 @@ import { TPipe } from '../../pipes/t.pipe';
 @Component({
   selector: 'app-opensubtitles-link',
   standalone: true,
-  imports: [TPipe, NgIcon, HlmButton, HlmInput, HlmLabel, SettingGroupComponent, SettingRowComponent],
+  imports: [TPipe, NgIcon, HlmButton, HlmInput, HlmLabel, SettingRowComponent],
   host: { class: 'contents' },
   providers: [provideIcons({ lucideLoaderCircle })],
   templateUrl: './opensubtitles-link.component.html',

@@ -10,7 +10,7 @@
       "loadedToday": "ngarkuar sot në {{time}}",
       "loadedOn": "ngarkuar më {{date}} në {{time}}"
     },
-    "title": "Llogaria",
+    "title": "Cilësimet",
     "subscriptions": {
       "one": "{{count}} abonim",
       "other": "{{count}} abonime"
@@ -41,8 +41,13 @@
       "account": "Llogaria",
       "lock": "Kontrolli prindëror",
       "providers": "Ofruesit",
-      "subtitles": "Luajtja",
-      "family": "Familja"
+      "family": "Familja",
+      "familyLock": "Familja dhe kyçja",
+      "sources": "Ofruesit dhe udhëzuesit",
+      "languages": "Gjuhët",
+      "playback": "Luajtja dhe titrat",
+      "app": "Aplikacioni",
+      "advanced": "Të avancuara"
     },
     "notSent": "Nuk keni dalë",
     "notSentBody": "Ndryshimet në këtë pajisje ende nuk kanë arritur te shërbimi i sinkronizimit dhe do të humbnin. Shtypni sërish Dil për të dalë gjithsesi."
@@ -120,7 +125,9 @@
   },
   "language": {
     "title": "Gjuha",
-    "body": "Gjuha e aplikacionit në këtë pajisje."
+    "body": "Gjuha e aplikacionit në këtë pajisje.",
+    "app": "Gjuha e aplikacionit",
+    "watching": "Ndërsa shikoni"
   },
   "login": {
     "signIn": "Hyr",
@@ -139,7 +146,7 @@
     "usernameRule": "Të paktën 3 karaktere.",
     "passwordRule": "Të paktën 8 shenja.",
     "invite": "Kodi i ftesës",
-    "inviteHelp": "Nga dikush që ka tashmë llogari: Llogaria, pastaj Ftoni dikë.",
+    "inviteHelp": "Nga dikush që ka tashmë llogari: Cilësimet, pastaj Familja dhe kyçja.",
     "inviteOptional": "Kodi i ftesës (opsional)",
     "inviteOptionalHelp": "Ky server pranon llogari të reja edhe pa kod. Kodi i dikujt këtu ju fut në familjen e tij.",
     "noAccountYet": "Nuk keni llogari ende?",
@@ -306,7 +313,7 @@
     "title": "Titrat",
     "allowance": "Sot mbeten {{remaining}} nga {{allowed}} shkarkime",
     "linkFirst": "Lidhni së pari një llogari OpenSubtitles",
-    "linkHow": "Për të shtuar titra nevojitet një llogari falas OpenSubtitles. Bëjeni një herë në telefon ose kompjuter: Llogaria, pastaj Titrat, pastaj Lidh llogarinë. Ruhet në këtë llogari, ndaj ky televizor do ta ketë sapo të ktheheni.",
+    "linkHow": "Për të shtuar titra nevojitet një llogari falas OpenSubtitles. Bëjeni një herë në telefon ose kompjuter: Cilësimet, pastaj Luajtja dhe titrat, pastaj Lidh llogarinë. Ruhet në këtë llogari, ndaj ky televizor do ta ketë sapo të ktheheni.",
     "checkAgain": "Kontrollo sërish",
     "backToFilm": "Kthehu te filmi",
     "usedUp": "Shkarkimet e sotme u harxhuan",
@@ -365,7 +372,7 @@
     "cannotDecode": "Ky shfletues nuk mund ta dekodojë këtë video: do ta dëgjoni, por jo ta shihni. Zakonisht është 4K ose HEVC. Aplikacioni për Android i luan.",
     "backup": "Po provohet luajtësi rezervë",
     "skipIntros": "Kapërcimi i hyrjeve",
-    "skipIntrosSub": "Hyrjet dhe përmbledhjet, ku dihen",
+    "skipIntrosSub": "Ku dihen kohët e tyre, nga TheIntroDB",
     "skipButton": "Me buton",
     "skipAuto": "Automatikisht",
     "skipOff": "Fikur",
@@ -374,8 +381,7 @@
     "noCopyPlayed": "Ky episod nuk luajti në asnjë kopje",
     "fromStart": "Nuk u hap aty ku e le. Po fillon nga fillimi",
     "skipIntroDesktop": "Kapërce hyrjen · Enter",
-    "skipRecapDesktop": "Kapërce përmbledhjen · Enter",
-    "skipIntrosHelp": "Me buton shfaq një buton Kapërce gjatë hyrjes ose përmbledhjes. Automatikisht e kapërcen pa pyetur. Vetëm për episodet, kohët e të cilave dihen: vijnë nga TheIntroDB, një bazë të dhënash falas e përbashkët, dhe për të gjetur një serial atje duhet TMDB."
+    "skipRecapDesktop": "Kapërce përmbledhjen · Enter"
   },
   "guides": {
     "reading": "Po lexohen udhëzuesit në këtë pajisje…",
@@ -560,7 +566,7 @@
     "liveTv": "TV live",
     "movies": "Filma",
     "showsShort": "Seriale",
-    "account": "Llogaria",
+    "account": "Cilësimet",
     "search": "Kërkimi"
   },
   "show": {
@@ -716,7 +722,8 @@
   "yourLanguages": {
     "title": "Gjuhët tuaja",
     "order": "Kopjet dhe treilerët në këtë renditje: {{languages}}",
-    "reset": "Kthehu te gjuha e aplikacionit, pastaj anglishtja"
+    "sub": "Cilat kopje të filmave dhe serialeve vijnë të parat",
+    "pick": "Deri në tre, sipas rëndësisë. Pa zgjedhje: gjuha e aplikacionit, pastaj anglishtja."
   },
   "preview": {
     "readMore": "Lexo më shumë",
@@ -993,7 +1000,7 @@
     "couldNotLoad": "Nuk u ngarkua: {{what}}",
     "noAnswer": "Ofruesi juaj nuk u përgjigj. Kontrolloni lidhjen e internetit ose provoni sërish pas një minute.",
     "refusedSignIn": "Ofruesi juaj e refuzoi hyrjen",
-    "refusedSignInHelp": "Abonimi mund të ketë skaduar ose fjalëkalimi i tij është ndryshuar. Kontrolloni te Llogaria.",
+    "refusedSignInHelp": "Abonimi mund të ketë skaduar ose fjalëkalimi i tij është ndryshuar. Kontrolloni te Cilësimet.",
     "gone": "Ofruesi juaj nuk e ka më këtë.",
     "troubled": "Ofruesi juaj ka probleme tani. Provoni sërish pas një minute.",
     "somethingWrong": "Diçka shkoi keq gjatë pyetjes së ofruesit. Provoni sërish.",
@@ -1318,7 +1325,6 @@
     "fromTmdb": "Nga TMDB",
     "more": "Më shumë",
     "read": "Përshkrimi",
-    "languageHelp": "Ofruesit shpesh i dërgojnë përshkrimet në një gjuhë tjetër. Zgjidhni një gjuhë dhe Tvinto i merr nga TMDB në atë gjuhë.",
     "needsKey": "Për këtë duhet një çelës TMDB, që është falas. Shtoni tuajin më poshtë. Ose hyni në një shërbim sinkronizimi që ka një të tillë, dhe e marrin të gjitha pajisjet tuaja pa shkruar asgjë."
   },
   "remind": {
@@ -1336,7 +1342,7 @@
   "picture": {
     "title": "Figura",
     "matchRate": "Përputh shpejtësinë e kuadrove",
-    "matchRateHelp": "Televizori kalon në rifreskimin e asaj që luhet (50 Hz për kanalet evropiane, 24 për shumicën e filmave), ndaj lëvizja është e rrjedhshme. Ekrani errësohet për një çast kur kalon."
+    "matchRateHelp": "Televizori kalon në rifreskimin e asaj që luhet, ndaj lëvizja është e rrjedhshme"
   },
   "recordings": {
     "where": "Ku shkojnë regjistrimet e reja",
@@ -1475,7 +1481,7 @@
     "syncWithAccount": "Sinkronizo me një llogari",
     "tmdbTitle": "Postera dhe përshkrime",
     "tmdbLead": "TMDB është një bazë të dhënash falas filmash dhe serialesh. Një çelës prej saj i jep Tvinto postera, përshkrime, aktorë, vlerësime dhe çfarë është popullore.",
-    "tmdbWithout": "Pa të, Popullore dhe faqet e filmave e serialeve mbeten pothuajse bosh. Mund ta shtoni më vonë te Llogaria, nën Përshkrimet.",
+    "tmdbWithout": "Pa të, Popullore dhe faqet e filmave e serialeve mbeten pothuajse bosh. Mund ta shtoni më vonë te Cilësimet, nën Të avancuara.",
     "tmdbSkip": "Kapërce tani për tani",
     "tmdbSaveContinue": "Ruaj dhe vazhdo",
     "tmdbAdded": "Çelësi u shtua"
@@ -1739,13 +1745,12 @@
     "body": "Kur diçka shkon keq, Tvinto dërgon çfarë dështoi, versionin e aplikacionit dhe llojin e pajisjes. Kurrë ofruesin tuaj, kanalet, çfarë shikoni apo llogarinë tuaj.",
     "onboarding": "Kur diçka dështon, Tvinto dërgon çfarë shkoi keq, kurrë kush jeni apo çfarë shikoni. Mund ta çaktivizoni te Cilësimet.",
     "noticeTitle": "Tvinto dërgon raporte gabimesh",
-    "noticeBody": "Kur diçka dështon: çfarë dështoi dhe llojin e pajisjes, asgjë personale. Mund ta çaktivizoni te Llogaria, Luajtja.",
+    "noticeBody": "Kur diçka dështon: çfarë dështoi dhe llojin e pajisjes, asgjë personale. Mund ta çaktivizoni te Cilësimet, Aplikacioni.",
     "noticeAction": "Cilësimet"
   },
   "myLanguages": {
     "title": "Vetëm tituj në gjuhët e mia",
     "body": { "one": "{{languages}}: të bëra në të ose me një kopje në të", "other": "{{languages}}: të bëra në njërën prej tyre ose me një kopje në njërën" },
-    "noneChosen": "Asnjë gjuhë e zgjedhur: zgjidhini fillimisht te “Gjuhët tuaja”",
     "end": "Këta janë të gjithë titujt e kësaj liste në gjuhët tuaja ({{languages}})",
     "none": "Asnjë nga titujt e parë deri tani në këtë listë nuk është në gjuhët tuaja ({{languages}})",
     "rowsNone": "“Vetëm tituj në gjuhët e mia” është ndezur ({{languages}}) dhe asnjë listë e TMDB nuk ka një titull të tillë në bibliotekën tuaj. Kategoritë tuaja janë më poshtë."
@@ -1804,6 +1809,15 @@
       "darts": "Shigjeta",
       "snooker": "Snooker",
       "horses": "Gara me kuaj"
-    }
+    },
+    "followed": "Sportet që ndiqni",
+    "followOrder": "Shfaqen sipas radhës që i zgjidhni.",
+    "all": "Të gjitha",
+    "chosenCount": "Të zgjedhura: {{count}}"
+  },
+  "theme": {
+    "title": "Tema",
+    "dark": "E errët",
+    "light": "E çelët"
   }
 }

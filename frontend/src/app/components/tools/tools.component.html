@@ -35,8 +35,10 @@
 
     <!-- How to set one up: plain words everywhere, the commands only on a computer. -->
     @if (showHow()) {
+      <app-setting-row [label]="'tools.howTitle' | t" kind="expand" [expanded]="howOpen()" focusKey="tools-how" (activate)="howOpen.set(!howOpen())" />
+    }
+    @if (showHow() && howOpen()) {
       <div class="setting-block flex flex-col gap-3 text-sm" data-tools-how>
-        <h3 class="font-semibold">{{ 'tools.howTitle' | t }}</h3>
         <p class="text-muted-foreground" data-tools-what>{{ 'tools.howWhat' | t }}</p>
         <p class="text-muted-foreground" data-tools-never>{{ 'tools.howNever' | t }}</p>
 

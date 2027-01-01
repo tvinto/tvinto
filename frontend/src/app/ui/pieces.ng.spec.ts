@@ -246,6 +246,27 @@ describe('ChoicePanel', () => {
     await expect(second).resolves.toBeNull();
   });
 
+  it('where several may be chosen, each shows its place and nothing applies until Done', async () => {
+    const answer = panels.chooseMany('Your languages', SIZES, ['larger'], { note: 'Up to two', min: 1, max: 2 });
+    fixture.detectChanges();
+    const places = (): string[] => rows().map(row => row.querySelector('.choice-row-place')?.textContent ?? '');
+    const done = fixture.nativeElement.querySelector('[data-panel-done]') as HTMLButtonElement;
+    rows()[1].click();
+    fixture.detectChanges();
+    expect(done.disabled).toBe(true);
+    rows()[2].click();
+    rows()[0].click();
+    fixture.detectChanges();
+    expect(places()).toEqual(['2', '', '1']);
+    // Full: the third is unavailable, and pressing it does nothing.
+    expect(rows()[1].getAttribute('aria-disabled')).toBe('true');
+    rows()[1].click();
+    fixture.detectChanges();
+    expect(places()).toEqual(['2', '', '1']);
+    done.click();
+    expect(await answer).toEqual(['largest', 'standard']);
+  });
+
   it('a panel asked for over another replaces it, and the first answers nothing', async () => {
     const { answer: first } = await open();
     const second = panels.choose('Audio language', LANGUAGES, 'en');

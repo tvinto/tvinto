@@ -41,6 +41,6 @@ export class StorageBannerComponent {
   }
 
   open(): void {
-    void this.router.navigate(['/account'], { queryParams: { section: 'account' }, fragment: 'storage' });
+    void this.router.navigate(['/account'], { queryParams: { section: 'app' }, fragment: 'storage' });
   }
 }

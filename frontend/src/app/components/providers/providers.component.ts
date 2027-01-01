@@ -1,7 +1,7 @@
 import { normaliseMac } from '@shared/stalker/client';
 import { PhoneFormOfferComponent } from '../phone-form-offer/phone-form-offer.component';
 import { ConfirmService } from '../../services/confirm.service';
-import { ChangeDetectionStrategy, Component, Injector, afterNextRender, inject, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, afterNextRender, inject, input, signal, computed } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideListVideo, lucidePlus, lucideSatelliteDish, lucideTrash2 } from '@ng-icons/lucide';
@@ -38,6 +38,9 @@ type Editing = { mode: 'add'; kind: 'xtream' | 'm3u' | 'stalker' } | { mode: 're
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProvidersComponent {
+  /** Named only where something else stands beside it. */
+  readonly heading = input('');
+
   readonly providers = inject(ProvidersService);
   private readonly accounts = inject(AccountService);
   private readonly confirm = inject(ConfirmService);

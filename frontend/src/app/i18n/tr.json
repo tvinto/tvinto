@@ -10,7 +10,7 @@
       "loadedToday": "bugün {{time}} saatinde yüklendi",
       "loadedOn": "{{date}} {{time}} saatinde yüklendi"
     },
-    "title": "Hesap",
+    "title": "Ayarlar",
     "subscriptions": {
       "one": "{{count}} abonelik",
       "other": "{{count}} abonelik"
@@ -41,8 +41,13 @@
       "account": "Hesap",
       "lock": "Ebeveyn kilidi",
       "providers": "Sağlayıcılar",
-      "subtitles": "Oynatma",
-      "family": "Aile"
+      "family": "Aile",
+      "familyLock": "Aile ve kilit",
+      "sources": "Sağlayıcılar ve rehberler",
+      "languages": "Diller",
+      "playback": "Oynatma ve altyazılar",
+      "app": "Uygulama",
+      "advanced": "Gelişmiş"
     },
     "notSent": "Oturum kapatılmadı",
     "notSentBody": "Bu cihazda yapılan değişiklikler henüz eşitleme hizmetine ulaşmadı ve kaybolur. Yine de çıkmak için Oturumu kapat'a tekrar basın."
@@ -120,7 +125,9 @@
   },
   "language": {
     "title": "Dil",
-    "body": "Bu cihazdaki uygulamanın dili."
+    "body": "Bu cihazdaki uygulamanın dili.",
+    "app": "Uygulama dili",
+    "watching": "İzlerken"
   },
   "login": {
     "signIn": "Giriş yap",
@@ -139,7 +146,7 @@
     "usernameRule": "En az 3 karakter.",
     "passwordRule": "En az 8 karakter.",
     "invite": "Davet kodu",
-    "inviteHelp": "Zaten hesabı olan birinden: Hesap, sonra Birini davet et.",
+    "inviteHelp": "Zaten hesabı olan birinden: Ayarlar, ardından Aile ve kilit.",
     "inviteOptional": "Davet kodu (isteğe bağlı)",
     "inviteOptionalHelp": "Bu sunucu kod olmadan da yeni hesap kabul eder. Buradaki birinin kodu sizi onun ailesine katar.",
     "noAccountYet": "Henüz hesabınız yok mu?",
@@ -306,7 +313,7 @@
     "title": "Altyazılar",
     "allowance": "Bugün {{allowed}} indirmeden {{remaining}} kaldı",
     "linkFirst": "Önce bir OpenSubtitles hesabı bağlayın",
-    "linkHow": "Altyazı eklemek için ücretsiz bir OpenSubtitles hesabı gerekir. Bunu telefonunuzda veya bilgisayarınızda bir kez yapın: Hesap, sonra Altyazılar, sonra Hesap bağla. Bu hesaba kaydedilir, böylece bu televizyon döndüğünüz anda ona sahip olur.",
+    "linkHow": "Altyazı eklemek için ücretsiz bir OpenSubtitles hesabı gerekir. Bunu telefonunuzda veya bilgisayarınızda bir kez yapın: Ayarlar, sonra Oynatma ve altyazılar, sonra Hesap bağla. Bu hesaba kaydedilir, böylece bu televizyon döndüğünüz anda ona sahip olur.",
     "checkAgain": "Tekrar kontrol et",
     "backToFilm": "Filme dön",
     "usedUp": "Bugünün indirmeleri bitti",
@@ -365,7 +372,7 @@
     "cannotDecode": "Bu tarayıcı bu videonun kodunu çözemiyor: sesini duyarsınız ama göremezsiniz. Genellikle 4K veya HEVC anlamına gelir. Android uygulaması bunları oynatır.",
     "backup": "Yedek oynatıcı deneniyor",
     "skipIntros": "Girişleri atla",
-    "skipIntrosSub": "Bilindiği yerde girişler ve özetler",
+    "skipIntrosSub": "Süreleri bilinenlerde, TheIntroDB'den",
     "skipButton": "Düğmeyle",
     "skipAuto": "Kendiliğinden",
     "skipOff": "Kapalı",
@@ -374,8 +381,7 @@
     "noCopyPlayed": "Bu bölüm hiçbir kopyada oynatılamadı",
     "fromStart": "Kaldığınız yerden açılmadı. Baştan başlıyor",
     "skipIntroDesktop": "Girişi atla · Enter",
-    "skipRecapDesktop": "Özeti atla · Enter",
-    "skipIntrosHelp": "Düğmeyle, giriş ya da özet sırasında bir Atla düğmesi gösterir. Kendiliğinden, sormadan atlar. Yalnızca zamanları bilinen bölümlerde: bunlar ücretsiz, ortak bir veritabanı olan TheIntroDB'den gelir ve bir diziyi orada bulmak için TMDB gerekir."
+    "skipRecapDesktop": "Özeti atla · Enter"
   },
   "guides": {
     "reading": "Bu cihazdaki rehberler okunuyor…",
@@ -560,7 +566,7 @@
     "liveTv": "Canlı TV",
     "movies": "Filmler",
     "showsShort": "Diziler",
-    "account": "Hesap",
+    "account": "Ayarlar",
     "search": "Ara"
   },
   "show": {
@@ -716,7 +722,8 @@
   "yourLanguages": {
     "title": "Dilleriniz",
     "order": "Kopyalar ve fragmanlar bu sırayla: {{languages}}",
-    "reset": "Uygulamanın diline, sonra İngilizceye dön"
+    "sub": "Film ve dizilerin hangi kopyaları önce gelir",
+    "pick": "Önem sırasına göre en fazla üç. Seçim yoksa: uygulamanın dili, sonra İngilizce."
   },
   "preview": {
     "readMore": "Devamını oku",
@@ -993,7 +1000,7 @@
     "couldNotLoad": "Yüklenemedi: {{what}}",
     "noAnswer": "Sağlayıcınız yanıt vermedi. İnternet bağlantısını kontrol edin veya bir dakika sonra tekrar deneyin.",
     "refusedSignIn": "Sağlayıcınız girişi reddetti",
-    "refusedSignInHelp": "Aboneliğin süresi dolmuş veya parolası değişmiş olabilir. Hesap bölümünden kontrol edin.",
+    "refusedSignInHelp": "Aboneliğin süresi dolmuş veya parolası değişmiş olabilir. Ayarlar bölümünden kontrol edin.",
     "gone": "Sağlayıcınızda artık yok.",
     "troubled": "Sağlayıcınız şu anda sorun yaşıyor. Bir dakika sonra tekrar deneyin.",
     "somethingWrong": "Sağlayıcınıza sorarken bir şeyler ters gitti. Tekrar deneyin.",
@@ -1318,7 +1325,6 @@
     "fromTmdb": "TMDB'den",
     "more": "Daha fazla",
     "read": "Açıklama",
-    "languageHelp": "Sağlayıcılar açıklamaları çoğu zaman başka bir dilde gönderir. Bir dil seçin, Tvinto onları TMDB'den o dilde getirsin.",
     "needsKey": "Bunun için ücretsiz bir TMDB anahtarı gerekir. Kendi anahtarınızı aşağıya ekleyin. Ya da anahtarı olan bir eşitleme hizmetinde oturum açın; tüm cihazlarınız hiçbir şey yazmadan onu alır."
   },
   "remind": {
@@ -1336,7 +1342,7 @@
   "picture": {
     "title": "Görüntü",
     "matchRate": "Kare hızını eşleştir",
-    "matchRateHelp": "Televizyon, oynatılan içeriğin yenileme hızına geçer (Avrupa kanalları için 50 Hz, çoğu film için 24), böylece hareket akıcı olur. Geçiş sırasında ekran bir an kararır."
+    "matchRateHelp": "Televizyon, oynatılan içeriğin yenileme hızına geçer, böylece hareket akıcı olur"
   },
   "recordings": {
     "where": "Yeni kayıtların gideceği yer",
@@ -1475,7 +1481,7 @@
     "syncWithAccount": "Bir hesapla eşitle",
     "tmdbTitle": "Afişler ve açıklamalar",
     "tmdbLead": "TMDB ücretsiz bir film ve dizi veritabanıdır. Ondan alınan bir anahtar Tvinto'ya afişler, açıklamalar, oyuncular, puanlar ve popüler olanları verir.",
-    "tmdbWithout": "Anahtar olmadan Popüler ile film ve dizi sayfaları büyük ölçüde boş kalır. Daha sonra Hesap'ta, Açıklamalar altında ekleyebilirsiniz.",
+    "tmdbWithout": "Anahtar olmadan Popüler ile film ve dizi sayfaları büyük ölçüde boş kalır. Daha sonra Ayarlar içinde, Gelişmiş altında ekleyebilirsiniz.",
     "tmdbSkip": "Şimdilik atla",
     "tmdbSaveContinue": "Kaydet ve devam et",
     "tmdbAdded": "Anahtar eklendi"
@@ -1739,13 +1745,12 @@
     "body": "Bir şeyler ters gittiğinde Tvinto neyin başarısız olduğunu, uygulama sürümünü ve cihaz türünü gönderir. Asla sağlayıcınızı, kanalları, ne izlediğinizi veya hesabınızı göndermez.",
     "onboarding": "Bir şey başarısız olduğunda Tvinto neyin ters gittiğini gönderir, asla kim olduğunuzu veya ne izlediğinizi değil. Bunu Ayarlar’dan kapatabilirsiniz.",
     "noticeTitle": "Tvinto hata raporları gönderir",
-    "noticeBody": "Bir şey başarısız olduğunda: neyin başarısız olduğu ve cihaz türü, kişisel hiçbir şey. Hesap, Oynatma altından kapatabilirsiniz.",
+    "noticeBody": "Bir şey başarısız olduğunda: neyin başarısız olduğu ve cihaz türü, kişisel hiçbir şey. Ayarlar, Uygulama altından kapatabilirsiniz.",
     "noticeAction": "Ayarlar"
   },
   "myLanguages": {
     "title": "Yalnızca dillerimdeki başlıklar",
     "body": { "one": "{{languages}}: bu dilde çekilmiş ya da bu dilde kopyası olan", "other": "{{languages}}: bunlardan birinde çekilmiş ya da birinde kopyası olan" },
-    "noneChosen": "Dil seçilmedi: önce “Dilleriniz” bölümünden seçin",
     "end": "Bu listedeki dillerinizdeki tüm başlıklar bunlar ({{languages}})",
     "none": "Bu listede şimdiye kadar bakılan başlıkların hiçbiri dillerinizde değil ({{languages}})",
     "rowsNone": "“Yalnızca dillerimdeki başlıklar” açık ({{languages}}) ve TMDB listelerinin hiçbirinde kitaplığınızda böyle bir başlık yok. Kategorileriniz aşağıda."
@@ -1804,6 +1809,15 @@
       "darts": "Dart",
       "snooker": "Snooker",
       "horses": "At yarışı"
-    }
+    },
+    "followed": "Takip ettiğiniz sporlar",
+    "followOrder": "Seçtiğiniz sırayla gösterilir.",
+    "all": "Tümü",
+    "chosenCount": "{{count}} seçildi"
+  },
+  "theme": {
+    "title": "Tema",
+    "dark": "Koyu",
+    "light": "Açık"
   }
 }

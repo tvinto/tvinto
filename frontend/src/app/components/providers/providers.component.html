@@ -1,9 +1,7 @@
 <!-- Round 14 (DS-TV-7): providers as a list of rows, their actions as pills
      at the end of each; adding is glass fields and a Save pill. -->
 @if (providers.supported) {
-  <!-- No heading of its own: Account's section and the first provider's
-       page both name it already. -->
-  <app-setting-group data-providers>
+  <app-setting-group [heading]="heading()" data-providers>
     <!-- Every provider alike, the first included: switched off, replaced or
          removed the same way. -->
     @for (record of providers.all(); track record.tag) {

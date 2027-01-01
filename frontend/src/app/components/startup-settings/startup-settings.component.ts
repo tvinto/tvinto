@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, computed, signal } from '@angular/core';
 import { App } from '@capacitor/app';
 import { SettingGroupComponent, SettingRowComponent } from '../../ui/setting-row.component';
-import { ChoiceChipsComponent } from '../../ui/choice-chips.component';
+import { ChoiceSettingRowComponent } from '../../ui/choice-setting-row.component';
 import { SETTING_KEYS } from '@shared/types';
 import { openLastChannelValue, opensLastChannel } from '@shared/startup';
 import { SettingsService } from '../../services/settings.service';
@@ -24,7 +24,7 @@ import { t } from '../../utils/i18n';
 @Component({
   selector: 'app-startup-settings',
   standalone: true,
-  imports: [TPipe, SettingGroupComponent, SettingRowComponent, ChoiceChipsComponent],
+  imports: [TPipe, SettingGroupComponent, SettingRowComponent, ChoiceSettingRowComponent],
   host: { class: 'contents' },
   template: `
     <!-- On Account a group of its own; inside the first launch's Starting up
@@ -40,16 +40,13 @@ import { t } from '../../utils/i18n';
           (activate)="toggleOpensByItself()"
         />
       }
-      <app-setting-row [label]="'startup.openOn' | t" kind="static">
-        <app-choice-chips
-          rowEnd
-          [label]="'startup.openOn' | t"
-          [choices]="openOnChoices()"
-          [value]="lastChannel() ? 'last' : 'forYou'"
-          (valueChange)="openOn($event === 'last')"
-          focusKey="startup-open-on"
-        />
-      </app-setting-row>
+      <app-choice-setting-row
+        [label]="'startup.openOn' | t"
+        [choices]="openOnChoices()"
+        [value]="lastChannel() ? 'last' : 'forYou'"
+        (chosen)="openOn($event === 'last')"
+        focusKey="startup-open-on"
+      />
     </app-setting-group>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush

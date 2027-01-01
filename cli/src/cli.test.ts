@@ -705,7 +705,7 @@ describe('changing more of the account', () => {
     expect((await tvinto('my-languages-only on')).out).toContain('No languages are chosen yet');
     await tvinto(`apply ${codeIn((await tvinto('my-languages-only on')).out)}`);
     expect(await settingNow(token, 'croatianOnly')).toBe('on');
-    expect((await tvinto('settings')).out).toContain('Only titles in my languages: on (no languages chosen, so every title)');
+    expect((await tvinto('settings')).out).toContain("Only titles in my languages: on (none chosen: the app's language, then English)");
     await tvinto(`apply ${codeIn((await tvinto('languages bg')).out)}`);
     expect((await tvinto('my-languages-only on')).out).toContain('only titles made in bg');
     expect((await tvinto('settings')).out).toMatch(/^Only titles in my languages: on$/m);

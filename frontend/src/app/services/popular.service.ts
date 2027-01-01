@@ -151,10 +151,10 @@ export class PopularService {
   readonly myLanguagesOnly = computed(() => myLanguagesOnly(this.settings.get(SETTING_KEYS.myLanguagesOnly)));
   /**
    * The languages every row and page here keeps to (shared/tmdb/myLanguages.ts):
-   * the profile's chosen Your languages with the switch on; null otherwise,
-   * as with none chosen there is nothing to keep to.
+   * the profile's Your languages with the switch on, null otherwise. With none
+   * chosen they are the default ones, which Settings shows as theirs.
    */
-  readonly onlyIn = computed(() => (this.myLanguagesOnly() && this.yourLanguages.chosen() ? this.yourLanguages.languages() : null));
+  readonly onlyIn = computed(() => (this.myLanguagesOnly() ? this.yourLanguages.languages() : null));
   private readonly onlyKey = computed(() => this.onlyIn()?.join(',') ?? '');
   /** Category names, read once a launch for each library, for the language test. */
   private names: { library: string; names: Promise<CategoryNames> } | null = null;

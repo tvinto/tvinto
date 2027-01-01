@@ -306,7 +306,7 @@ export function myLanguagesOnlyChange(pulled: PullResult, on: boolean): Change {
     ? "TMDB's rows show every title the library has."
     : languages
       ? `TMDB's rows show only titles made in ${languages}, or with a copy in one (Serbian, Bosnian and the other ex-YU languages count with Croatian).`
-      : "No languages are chosen yet (tvinto languages <code...>), so TMDB's rows still show every title until some are.";
+      : "No languages are chosen yet (tvinto languages <code...>), so TMDB's rows keep to the app's language and English until some are.";
   return {
     lines: [[line]],
     ...withBefore(pulled, [{ kind: 'setting', key: SETTING_KEYS.myLanguagesOnly, value: myLanguagesOnlyValue(on) }])

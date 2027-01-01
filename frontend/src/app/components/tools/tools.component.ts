@@ -95,6 +95,7 @@ export class ToolsComponent {
   readonly requests = inject(ToolRequestsService);
 
   readonly showHow = this.supported;
+  readonly howOpen = signal(false);
 
   /**
    * A computer: not a television, and not the app on a phone. Commands are

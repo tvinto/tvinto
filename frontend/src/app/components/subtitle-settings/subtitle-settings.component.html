@@ -1,6 +1,5 @@
-<!-- Round 14 (DS-TV-3): the subtitle settings as rows. The two languages open
-     the panel, where they were browser dropdowns that a television drew as
-     Android's own list; how they look opens under its row. -->
+<!-- When subtitles come on by themselves, and how they look, which opens under
+     its row; their language is with the other languages. -->
 <app-setting-group [heading]="'subs.title' | t" data-subtitle-settings>
   <app-setting-row
     [label]="'subs.auto' | t"
@@ -10,19 +9,7 @@
     focusKey="subs-auto"
     (activate)="set('subtitlesEnabled', !current().subtitlesEnabled)"
   />
-  <app-setting-row
-    [label]="'subs.subtitleLanguage' | t"
-    [value]="languageName(current().subtitleLanguage)"
-    focusKey="subs-language"
-    (activate)="chooseLanguage('subtitleLanguage')"
-  />
-  <app-setting-row
-    [label]="'subs.audioLanguage' | t"
-    [value]="languageName(current().audioLanguage)"
-    focusKey="subs-audio"
-    (activate)="chooseLanguage('audioLanguage')"
-  />
-  <app-setting-row [label]="'subs.look' | t" [value]="lookLine()" focusKey="subs-look" (activate)="lookOpen.set(!lookOpen())" />
+  <app-setting-row [label]="'subs.look' | t" [value]="lookLine()" kind="expand" [expanded]="lookOpen()" focusKey="subs-look" (activate)="lookOpen.set(!lookOpen())" />
   @if (lookOpen()) {
     <div class="setting-block flex flex-col gap-5" data-subtitle-look>
       <!-- The sample, over something video-dark whatever the theme. -->
@@ -55,4 +42,5 @@
       </div>
     </div>
   }
+  <app-opensubtitles-link />
 </app-setting-group>

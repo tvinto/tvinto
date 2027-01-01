@@ -10,7 +10,7 @@
       "loadedToday": "carregado hoje às {{time}}",
       "loadedOn": "carregado em {{date}} às {{time}}"
     },
-    "title": "Conta",
+    "title": "Definições",
     "subscriptions": {
       "one": "{{count}} assinatura",
       "other": "{{count}} assinaturas"
@@ -41,8 +41,13 @@
       "account": "Conta",
       "lock": "Controle dos pais",
       "providers": "Provedores",
-      "subtitles": "Reprodução",
-      "family": "Família"
+      "family": "Família",
+      "familyLock": "Família e bloqueio",
+      "sources": "Provedores e guias",
+      "languages": "Idiomas",
+      "playback": "Reprodução e legendas",
+      "app": "Aplicativo",
+      "advanced": "Avançado"
     },
     "notSent": "Você não saiu",
     "notSentBody": "As alterações neste aparelho ainda não chegaram ao serviço de sincronização e seriam perdidas. Toque em Sair de novo para sair mesmo assim."
@@ -120,7 +125,9 @@
   },
   "language": {
     "title": "Idioma",
-    "body": "O idioma do app neste aparelho."
+    "body": "O idioma do app neste aparelho.",
+    "app": "Idioma do aplicativo",
+    "watching": "Enquanto assiste"
   },
   "login": {
     "signIn": "Entrar",
@@ -139,7 +146,7 @@
     "usernameRule": "Pelo menos 3 caracteres.",
     "passwordRule": "Pelo menos 8 caracteres.",
     "invite": "Código de convite",
-    "inviteHelp": "De alguém que já tem conta: Conta, depois Convide alguém.",
+    "inviteHelp": "De alguém que já tem conta: Definições, depois Família e bloqueio.",
     "inviteOptional": "Código de convite (opcional)",
     "inviteOptionalHelp": "Este servidor aceita contas novas sem código. O código de alguém daqui coloca você na família dele.",
     "noAccountYet": "Ainda não tem conta?",
@@ -306,7 +313,7 @@
     "title": "Legendas",
     "allowance": "Restam {{remaining}} de {{allowed}} downloads hoje",
     "linkFirst": "Vincule primeiro uma conta do OpenSubtitles",
-    "linkHow": "Para adicionar legendas é preciso uma conta gratuita do OpenSubtitles. Faça isso uma vez no celular ou no computador: Conta, depois Legendas, depois Vincular conta. Fica salvo nesta conta, então esta TV já vai tê-la quando você voltar.",
+    "linkHow": "Para adicionar legendas é preciso uma conta gratuita do OpenSubtitles. Faça isso uma vez no celular ou no computador: Definições, depois Reprodução e legendas, depois Vincular conta. Fica salvo nesta conta, então esta TV já vai tê-la quando você voltar.",
     "checkAgain": "Verificar de novo",
     "backToFilm": "Voltar ao filme",
     "usedUp": "Os downloads de hoje acabaram",
@@ -365,7 +372,7 @@
     "cannotDecode": "Este navegador não consegue decodificar este vídeo: você vai ouvir, mas não ver. Geralmente é 4K ou HEVC. O app para Android reproduz.",
     "backup": "Tentando o player reserva",
     "skipIntros": "Pular aberturas",
-    "skipIntrosSub": "Aberturas e recapitulações, quando conhecidas",
+    "skipIntrosSub": "Quando os tempos são conhecidos, do TheIntroDB",
     "skipButton": "Com um botão",
     "skipAuto": "Automaticamente",
     "skipOff": "Desligado",
@@ -374,8 +381,7 @@
     "noCopyPlayed": "Este episódio não tocou em nenhuma cópia",
     "fromStart": "Não abriu onde você parou. Começando do início",
     "skipIntroDesktop": "Pular abertura · Enter",
-    "skipRecapDesktop": "Pular recapitulação · Enter",
-    "skipIntrosHelp": "Com um botão mostra um botão Pular durante uma abertura ou recapitulação. Automaticamente pula sem perguntar. Só em episódios cujos tempos são conhecidos: eles vêm do TheIntroDB, um banco de dados livre e compartilhado, e encontrar uma série lá precisa do TMDB."
+    "skipRecapDesktop": "Pular recapitulação · Enter"
   },
   "guides": {
     "reading": "Lendo os guias neste aparelho…",
@@ -560,7 +566,7 @@
     "liveTv": "TV ao vivo",
     "movies": "Filmes",
     "showsShort": "Séries",
-    "account": "Conta",
+    "account": "Definições",
     "search": "Buscar"
   },
   "show": {
@@ -716,7 +722,8 @@
   "yourLanguages": {
     "title": "Seus idiomas",
     "order": "Cópias e trailers nesta ordem: {{languages}}",
-    "reset": "Voltar ao idioma do app, depois inglês"
+    "sub": "Quais cópias de filmes e séries vêm primeiro",
+    "pick": "Até três, por ordem de importância. Sem escolha: o idioma do aplicativo, depois inglês."
   },
   "preview": {
     "readMore": "Ler mais",
@@ -993,7 +1000,7 @@
     "couldNotLoad": "Não foi possível carregar {{what}}",
     "noAnswer": "Seu provedor não respondeu. Verifique a conexão de internet ou tente de novo em um minuto.",
     "refusedSignIn": "Seu provedor recusou o login",
-    "refusedSignInHelp": "A assinatura pode ter expirado ou a senha dela mudou. Confira em Conta.",
+    "refusedSignInHelp": "A assinatura pode ter expirado ou a senha dela mudou. Confira em Definições.",
     "gone": "Seu provedor não tem mais isto.",
     "troubled": "Seu provedor está com problemas agora. Tente de novo em um minuto.",
     "somethingWrong": "Algo deu errado ao consultar o provedor. Tente de novo.",
@@ -1318,7 +1325,6 @@
     "fromTmdb": "Do TMDB",
     "more": "Mais",
     "read": "Descrição",
-    "languageHelp": "Os provedores costumam mandar as descrições em outro idioma. Escolha um e o Tvinto busca no TMDB nesse idioma.",
     "needsKey": "Isto precisa de uma chave do TMDB, que é grátis. Adicione a sua abaixo. Ou entre em um serviço de sincronização que tenha uma, e todos os seus aparelhos a recebem sem digitar nada."
   },
   "remind": {
@@ -1336,7 +1342,7 @@
   "picture": {
     "title": "Imagem",
     "matchRate": "Ajustar a taxa de quadros",
-    "matchRateHelp": "A TV muda para a frequência do que está tocando (50 Hz para canais europeus, 24 para a maioria dos filmes), para o movimento ficar suave. A tela escurece por um instante quando muda."
+    "matchRateHelp": "A TV muda para a frequência do que está tocando, para o movimento ficar suave"
   },
   "recordings": {
     "where": "Para onde vão as novas gravações",
@@ -1475,7 +1481,7 @@
     "syncWithAccount": "Sincronizar com uma conta",
     "tmdbTitle": "Pôsteres e descrições",
     "tmdbLead": "O TMDB é um banco de dados livre de filmes e séries. Uma chave dele dá ao Tvinto pôsteres, descrições, elenco, notas e o que está em alta.",
-    "tmdbWithout": "Sem ela, Populares e as páginas de filmes e séries ficam quase vazias. Você pode adicioná-la depois em Conta, em Descrições.",
+    "tmdbWithout": "Sem ela, Populares e as páginas de filmes e séries ficam quase vazias. Você pode adicioná-la depois em Definições, em Avançado.",
     "tmdbSkip": "Pular por enquanto",
     "tmdbSaveContinue": "Guardar e continuar",
     "tmdbAdded": "Chave adicionada"
@@ -1739,13 +1745,12 @@
     "body": "Quando algo corre mal, a Tvinto envia o que falhou, a versão da app e o tipo de dispositivo. Nunca o seu fornecedor, canais, o que vê ou a sua conta.",
     "onboarding": "Quando algo falha, a Tvinto envia o que correu mal, nunca quem é ou o que vê. Pode desativar isto nas definições.",
     "noticeTitle": "A Tvinto envia relatórios de erros",
-    "noticeBody": "Quando algo falha: o que falhou e o tipo de dispositivo, nada pessoal. Pode desativar em Conta, Reprodução.",
+    "noticeBody": "Quando algo falha: o que falhou e o tipo de dispositivo, nada pessoal. Pode desativar em Definições, Aplicativo.",
     "noticeAction": "Definições"
   },
   "myLanguages": {
     "title": "Só títulos nas minhas línguas",
     "body": { "one": "{{languages}}: feitos nela ou com uma cópia nela", "other": "{{languages}}: feitos numa delas ou com uma cópia numa delas" },
-    "noneChosen": "Nenhuma língua escolhida: escolha-as primeiro em «Seus idiomas»",
     "end": "Estes são todos os títulos desta lista nas suas línguas ({{languages}})",
     "none": "Nenhum dos títulos vistos até agora nesta lista está nas suas línguas ({{languages}})",
     "rowsNone": "«Só títulos nas minhas línguas» está ligado ({{languages}}) e nenhuma lista do TMDB tem um título assim na sua biblioteca. As suas categorias estão abaixo."
@@ -1804,6 +1809,15 @@
       "darts": "Dardos",
       "snooker": "Sinuca",
       "horses": "Corridas de cavalos"
-    }
+    },
+    "followed": "Esportes que você acompanha",
+    "followOrder": "Mostrados na ordem em que você escolhe.",
+    "all": "Todos",
+    "chosenCount": "Escolhidos: {{count}}"
+  },
+  "theme": {
+    "title": "Tema",
+    "dark": "Escuro",
+    "light": "Claro"
   }
 }

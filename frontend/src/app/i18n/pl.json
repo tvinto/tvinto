@@ -12,7 +12,7 @@
       "loadedToday": "wczytany dziś o {{time}}",
       "loadedOn": "wczytany {{date}} o {{time}}"
     },
-    "title": "Konto",
+    "title": "Ustawienia",
     "subscriptions": {
       "one": "{{count}} subskrypcja",
       "few": "{{count}} subskrypcje",
@@ -45,8 +45,13 @@
       "account": "Konto",
       "lock": "Kontrola rodzicielska",
       "providers": "Dostawcy",
-      "subtitles": "Odtwarzanie",
-      "family": "Rodzina"
+      "family": "Rodzina",
+      "familyLock": "Rodzina i blokada",
+      "sources": "Dostawcy i przewodniki",
+      "languages": "Języki",
+      "playback": "Odtwarzanie i napisy",
+      "app": "Aplikacja",
+      "advanced": "Zaawansowane"
     },
     "notSent": "Nie wylogowano",
     "notSentBody": "Zmiany na tym urządzeniu nie dotarły jeszcze do usługi synchronizacji i zostałyby utracone. Naciśnij Wyloguj jeszcze raz, aby mimo to się wylogować."
@@ -124,7 +129,9 @@
   },
   "language": {
     "title": "Język",
-    "body": "Język aplikacji na tym urządzeniu."
+    "body": "Język aplikacji na tym urządzeniu.",
+    "app": "Język aplikacji",
+    "watching": "Podczas oglądania"
   },
   "login": {
     "signIn": "Zaloguj się",
@@ -143,7 +150,7 @@
     "usernameRule": "Co najmniej 3 znaki.",
     "passwordRule": "Co najmniej 8 znaków.",
     "invite": "Kod zaproszenia",
-    "inviteHelp": "Od kogoś, kto już ma konto: Konto, potem Zaproś kogoś.",
+    "inviteHelp": "Od kogoś, kto już ma konto: Ustawienia, potem Rodzina i blokada.",
     "inviteOptional": "Kod zaproszenia (opcjonalnie)",
     "inviteOptionalHelp": "Ten serwer przyjmuje nowe konta także bez kodu. Kod od kogoś stąd dodaje Cię do jego rodziny.",
     "noAccountYet": "Nie masz jeszcze konta?",
@@ -312,7 +319,7 @@
     "title": "Napisy",
     "allowance": "Dziś zostało {{remaining}} z {{allowed}} pobrań",
     "linkFirst": "Najpierw połącz konto OpenSubtitles",
-    "linkHow": "Do dodawania napisów potrzebne jest darmowe konto OpenSubtitles. Zrób to raz na telefonie lub komputerze: Konto, potem Napisy, potem Połącz konto. Zapisuje się na tym koncie, więc ten telewizor będzie je miał, gdy tylko wrócisz.",
+    "linkHow": "Do dodawania napisów potrzebne jest darmowe konto OpenSubtitles. Zrób to raz na telefonie lub komputerze: Ustawienia, potem Odtwarzanie i napisy, potem Połącz konto. Zapisuje się na tym koncie, więc ten telewizor będzie je miał, gdy tylko wrócisz.",
     "checkAgain": "Sprawdź ponownie",
     "backToFilm": "Wróć do filmu",
     "usedUp": "Dzisiejsze pobrania wykorzystane",
@@ -373,7 +380,7 @@
     "cannotDecode": "Ta przeglądarka nie potrafi zdekodować tego wideo: usłyszysz je, ale go nie zobaczysz. Zwykle to 4K lub HEVC. Aplikacja na Androida je odtwarza.",
     "backup": "Próbuję zapasowego odtwarzacza",
     "skipIntros": "Pomijanie czołówek",
-    "skipIntrosSub": "Czołówki i streszczenia, gdzie są znane",
+    "skipIntrosSub": "Gdzie ich czasy są znane, z TheIntroDB",
     "skipButton": "Przyciskiem",
     "skipAuto": "Automatycznie",
     "skipOff": "Wył.",
@@ -382,8 +389,7 @@
     "noCopyPlayed": "Ten odcinek nie odtworzył się w żadnej kopii",
     "fromStart": "Nie otworzył się tam, gdzie skończyłeś. Zaczynam od początku",
     "skipIntroDesktop": "Pomiń czołówkę · Enter",
-    "skipRecapDesktop": "Pomiń streszczenie · Enter",
-    "skipIntrosHelp": "Przyciskiem pokazuje przycisk Pomiń w czasie czołówki lub streszczenia. Automatycznie pomija je bez pytania. Tylko w odcinkach, których czasy są znane: pochodzą z TheIntroDB, darmowej wspólnej bazy, a do znalezienia tam serialu potrzebny jest TMDB."
+    "skipRecapDesktop": "Pomiń streszczenie · Enter"
   },
   "guides": {
     "reading": "Czytam przewodniki na tym urządzeniu…",
@@ -584,7 +590,7 @@
     "liveTv": "TV na żywo",
     "movies": "Filmy",
     "showsShort": "Seriale",
-    "account": "Konto",
+    "account": "Ustawienia",
     "search": "Szukaj"
   },
   "show": {
@@ -756,7 +762,8 @@
   "yourLanguages": {
     "title": "Twoje języki",
     "order": "Kopie i zwiastuny w tej kolejności: {{languages}}",
-    "reset": "Wróć do języka aplikacji, potem angielskiego"
+    "sub": "Które wersje filmów i seriali są pierwsze",
+    "pick": "Do trzech, według ważności. Bez wyboru: język aplikacji, potem angielski."
   },
   "preview": {
     "readMore": "Czytaj dalej",
@@ -1045,7 +1052,7 @@
     "couldNotLoad": "Nie udało się wczytać: {{what}}",
     "noAnswer": "Twój dostawca nie odpowiedział. Sprawdź połączenie internetowe albo spróbuj ponownie za minutę.",
     "refusedSignIn": "Twój dostawca odrzucił logowanie",
-    "refusedSignInHelp": "Subskrypcja mogła wygasnąć albo zmieniono jej hasło. Sprawdź w Koncie.",
+    "refusedSignInHelp": "Subskrypcja mogła wygasnąć albo zmieniono jej hasło. Sprawdź w ustawieniach.",
     "gone": "Twój dostawca już tego nie ma.",
     "troubled": "Twój dostawca ma teraz problemy. Spróbuj ponownie za minutę.",
     "somethingWrong": "Coś poszło nie tak przy zapytaniu dostawcy. Spróbuj ponownie.",
@@ -1386,7 +1393,6 @@
     "fromTmdb": "Z TMDB",
     "more": "Więcej",
     "read": "Opis",
-    "languageHelp": "Dostawcy często wysyłają opisy w innym języku. Wybierz język, a Tvinto pobierze je z TMDB w tym języku.",
     "needsKey": "Do tego potrzebny jest klucz TMDB, który jest darmowy. Dodaj swój poniżej. Albo zaloguj się do usługi synchronizacji, która go ma, a dostaną go wszystkie Twoje urządzenia bez wpisywania."
   },
   "remind": {
@@ -1404,7 +1410,7 @@
   "picture": {
     "title": "Obraz",
     "matchRate": "Dopasuj liczbę klatek",
-    "matchRateHelp": "Telewizor przełącza się na odświeżanie tego, co gra (50 Hz dla europejskich kanałów, 24 dla większości filmów), więc ruch jest płynny. Przy przełączaniu ekran na chwilę gaśnie."
+    "matchRateHelp": "Telewizor przełącza się na odświeżanie tego, co gra, więc ruch jest płynny"
   },
   "recordings": {
     "where": "Gdzie trafiają nowe nagrania",
@@ -1549,7 +1555,7 @@
     "syncWithAccount": "Synchronizuj z kontem",
     "tmdbTitle": "Plakaty i opisy",
     "tmdbLead": "TMDB to darmowa baza filmów i seriali. Klucz z niej daje Tvinto plakaty, opisy, obsadę, oceny i to, co popularne.",
-    "tmdbWithout": "Bez niego Popularne oraz strony filmów i seriali są prawie puste. Możesz go dodać później w Koncie, w sekcji Opisy.",
+    "tmdbWithout": "Bez niego Popularne oraz strony filmów i seriali są prawie puste. Możesz go dodać później w ustawieniach, w sekcji Zaawansowane.",
     "tmdbSkip": "Na razie pomiń",
     "tmdbSaveContinue": "Zapisz i kontynuuj",
     "tmdbAdded": "Klucz dodany"
@@ -1819,13 +1825,12 @@
     "body": "Gdy coś pójdzie nie tak, Tvinto wysyła, co się nie udało, wersję aplikacji i rodzaj urządzenia. Nigdy twojego dostawcy, kanałów, tego, co oglądasz, ani twojego konta.",
     "onboarding": "Gdy coś się nie uda, Tvinto wysyła, co poszło nie tak, nigdy kim jesteś ani co oglądasz. Możesz to wyłączyć w ustawieniach.",
     "noticeTitle": "Tvinto wysyła raporty błędów",
-    "noticeBody": "Gdy coś się nie uda: co się nie udało i rodzaj urządzenia, nic osobistego. Wyłączysz to w Konto, Odtwarzanie.",
+    "noticeBody": "Gdy coś się nie uda: co się nie udało i rodzaj urządzenia, nic osobistego. Wyłączysz to w Ustawienia, Aplikacja.",
     "noticeAction": "Ustawienia"
   },
   "myLanguages": {
     "title": "Tylko tytuły w moich językach",
     "body": { "one": "{{languages}}: nakręcone w nim lub z kopią w nim", "few": "{{languages}}: nakręcone w jednym z nich lub z kopią w jednym", "many": "{{languages}}: nakręcone w jednym z nich lub z kopią w jednym", "other": "{{languages}}: nakręcone w jednym z nich lub z kopią w jednym" },
-    "noneChosen": "Nie wybrano języków: najpierw wybierz je w „Twoje języki”",
     "end": "To wszystkie tytuły z tej listy w Twoich językach ({{languages}})",
     "none": "Żaden ze sprawdzonych dotąd tytułów z tej listy nie jest w Twoich językach ({{languages}})",
     "rowsNone": "Włączono „Tylko tytuły w moich językach” ({{languages}}), a żadna lista TMDB nie ma takiego tytułu w Twojej bibliotece. Twoje kategorie są poniżej."
@@ -1884,6 +1889,15 @@
       "darts": "Dart",
       "snooker": "Snooker",
       "horses": "Wyścigi konne"
-    }
+    },
+    "followed": "Sporty, które śledzisz",
+    "followOrder": "Pokazywane w kolejności wyboru.",
+    "all": "Wszystkie",
+    "chosenCount": "Wybrane: {{count}}"
+  },
+  "theme": {
+    "title": "Motyw",
+    "dark": "Ciemny",
+    "light": "Jasny"
   }
 }

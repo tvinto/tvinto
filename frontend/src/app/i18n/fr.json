@@ -10,7 +10,7 @@
       "loadedToday": "chargé aujourd'hui à {{time}}",
       "loadedOn": "chargé le {{date}} à {{time}}"
     },
-    "title": "Compte",
+    "title": "Réglages",
     "subscriptions": {
       "one": "{{count}} abonnement",
       "other": "{{count}} abonnements"
@@ -41,8 +41,13 @@
       "account": "Compte",
       "lock": "Contrôle parental",
       "providers": "Fournisseurs",
-      "subtitles": "Lecture",
-      "family": "Famille"
+      "family": "Famille",
+      "familyLock": "Famille et verrouillage",
+      "sources": "Fournisseurs et guides",
+      "languages": "Langues",
+      "playback": "Lecture et sous-titres",
+      "app": "Application",
+      "advanced": "Avancé"
     },
     "notSent": "Pas déconnecté",
     "notSentBody": "Les modifications faites sur cet appareil n'ont pas encore atteint le service de synchronisation et seraient perdues. Appuie à nouveau sur Se déconnecter pour te déconnecter quand même."
@@ -120,7 +125,9 @@
   },
   "language": {
     "title": "Langue",
-    "body": "La langue de l'application sur cet appareil."
+    "body": "La langue de l'application sur cet appareil.",
+    "app": "Langue de l'application",
+    "watching": "Pendant la lecture"
   },
   "login": {
     "signIn": "Se connecter",
@@ -139,7 +146,7 @@
     "usernameRule": "Au moins 3 caractères.",
     "passwordRule": "Au moins 8 caractères.",
     "invite": "Code d'invitation",
-    "inviteHelp": "De quelqu'un qui a déjà un compte : Compte, puis Inviter quelqu'un.",
+    "inviteHelp": "De quelqu'un qui a déjà un compte : Réglages, puis Famille et verrouillage.",
     "inviteOptional": "Code d'invitation (facultatif)",
     "inviteOptionalHelp": "Ce serveur accepte les nouveaux comptes sans code. Un code de quelqu'un ici te place dans sa famille.",
     "noAccountYet": "Pas encore de compte ?",
@@ -306,7 +313,7 @@
     "title": "Sous-titres",
     "allowance": "{{remaining}} téléchargements sur {{allowed}} restants aujourd'hui",
     "linkFirst": "Associe d'abord un compte OpenSubtitles",
-    "linkHow": "Ajouter des sous-titres nécessite un compte OpenSubtitles gratuit. Fais-le une fois sur ton téléphone ou ton PC : Compte, puis Sous-titres, puis Associer un compte. C'est enregistré sur ce compte, donc ce téléviseur l'aura dès ton retour.",
+    "linkHow": "Ajouter des sous-titres nécessite un compte OpenSubtitles gratuit. Fais-le une fois sur ton téléphone ou ton PC : Réglages, puis Lecture et sous-titres, puis Associer un compte. C'est enregistré sur ce compte, donc ce téléviseur l'aura dès ton retour.",
     "checkAgain": "Vérifier à nouveau",
     "backToFilm": "Retour au film",
     "usedUp": "Les téléchargements du jour sont épuisés",
@@ -365,7 +372,7 @@
     "cannotDecode": "Ce navigateur ne peut pas décoder cette vidéo : tu l'entendras sans la voir. C'est généralement du 4K ou du HEVC. L'application Android les lit.",
     "backup": "Essai du lecteur de secours",
     "skipIntros": "Passer les génériques",
-    "skipIntrosSub": "Génériques et récapitulatifs, quand ils sont connus",
+    "skipIntrosSub": "Quand leurs temps sont connus, grâce à TheIntroDB",
     "skipButton": "Avec un bouton",
     "skipAuto": "Automatiquement",
     "skipOff": "Désactivé",
@@ -374,8 +381,7 @@
     "noCopyPlayed": "Cet épisode n'a fonctionné dans aucune version",
     "fromStart": "Il ne s'est pas ouvert là où vous l'aviez laissé. Reprise depuis le début",
     "skipIntroDesktop": "Passer le générique · Entrée",
-    "skipRecapDesktop": "Passer le récapitulatif · Entrée",
-    "skipIntrosHelp": "Avec un bouton affiche un bouton Passer pendant un générique ou un récapitulatif. Automatiquement le passe sans demander. Seulement pour les épisodes dont les temps sont connus : ils viennent de TheIntroDB, une base de données libre et partagée, et y trouver une série nécessite TMDB."
+    "skipRecapDesktop": "Passer le récapitulatif · Entrée"
   },
   "guides": {
     "reading": "Lecture des guides sur cet appareil…",
@@ -560,7 +566,7 @@
     "liveTv": "TV en direct",
     "movies": "Films",
     "showsShort": "Séries",
-    "account": "Compte",
+    "account": "Réglages",
     "search": "Recherche"
   },
   "show": {
@@ -716,7 +722,8 @@
   "yourLanguages": {
     "title": "Tes langues",
     "order": "Versions et bandes-annonces dans cet ordre : {{languages}}",
-    "reset": "Revenir à la langue de l'application, puis l'anglais"
+    "sub": "Quelles versions des films et séries passent en premier",
+    "pick": "Jusqu'à trois, par ordre d'importance. Sans choix : la langue de l'application, puis l'anglais."
   },
   "preview": {
     "readMore": "Lire la suite",
@@ -993,7 +1000,7 @@
     "couldNotLoad": "Impossible de charger {{what}}",
     "noAnswer": "Ton fournisseur n'a pas répondu. Vérifie la connexion internet ou réessaie dans une minute.",
     "refusedSignIn": "Ton fournisseur a refusé la connexion",
-    "refusedSignInHelp": "L'abonnement a peut-être expiré, ou son mot de passe a changé. Vérifie-le dans Compte.",
+    "refusedSignInHelp": "L'abonnement a peut-être expiré, ou son mot de passe a changé. Vérifie-le dans Réglages.",
     "gone": "Ton fournisseur ne l'a plus.",
     "troubled": "Ton fournisseur a des problèmes en ce moment. Réessaie dans une minute.",
     "somethingWrong": "Un problème est survenu en interrogeant ton fournisseur. Réessaie.",
@@ -1318,7 +1325,6 @@
     "fromTmdb": "De TMDB",
     "more": "Plus",
     "read": "Description",
-    "languageHelp": "Les fournisseurs envoient souvent les descriptions dans une autre langue. Choisis-en une et Tvinto les récupère sur TMDB dans cette langue.",
     "needsKey": "Il faut pour cela une clé TMDB, qui est gratuite. Ajoute la tienne ci-dessous. Ou connecte-toi à un service de synchronisation qui en a une, et tous tes appareils la reçoivent sans rien taper."
   },
   "remind": {
@@ -1336,7 +1342,7 @@
   "picture": {
     "title": "Image",
     "matchRate": "Adapter la fréquence d'images",
-    "matchRateHelp": "Le téléviseur passe à la fréquence de rafraîchissement de ce qui est lu (50 Hz pour les chaînes européennes, 24 pour la plupart des films), pour un mouvement fluide. L'écran devient noir un instant au changement."
+    "matchRateHelp": "Le téléviseur passe à la fréquence de rafraîchissement de ce qui est lu, pour un mouvement fluide"
   },
   "recordings": {
     "where": "Où vont les nouveaux enregistrements",
@@ -1475,7 +1481,7 @@
     "syncWithAccount": "Synchroniser avec un compte",
     "tmdbTitle": "Affiches et descriptions",
     "tmdbLead": "TMDB est une base de données libre de films et de séries. Une clé TMDB donne à Tvinto les affiches, descriptions, distributions, notes et ce qui est populaire.",
-    "tmdbWithout": "Sans elle, Populaire et les pages des films et des séries restent presque vides. Tu peux l'ajouter plus tard dans Compte, sous Descriptions.",
+    "tmdbWithout": "Sans elle, Populaire et les pages des films et des séries restent presque vides. Tu peux l'ajouter plus tard dans Réglages, sous Avancé.",
     "tmdbSkip": "Passer pour l'instant",
     "tmdbSaveContinue": "Enregistrer et continuer",
     "tmdbAdded": "Clé ajoutée"
@@ -1739,13 +1745,12 @@
     "body": "Quand quelque chose ne va pas, Tvinto envoie ce qui a échoué, la version de l'app et le type d'appareil. Jamais votre fournisseur, vos chaînes, ce que vous regardez ni votre compte.",
     "onboarding": "Quand quelque chose échoue, Tvinto envoie ce qui n'a pas marché, jamais qui vous êtes ni ce que vous regardez. Vous pouvez le désactiver dans les réglages.",
     "noticeTitle": "Tvinto envoie des rapports d'erreur",
-    "noticeBody": "Quand quelque chose échoue : ce qui a échoué et le type d'appareil, rien de personnel. Désactivable dans Compte, Lecture.",
+    "noticeBody": "Quand quelque chose échoue : ce qui a échoué et le type d'appareil, rien de personnel. Désactivable dans Réglages, Application.",
     "noticeAction": "Réglages"
   },
   "myLanguages": {
     "title": "Uniquement les titres dans mes langues",
     "body": { "one": "{{languages}} : tournés dans cette langue ou avec une copie dans cette langue", "other": "{{languages}} : tournés dans l'une d'elles ou avec une copie dans l'une d'elles" },
-    "noneChosen": "Aucune langue choisie : à choisir d'abord dans « Tes langues »",
     "end": "Voici tous les titres de cette liste dans vos langues ({{languages}})",
     "none": "Aucun des titres vus jusqu'ici dans cette liste n'est dans vos langues ({{languages}})",
     "rowsNone": "« Uniquement les titres dans mes langues » est activé ({{languages}}) et aucune liste TMDB n’a un tel titre dans votre bibliothèque. Vos catégories sont ci-dessous."
@@ -1804,6 +1809,15 @@
       "darts": "Fléchettes",
       "snooker": "Snooker",
       "horses": "Courses hippiques"
-    }
+    },
+    "followed": "Sports que tu suis",
+    "followOrder": "Affichés dans l'ordre où tu les choisis.",
+    "all": "Tous",
+    "chosenCount": "Choisis : {{count}}"
+  },
+  "theme": {
+    "title": "Thème",
+    "dark": "Sombre",
+    "light": "Clair"
   }
 }
