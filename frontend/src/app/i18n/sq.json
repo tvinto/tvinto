@@ -1755,6 +1755,12 @@
     "body": "Fikur: fillimisht Full HD, për lidhje të ngadaltë ose televizor që nuk është 4K"
   },
   "sport": {
+    "now": "Tani në kanale",
+    "later": "Së shpejti",
+    "laterHint": "Zgjidhni një ndeshje dhe Tvinto do t'ju kujtojë kur të fillojë.",
+    "nothingNow": "Tani në kanalet tuaja nuk ka asnjë sport që ndiqni.",
+    "chooseAll": "Zgjidh të gjitha",
+    "chooseNone": "Hiq të gjitha",
     "settings": "Sportet dhe kanalet",
     "first": "Sportet që ndiqni, në këtë renditje",
     "pick": "Cilat sporte ndiqni?",

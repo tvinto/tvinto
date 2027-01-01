@@ -1835,6 +1835,12 @@
     "body": "Wyłączone: najpierw Full HD, przy wolnym łączu lub telewizorze bez 4K"
   },
   "sport": {
+    "now": "Teraz",
+    "later": "Wkrótce",
+    "laterHint": "Wybierz mecz, a Tvinto przypomni ci, gdy się zacznie.",
+    "nothingNow": "Na twoich kanałach nie ma teraz żadnego sportu, który śledzisz.",
+    "chooseAll": "Zaznacz wszystko",
+    "chooseNone": "Odznacz wszystko",
     "settings": "Sporty i kanały",
     "first": "Sporty, które śledzisz, w tej kolejności",
     "pick": "Jakie sporty śledzisz?",

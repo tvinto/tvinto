@@ -1755,6 +1755,12 @@
     "body": "Désactivé : Full HD d'abord, pour une connexion lente ou un téléviseur qui n'est pas 4K"
   },
   "sport": {
+    "now": "En ce moment",
+    "later": "À venir",
+    "laterHint": "Choisis un match et Tvinto te prévient quand il commence.",
+    "nothingNow": "Aucun des sports que tu suis ne passe sur tes chaînes en ce moment.",
+    "chooseAll": "Tout sélectionner",
+    "chooseNone": "Tout désélectionner",
     "settings": "Sports et chaînes",
     "first": "Sports que tu suis, dans cet ordre",
     "pick": "Quels sports suis-tu ?",

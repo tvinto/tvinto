@@ -21,9 +21,18 @@
     <app-sport-settings (closed)="closeSettings()" />
   }
 
+  @if (guide.supported && !sport.ask() && sport.sections().length) {
+    <div class="flex flex-col gap-2" data-sport-times>
+      <app-choice-chips [label]="'nav.sport' | t" [choices]="times()" [value]="time()" (valueChange)="showTime($event)" focusKey="sport-time" />
+      @if (time() === 'later' && sections().length) {
+        <p class="text-sm text-muted-foreground">{{ 'sport.laterHint' | t }}</p>
+      }
+    </div>
+  }
+
   @if (!guide.supported) {
     <p class="text-muted-foreground">{{ 'sport.notHere' | t }}</p>
-  } @else if (sport.ready() && !sport.ask() && !sections().length && !others() && !sport.looking()) {
+  } @else if (sport.ready() && !sport.ask() && !sport.sections().length && !sport.looking()) {
     <div class="flex flex-col items-start gap-3" data-sport-none>
       <p class="text-muted-foreground">{{ (sport.hiddenByLanguage() ? 'sport.noneInLanguages' : 'sport.none') | t }}</p>
       @if (!sport.hiddenByLanguage()) {
@@ -32,8 +41,8 @@
     </div>
   }
 
-  @if (sport.ready() && !sport.ask() && !sections().length && others()) {
-    <p class="text-muted-foreground" data-sport-none-followed>{{ 'sport.noneFollowed' | t }}</p>
+  @if (sport.ready() && !sport.ask() && !sections().length && sport.sections().length) {
+    <p class="text-muted-foreground" data-sport-none-followed>{{ (time() === 'now' ? 'sport.nothingNow' : 'sport.noneFollowed') | t }}</p>
   }
 
   @for (section of sections(); track section.sport) {
@@ -55,10 +64,15 @@
             (menu)="activate(card.item)"
           >
             <span class="flex w-full items-center gap-1.5 text-xs font-semibold" [class]="card.live ? 'text-live' : 'text-muted-foreground'">
-              @if (card.reminded) {
-                <ng-icon name="lucideBell" size="12" [attr.aria-label]="'remind.setShort' | t" data-reminded />
-              }
               <span class="min-w-0 truncate">{{ card.when }}</span>
+              @if (card.reminded) {
+                <span class="ml-auto flex shrink-0 items-center gap-1 text-foreground" data-reminded>
+                  <ng-icon name="lucideBellRing" size="14" aria-hidden="true" />
+                  {{ 'remind.setShort' | t }}
+                </span>
+              } @else if (card.later) {
+                <ng-icon name="lucideBell" size="14" class="ml-auto shrink-0" [attr.aria-label]="'remind.set' | t" />
+              }
               @if (card.item.score) {
                 <span class="ml-auto shrink-0 text-sm font-bold text-foreground tabular-nums" data-sport-score>{{ card.item.score }}</span>
               }

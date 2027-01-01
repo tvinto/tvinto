@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRender
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBell, lucideLoaderCircle, lucideSlidersHorizontal } from '@ng-icons/lucide';
+import { lucideBell, lucideBellRing, lucideLoaderCircle, lucideSlidersHorizontal } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Stream } from '@shared/types';
 import { Airing, SportItem } from '@shared/sport/page';
@@ -13,7 +13,8 @@ import { BackButtonService } from '../../services/back-button.service';
 import { ClockService } from '../../services/clock.service';
 import { GuideService } from '../../services/guide.service';
 import { RemindersService } from '../../services/reminders.service';
-import { SportPlace, SportService } from '../../services/sport.service';
+import { SportPlace, SportService, SportTime } from '../../services/sport.service';
+import { ChoiceChipsComponent } from '../../ui/choice-chips.component';
 import { ChoicePanelService } from '../../ui/choice-panel.service';
 import { channelDisplay, clockTime } from '../../utils/channel-display.utils';
 import { t } from '../../utils/i18n';
@@ -24,16 +25,16 @@ import { SportSettingsComponent } from '../sport-settings/sport-settings.compone
 const IN_A_ROW = 24;
 
 /**
- * Sport: what is on now and in the next day, by sport, each match once with
- * the channels here that show it. Pressing one that is on plays it, asking
- * which channel when there are several; one that is not on yet sets a
- * reminder.
+ * Sport: what is on now, and apart from it what comes in the next day, by
+ * sport, each match once with the channels here that show it. Pressing one
+ * that is on plays it, asking which channel when there are several; one that
+ * is not on yet sets a reminder.
  */
 @Component({
   selector: 'app-sport',
   standalone: true,
-  imports: [TPipe, NgIcon, HlmButton, RouterLink, CardGesturesDirective, SportSettingsComponent],
-  providers: [provideIcons({ lucideBell, lucideLoaderCircle, lucideSlidersHorizontal })],
+  imports: [TPipe, NgIcon, HlmButton, RouterLink, CardGesturesDirective, ChoiceChipsComponent, SportSettingsComponent],
+  providers: [provideIcons({ lucideBell, lucideBellRing, lucideLoaderCircle, lucideSlidersHorizontal })],
   templateUrl: './sport.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -53,19 +54,41 @@ export class SportComponent {
 
   readonly settingsOpen = signal(false);
   private readonly settingsButton = viewChild<ElementRef<HTMLElement>>('settingsButton');
+  /** What can be watched now, or what comes later and can be reminded of. */
+  readonly time = signal<SportTime>(this.back?.time ?? 'now');
   /** Whether the sports not followed are shown too. */
   readonly withOthers = signal(this.back?.withOthers ?? false);
   private readonly whole = signal<ReadonlySet<SportId>>(this.back?.whole ?? new Set());
+
+  /** The sections of the time chosen; what comes later is by the clock alone. */
+  private readonly inTime = computed(() => {
+    const now = this.time() === 'now';
+    return this.sport.sections().flatMap(section => {
+      const items = section.items.filter(item => item.onNow === now);
+      return items.length ? [{ ...section, items: now ? items : items.sort((a, b) => a.start - b.start) }] : [];
+    });
+  });
+
+  /** Each time with how many matches it has of the sports followed. */
+  readonly times = computed(() => {
+    const mine = this.sport.settings().follow.length && !this.withOthers() ? this.sport.sections().filter(section => section.followed) : this.sport.sections();
+    const items = mine.flatMap(section => section.items);
+    const on = items.filter(item => item.onNow).length;
+    return [
+      { value: 'now' as const, label: `${t('sport.now')} (${on})` },
+      { value: 'later' as const, label: `${t('sport.later')} (${items.length - on})` }
+    ];
+  });
 
   /** The sports followed, which is the page's filter; every one where none are, or when asked for. */
   private readonly shown = computed(() => {
     // Nothing is drawn behind the question: a television spends a second and
     // a half on every sport there is, of which the answer keeps a few.
-    const all = this.sport.ask() ? [] : this.sport.sections();
+    const all = this.sport.ask() ? [] : this.inTime();
     return this.withOthers() || !this.sport.settings().follow.length ? all : all.filter(section => section.followed);
   });
   /** How many sports the filter keeps back, or would. */
-  readonly others = computed(() => (this.sport.settings().follow.length ? this.sport.sections().filter(section => !section.followed).length : 0));
+  readonly others = computed(() => (this.sport.settings().follow.length ? this.inTime().filter(section => !section.followed).length : 0));
 
   readonly sections = computed(() => {
     const now = this.clock.minute();
@@ -80,6 +103,7 @@ export class SportComponent {
           item,
           ...this.statusOf(item, now),
           channels: this.channelsOf(item),
+          later: !item.onNow,
           reminded: item.airings.some(airing => airing.start > now && this.reminders.has(airing.channel.stream_id, airing.start))
         }))
       };
@@ -100,6 +124,7 @@ export class SportComponent {
 
   private leaving(): void {
     this.sport.left = {
+      time: this.time(),
       withOthers: this.withOthers(),
       whole: this.whole(),
       top: this.scroller()?.scrollTop ?? 0,
@@ -143,6 +168,15 @@ export class SportComponent {
   closeSettings(): void {
     this.settingsOpen.set(false);
     this.settingsButton()?.nativeElement.focus();
+  }
+
+  /** A row opened whole or scrolled along belongs to the other list. */
+  showTime(time: SportTime | null): void {
+    this.time.set(time ?? 'now');
+    this.whole.set(new Set());
+    for (const { nativeElement: row } of this.rows()) {
+      row.scrollLeft = 0;
+    }
   }
 
   showAll(sport: SportId): void {

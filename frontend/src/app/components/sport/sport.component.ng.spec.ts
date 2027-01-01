@@ -74,6 +74,18 @@ describe('SportComponent', () => {
     expect(toggled[0]).toEqual([later.airings[0].channel, { title: 'Fulham – Arsenal', start: now + HOUR, stop: now + 3 * HOUR }]);
   });
 
+  it('keeps what is on now apart from what comes later, soonest first', () => {
+    const later = (key: string, hours: number) => item({ key, title: key, start: now + hours * HOUR, stop: now + (hours + 2) * HOUR, status: 'listed', onNow: false, score: '', clock: '' });
+    const fixture = build([item({}), later('Third', 3), later('First', 1)]);
+    const page = fixture.nativeElement as HTMLElement;
+    const keys = () => [...page.querySelectorAll<HTMLElement>('[data-sport-card]')].map(card => card.dataset['focusKey']);
+    expect(keys()).toEqual(['sport-k']);
+    expect(page.querySelector('[data-sport-times]')!.textContent).toMatch(/\(1\).*\(2\)/s);
+    page.querySelector<HTMLElement>('[data-focus-key="sport-time-later"]')!.click();
+    fixture.detectChanges();
+    expect(keys()).toEqual(['sport-First', 'sport-Third']);
+  });
+
   it('keeps to the sports followed, the others on a press', () => {
     const fixture = build([item({})], 1, ['tennis']);
     const page = fixture.nativeElement as HTMLElement;

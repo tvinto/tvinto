@@ -1755,6 +1755,12 @@
     "body": "Uit: eerst Full HD, voor een trage verbinding of een tv zonder 4K"
   },
   "sport": {
+    "now": "Nu bezig",
+    "later": "Binnenkort",
+    "laterHint": "Kies een wedstrijd en Tvinto herinnert je eraan als die begint.",
+    "nothingNow": "Op je zenders is nu geen sport die je volgt.",
+    "chooseAll": "Alles selecteren",
+    "chooseNone": "Alles wissen",
     "settings": "Sporten en zenders",
     "first": "Sporten die je volgt, in deze volgorde",
     "pick": "Welke sporten volg je?",
