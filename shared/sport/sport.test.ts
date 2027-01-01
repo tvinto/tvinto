@@ -1,7 +1,7 @@
 import { boardDays, boardAddresses, fixtureOf, readBoard, Fixture } from './fixtures';
 import { Airing, sportItems, sportSections } from './page';
-import { channelInLanguages, readSportSettings, sportAsked, writeSportSettings } from './settings';
-import { isAboutSport, isSportChannel, saysLive, sportNamed, sportOf, SportId } from './sports';
+import { channelInLanguages, isEverySport, readSportSettings, sportAsked, writeSportSettings } from './settings';
+import { isAboutSport, isSportChannel, saysLive, sportNamed, sportOf, SPORT_IDS, SportId } from './sports';
 import { competitionOf, isTeam, matchKey, teamsOf } from './teams';
 
 describe('sportOf', () => {
@@ -25,6 +25,8 @@ describe('sportOf', () => {
   it('falls back on the category, and knows when it does not know', () => {
     expect(sportOf({ title: 'Inter - Lazio', category: 'Fudbal' })).toBe('football');
     expect(sportOf({ title: 'Dnevnik', category: 'Vijesti' })).toBeNull();
+    expect(sportOf({ title: 'Spužva Bob Skockani' })).toBeNull();
+    expect(sportOf({ title: 'Bob – Svjetski Kup, Altenberg (m)' })).toBe('winter');
     expect(sportNamed('Stolni tenis: Europsko prvenstvo')).toBeNull();
   });
 
@@ -203,6 +205,7 @@ describe('the settings', () => {
     const chosen = { follow: ['tennis', 'football'] as SportId[], languages: ['hr', 'en'] };
     expect(readSportSettings(writeSportSettings(chosen))).toEqual(chosen);
     expect(readSportSettings(writeSportSettings({ follow: [], languages: [] }))).toEqual({ follow: [], languages: [] });
+    expect([isEverySport(SPORT_IDS), isEverySport([...SPORT_IDS].reverse()), isEverySport([])]).toEqual([true, false, false]);
     expect([null, '', '{"follow":["tennis"]}', writeSportSettings({ follow: [], languages: null })].map(sportAsked)).toEqual([false, false, false, true]);
     expect(readSportSettings('{"follow":["chess","tennis"],"languages":["xx"]}')).toEqual({ follow: ['tennis'], languages: null });
     expect(readSportSettings('nonsense')).toEqual({ follow: [], languages: null });

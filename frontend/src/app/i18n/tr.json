@@ -1755,6 +1755,12 @@
     "body": "Kapalı: önce Full HD, yavaş bağlantı veya 4K olmayan bir TV için"
   },
   "sport": {
+    "now": "Şimdi yayında",
+    "later": "Yakında",
+    "laterHint": "Bir maç seçin, başladığında Tvinto size hatırlatsın.",
+    "nothingNow": "Şu anda kanallarınızda takip ettiğiniz bir spor yok.",
+    "chooseAll": "Tümünü seç",
+    "chooseNone": "Tümünü kaldır",
     "settings": "Sporlar ve kanallar",
     "first": "Takip ettiğiniz sporlar, bu sırayla",
     "pick": "Hangi sporları takip ediyorsunuz?",

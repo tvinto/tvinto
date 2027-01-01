@@ -1728,6 +1728,12 @@
     "body": "Off: Full HD first, for a slow connection or a TV that isn't 4K"
   },
   "sport": {
+    "now": "On now",
+    "later": "Coming up",
+    "laterHint": "Choose a match and Tvinto reminds you when it starts.",
+    "nothingNow": "None of the sports you follow is on your channels right now.",
+    "chooseAll": "Select all",
+    "chooseNone": "Clear all",
     "settings": "Sports and channels",
     "first": "Sports you follow, in this order",
     "pick": "Which sports do you follow?",

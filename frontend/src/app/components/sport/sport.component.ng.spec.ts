@@ -58,13 +58,24 @@ describe('SportComponent', () => {
     expect(card.textContent).toContain("Live · 63'");
     expect(card.textContent).toContain('2–1');
     await fixture.componentInstance.activate(item({}));
-    expect(went[0]).toEqual([['/tv'], { queryParams: expect.objectContaining({ play: '1', return: 1 }) }]);
+    expect(went[0]).toEqual([['/tv'], { queryParams: expect.objectContaining({ play: '1', return: 1 }), state: expect.anything() }]);
   });
 
   it('asks which channel when there are several, of those on now', async () => {
     const both = item({ airings: [airing(1, 'HR| Arena 1', now - HOUR), airing(2, 'EN| Sky', now - HOUR), airing(3, 'RS| Arena', now + HOUR)] });
     await build([both]).componentInstance.activate(both);
-    expect(went[0]).toEqual([['/tv'], { queryParams: expect.objectContaining({ play: '2' }) }]);
+    expect(went[0]).toEqual([['/tv'], { queryParams: expect.objectContaining({ play: '2' }), state: expect.anything() }]);
+  });
+
+  it('gives the channel keys the matches on now, in the page\'s order, with the channel picked', async () => {
+    const both = item({ airings: [airing(1, 'HR| Arena 1', now - HOUR), airing(2, 'EN| Sky', now - HOUR)] });
+    const other = item({ key: 'o', airings: [airing(5, 'HR| Arena 5', now - HOUR)] });
+    const same = item({ key: 's', airings: [airing(5, 'HR| Arena 5', now - HOUR)] });
+    const later = item({ key: 'l', start: now + HOUR, onNow: false, airings: [airing(9, 'HR| Arena 9', now + HOUR)] });
+    await build([other, both, same, later]).componentInstance.activate(both);
+    const { state } = went[0][1] as { state: { channels: Stream[]; channelsTitle: string } };
+    expect(state.channels.map(channel => channel.stream_id)).toEqual([5, 2]);
+    expect(state.channelsTitle).toBe('Sport');
   });
 
   it('sets a reminder for one that has not started, and plays nothing', async () => {
@@ -72,6 +83,18 @@ describe('SportComponent', () => {
     await build([later]).componentInstance.activate(later);
     expect(went).toEqual([]);
     expect(toggled[0]).toEqual([later.airings[0].channel, { title: 'Fulham – Arsenal', start: now + HOUR, stop: now + 3 * HOUR }]);
+  });
+
+  it('keeps what is on now apart from what comes later, soonest first', () => {
+    const later = (key: string, hours: number) => item({ key, title: key, start: now + hours * HOUR, stop: now + (hours + 2) * HOUR, status: 'listed', onNow: false, score: '', clock: '' });
+    const fixture = build([item({}), later('Third', 3), later('First', 1)]);
+    const page = fixture.nativeElement as HTMLElement;
+    const keys = () => [...page.querySelectorAll<HTMLElement>('[data-sport-card]')].map(card => card.dataset['focusKey']);
+    expect(keys()).toEqual(['sport-k']);
+    expect(page.querySelector('[data-sport-times]')!.textContent).toMatch(/\(1\).*\(2\)/s);
+    page.querySelector<HTMLElement>('[data-focus-key="sport-time-later"]')!.click();
+    fixture.detectChanges();
+    expect(keys()).toEqual(['sport-First', 'sport-Third']);
   });
 
   it('keeps to the sports followed, the others on a press', () => {

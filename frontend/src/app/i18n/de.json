@@ -1755,6 +1755,12 @@
     "body": "Aus: zuerst Full HD, für eine langsame Verbindung oder einen Fernseher ohne 4K"
   },
   "sport": {
+    "now": "Läuft jetzt",
+    "later": "Demnächst",
+    "laterHint": "Wähle ein Spiel aus, und Tvinto erinnert dich, wenn es beginnt.",
+    "nothingNow": "Gerade läuft auf deinen Sendern keine deiner Sportarten.",
+    "chooseAll": "Alle auswählen",
+    "chooseNone": "Auswahl aufheben",
     "settings": "Sportarten und Sender",
     "first": "Sportarten, die du verfolgst, in dieser Reihenfolge",
     "pick": "Welche Sportarten verfolgst du?",

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSign
 import { NgTemplateOutlet } from '@angular/common';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { LANGUAGE_CHOICES } from '@shared/languages';
-import { writeSportSettings } from '@shared/sport/settings';
+import { isEverySport, writeSportSettings } from '@shared/sport/settings';
 import { SPORT_IDS, SportId } from '@shared/sport/sports';
 import { ChoiceChipsComponent, OrderChipsComponent } from '../../ui/choice-chips.component';
 import { DialogShellComponent } from '../../ui/dialog-shell.component';
@@ -57,6 +57,9 @@ type Whose = 'yours' | 'all' | 'chosen';
 
     <ng-template #sportChips>
       <app-order-chips [label]="'sport.first' | t" [choices]="sports()" [values]="follow()" (valuesChange)="follow.set([...$event])" focusKey="sport" />
+      <div>
+        <button hlmBtn size="sm" type="button" (click)="follow.set(follow().length ? [] : every())" data-sport-every data-focus-key="sport-every">{{ (follow().length ? 'sport.chooseNone' : 'sport.chooseAll') | t }}</button>
+      </div>
     </ng-template>
     <ng-template #languageChips>
       <div class="flex flex-col gap-3">
@@ -81,7 +84,8 @@ export class SportSettingsComponent {
   /** Saved or cancelled, for the page that opened it. */
   readonly closed = output<void>();
 
-  readonly follow = linkedSignal<SportId[]>(() => this.sport.settings().follow);
+  /** Following none is stored for following every one, so all of them are shown chosen then. */
+  readonly follow = linkedSignal<SportId[]>(() => this.followed());
   readonly whose = linkedSignal<Whose>(() => {
     const languages = this.sport.settings().languages;
     return languages === null ? 'yours' : languages.length ? 'chosen' : 'all';
@@ -89,12 +93,12 @@ export class SportSettingsComponent {
   readonly codes = linkedSignal<string[]>(() => this.sport.settings().languages ?? []);
 
   private readonly draft = computed(() => ({
-    follow: this.follow(),
+    follow: isEverySport(this.follow()) ? [] : this.follow(),
     languages: this.whose() === 'yours' ? null : this.whose() === 'all' ? [] : this.codes()
   }));
   readonly changed = computed(() => writeSportSettings(this.draft()) !== writeSportSettings(this.sport.settings()));
 
-  readonly incomplete = computed(() => this.whose() === 'chosen' && !this.codes().length);
+  readonly incomplete = computed(() => !this.follow().length || (this.whose() === 'chosen' && !this.codes().length));
 
   readonly sports = computed(() => SPORT_IDS.map(id => ({ value: id, label: t(`sport.names.${id}`) })));
   readonly languages = computed(() => {
@@ -106,6 +110,15 @@ export class SportSettingsComponent {
     { value: 'all', label: t('sport.allLanguages') },
     { value: 'chosen', label: t('sport.chosenLanguages') }
   ]);
+
+  every(): SportId[] {
+    return [...SPORT_IDS];
+  }
+
+  private followed(): SportId[] {
+    const { follow } = this.sport.settings();
+    return follow.length ? follow : this.every();
+  }
 
   save(): void {
     this.sport.save(this.draft());
@@ -119,8 +132,8 @@ export class SportSettingsComponent {
   }
 
   cancel(): void {
-    const { follow, languages } = this.sport.settings();
-    this.follow.set(follow);
+    const { languages } = this.sport.settings();
+    this.follow.set(this.followed());
     this.whose.set(languages === null ? 'yours' : languages.length ? 'chosen' : 'all');
     this.codes.set(languages ?? []);
     this.closed.emit();

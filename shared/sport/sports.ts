@@ -32,7 +32,7 @@ const WORDS: ReadonlyArray<[SportId, string]> = [
   ['cricket', 'cricket|kriket|the hundred|big bash|ipl|test match'],
   ['motorsport', 'formula|formel|f1|f2|f3|moto ?gp|moto ?[23]|moto ?sport|motorsport|motocross|motorne utrke|auto trke|wrc|nascar|indycar|superbike|superbikes|enduro|dtm|le mans|reli|rally'],
   ['combat', 'boks|boxing|boxen|boxeo|boxe|mma|ufc|kickbox|kik ?boks|wrestling|wwe|aew|judo|dzudo|karate|taekwondo|efc|ksw|fnc|pfl|bellator|borilack|rvanje|hrvanje'],
-  ['winter', 'alpsko|alpine ski|ski|skijask|skijanje|skijanju|biatlon|biathlon|snowboard|nordijsk|bob|luge|sankanje|curling|klizanje|umetnicko klizanje|figure skating|speed skating|wintersport'],
+  ['winter', 'alpsko|alpine ski|ski|skijask|skijanje|skijanju|biatlon|biathlon|snowboard|nordijsk|bobsleigh|bobsled|skeleton|bob(?=\\s*[:–(])|luge|sankanje|curling|klizanje|umetnicko klizanje|figure skating|speed skating|wintersport'],
   ['cycling', 'biciklizam|biciklistick|cycling|ciclismo|radsport|uci|cyclocross|ciklokros|tour de|giro d|vuelta|velo'],
   ['athletics', 'atletika|athletics|leichtathletik|lakoatletika|dijamantna|diamond league|marathon|maraton'],
   ['darts', 'darts|pikado'],

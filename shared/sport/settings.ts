@@ -1,11 +1,11 @@
 import { LANGUAGE_CHOICES } from '../languages';
 import { copyLanguage } from '../tmdb/copies';
 import { followedLanguages } from '../tmdb/myLanguages';
-import { SportId, isSportId } from './sports';
+import { SPORT_IDS, SportId, isSportId } from './sports';
 
 /**
  * What a person chose for the Sport page (SETTING_KEYS.sport), an account
- * setting: the sports they follow, which the page keeps to, in this order, and the
+ * setting: the sports they follow, which the page keeps to, in this order (none for every one), and the
  * languages of the channels it offers.
  */
 export interface SportSettings {
@@ -34,6 +34,9 @@ function parsedObject(raw: string | null | undefined): Record<string, unknown> {
     return {};
   }
 }
+
+/** Every sport, in the order they come in: the same as following none in particular, and stored as that. */
+export const isEverySport = (follow: readonly SportId[]): boolean => SPORT_IDS.length === follow.length && SPORT_IDS.every((sport, at) => follow[at] === sport);
 
 /** The value to store, which also says the person has been asked, even when they chose nothing. */
 export const writeSportSettings = ({ follow, languages }: SportSettings): string =>

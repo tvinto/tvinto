@@ -1755,6 +1755,12 @@
     "body": "Desligado: Full HD primeiro, para uma ligação lenta ou uma TV que não é 4K"
   },
   "sport": {
+    "now": "Agora",
+    "later": "Em breve",
+    "laterHint": "Escolha um jogo e o Tvinto avisa você quando começar.",
+    "nothingNow": "Nenhum dos esportes que você segue está nos seus canais agora.",
+    "chooseAll": "Selecionar tudo",
+    "chooseNone": "Limpar tudo",
     "settings": "Esportes e canais",
     "first": "Esportes que você segue, nesta ordem",
     "pick": "Quais esportes você segue?",
