@@ -1,4 +1,4 @@
-import { PlayingRecord, readPlayingRecord, recoveredProgress, recoveredViewings } from './playback-checkpoint.utils';
+import { PlayingRecord, readPlayingRecord, recoveredProgress, recoveredViewings, reachedAtOf } from './playback-checkpoint.utils';
 
 describe('a viewing that never closed', () => {
   const record: PlayingRecord = {
@@ -55,5 +55,13 @@ describe('a viewing that never closed', () => {
     expect(readPlayingRecord(null)).toBeNull();
     expect(readPlayingRecord('{"at":"x"}')).toBeNull();
     expect(readPlayingRecord('not json')).toBeNull();
+  });
+});
+
+describe('reachedAtOf', () => {
+  it("is the player's own time, an older APK's closing time, or nothing", () => {
+    expect(reachedAtOf({ reachedAt: 2_000, closedOutOfSightAt: 3_000 })).toBe(new Date(2_000).toISOString());
+    expect(reachedAtOf({ closedOutOfSightAt: 3_000 })).toBe(new Date(3_000).toISOString());
+    expect(reachedAtOf({ reachedAt: null, closedOutOfSightAt: null })).toBeUndefined();
   });
 });

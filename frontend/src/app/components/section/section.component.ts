@@ -85,7 +85,7 @@ import { DeviceSyncService } from '../../services/device-sync.service';
 import { BackButtonService } from '../../services/back-button.service';
 import { ChannelEntry, ChannelRun, NativePlayerService, PlaybackCheckpoint } from '../../services/native-player.service';
 import { NativePlayResult } from '../../services/native/nativePlayer';
-import { ProgressEntry } from '../../utils/playback-checkpoint.utils';
+import { ProgressEntry, reachedAtOf } from '../../utils/playback-checkpoint.utils';
 import { channelBanner } from '../../utils/player-banner.utils';
 import { WIDE_LAYOUT_QUERY, wideLayoutNow } from '../../utils/layout.utils';
 import { DrawerService } from '../../services/drawer.service';
@@ -2988,7 +2988,7 @@ export class SectionComponent {
       this.onPlaybackProgress({
         positionSeconds: result.positionSeconds,
         durationSeconds: result.durationSeconds
-      });
+      }, reachedAtOf(result));
     }
 
     this.playing.set(null);
@@ -3228,14 +3228,14 @@ export class SectionComponent {
   }
 
   /** Stores where the player has got to, so it can be picked up again. */
-  onPlaybackProgress(progress: PlaybackProgress): void {
+  onPlaybackProgress(progress: PlaybackProgress, at?: string): void {
     const item = this.playing();
     if (item) {
-      this.saveProgressOf(item, progress);
+      this.saveProgressOf(item, progress, at);
     }
   }
 
-  private saveProgressOf(item: PlayingItem, progress: PlaybackProgress): void {
+  private saveProgressOf(item: PlayingItem, progress: PlaybackProgress, at?: string): void {
     // A live stream reports a duration -- the length of the sliding window it
     // keeps buffered, typically a minute. Stored as a runtime it would give a
     // channel a progress bar and have it read "almost done" a minute in. The
@@ -3244,8 +3244,9 @@ export class SectionComponent {
     const duration = item.type === 'live' ? 0 : progress.durationSeconds;
 
     this.xtreamService
-      .saveProgress({ ...this.progressEntry(item), positionSeconds: progress.positionSeconds, durationSeconds: duration })
-      .subscribe();
+      .saveProgress({ ...this.progressEntry(item), positionSeconds: progress.positionSeconds, durationSeconds: duration }, at)
+      // At once: the tablet may be locked, or the app closed, within a second of Back.
+      .subscribe(() => this.deviceSync.syncNow());
   }
 
   /** What the history keeps about an item, apart from how far it got. */
@@ -3269,9 +3270,9 @@ export class SectionComponent {
     }
     return {
       entries: () => ({ [item.itemId]: this.progressEntry(item) }),
-      reached: (itemId, positionSeconds, durationSeconds) => {
+      reached: (itemId, positionSeconds, durationSeconds, at) => {
         if (itemId === item.itemId) {
-          this.saveProgressOf(item, { positionSeconds, durationSeconds });
+          this.saveProgressOf(item, { positionSeconds, durationSeconds }, at);
         }
       }
     };

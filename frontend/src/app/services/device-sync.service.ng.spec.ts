@@ -127,4 +127,48 @@ describe('DeviceSyncService, signing in', () => {
 
     expect(service.firstSync()).toBe(false);
   });
+
+  describe('catching up before offering where to go on from', () => {
+    const ready = () => {
+      localStorage.setItem(CURSOR, '2026-11-11T10:00:00.000Z');
+      const service = signIn(build());
+      http.expectOne(request => request.method === 'GET').flush({ success: true, data: { ...emptyChangeSet(), serverTime: '2026-11-12T09:00:00.000Z' } });
+      return service;
+    };
+    const episode = { type: 'series', itemId: 'e2', positionSeconds: 60, durationSeconds: 600, updatedAt: '2026-11-12T09:30:00.000Z' } as never;
+
+    it('says whether another device had anything', async () => {
+      const service = ready();
+
+      const asked = service.catchUp(3000);
+      answerPull({ progress: [episode] });
+
+      expect(await asked).toBe(true);
+    });
+
+    it('asks again when the network is not up yet', async () => {
+      const service = ready();
+
+      const asked = service.catchUp(3000);
+      http.expectOne(request => request.method === 'GET').error(new ProgressEvent('error'));
+      await new Promise(resolve => setTimeout(resolve, 600));
+      answerPull({ progress: [episode] });
+
+      expect(await asked).toBe(true);
+    });
+
+    it('goes on without an answer that does not come', async () => {
+      const service = ready();
+
+      expect(await service.catchUp(50)).toBe(false);
+    });
+
+    it('asks when the network comes back', () => {
+      ready();
+
+      window.dispatchEvent(new Event('online'));
+
+      answerPull();
+    });
+  });
 });

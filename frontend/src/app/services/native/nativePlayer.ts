@@ -136,6 +136,8 @@ export interface EpisodeChangedEvent {
   durationSeconds: number;
   /** The episode it went on to. */
   to: string;
+  /** When it went on, in ms since 1970. Absent from an APK older than 1.0.164. */
+  at?: number;
 }
 
 /** A channel to switch to inside the open player. */
@@ -228,6 +230,13 @@ export interface NativePlayResult {
    */
   closedOutOfSightAt?: number | null;
 
+  /**
+   * When the position was reached, in ms since 1970. Android hands over the
+   * result only once the app is in front again, which can be hours later.
+   * Absent from an APK older than 1.0.164 and on the desktop.
+   */
+  reachedAt?: number | null;
+
   /** Set when the viewer closed the player to change channel: which way. */
   channelStep?: 'next' | 'previous' | 'last' | null;
 
@@ -243,6 +252,8 @@ export interface PlaybackProgressEvent {
   itemId: string;
   positionSeconds: number;
   durationSeconds: number;
+  /** When it got there, in ms since 1970. Absent from an APK older than 1.0.164. */
+  at?: number;
 }
 
 export interface NativePlayerPlugin {
@@ -285,7 +296,7 @@ export interface NativePlayerPlugin {
   takeUnfinished(): Promise<UnfinishedPlayback>;
 
   addListener(event: 'episodeChanged', listener: (event: EpisodeChangedEvent) => void): Promise<PluginListenerHandle>;
-  /** Where a film or an episode has got to, once a minute while it plays. */
+  /** Where a film or an episode has got to, once a minute while it plays, and when it closes out of sight. */
   addListener(event: 'progress', listener: (event: PlaybackProgressEvent) => void): Promise<PluginListenerHandle>;
 
   addListener(event: 'channelRequested', listener: (event: ChannelRequestedEvent) => void): Promise<PluginListenerHandle>;

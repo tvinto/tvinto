@@ -229,6 +229,18 @@ export class FilmComponent {
       this.moreLikeThis.set([]);
       this.collection.set(null);
       void this.load();
+      // What another device has watched since, before Resume is pressed.
+      this.deviceSync.syncNow();
+    });
+    effect(() => {
+      if (this.deviceSync.remoteChanges() > 0) {
+        untracked(() => {
+          const page = this.page();
+          if (page) {
+            void this.loadWatching(page);
+          }
+        });
+      }
     });
   }
 

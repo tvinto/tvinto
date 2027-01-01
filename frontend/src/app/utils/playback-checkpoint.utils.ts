@@ -32,6 +32,18 @@ export interface UnfinishedPlayback {
   left?: UnfinishedPlayback[];
 }
 
+/** A moment the player gave, as the history stamps it; undefined when it gave none, which is now. */
+export const momentOf = (ms: number | null | undefined): string | undefined => (ms && ms > 0 ? new Date(ms).toISOString() : undefined);
+
+/**
+ * When a closed player's position was reached. Saved as of when its result
+ * arrived, a tablet locked mid-episode and opened the next day overwrote what
+ * had been watched on the television since (1 January). An older APK says
+ * only when it closed out of sight.
+ */
+export const reachedAtOf = (result: { reachedAt?: number | null; closedOutOfSightAt?: number | null }): string | undefined =>
+  momentOf(result.reachedAt ?? result.closedOutOfSightAt);
+
 /** A history entry to save, and when its position was reached (ISO). */
 export interface RecoveredViewing {
   progress: WatchProgressInput;

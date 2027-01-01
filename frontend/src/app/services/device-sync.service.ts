@@ -8,9 +8,11 @@ import {
   firstValueFrom,
   from,
   of,
+  race,
   switchMap,
   tap,
   timeout,
+  timer,
   toArray
 } from 'rxjs';
 import {
@@ -81,6 +83,9 @@ const SYNC_TIMEOUT_MS = 15_000;
  */
 const SEND_AFTER_MS = 2_000;
 
+/** How soon `catchUp` asks again after an attempt that did not get through. */
+const CATCH_UP_AGAIN_MS = 500;
+
 /** How many times sending what is waiting goes round while the queue keeps shrinking. */
 const SEND_ROUNDS = 3;
 
@@ -144,6 +149,9 @@ export class DeviceSyncService {
 
   private timer: ReturnType<typeof setInterval> | null = null;
 
+  /** A round of push and pull that ran to its end, whether or not it got through. */
+  private readonly finished = new Subject<void>();
+
   constructor() {
     this.trigger
       .pipe(
@@ -154,7 +162,7 @@ export class DeviceSyncService {
         switchMap(() => this.pull()),
         takeUntilDestroyed(this.destroyRef)
       )
-      .subscribe();
+      .subscribe(() => this.finished.next());
 
     // A change made here goes out soon after, not at the next poll -- except
     // in a family member's setup, which keeps everything until Save.
@@ -184,7 +192,10 @@ export class DeviceSyncService {
     }
     this.sendTimer = setTimeout(() => {
       this.sendTimer = null;
-      this.syncNow();
+      // Already gone, when whoever wrote it sent it at once.
+      if (this.local.hasPending()) {
+        this.syncNow();
+      }
     }, SEND_AFTER_MS);
   }
 
@@ -224,6 +235,31 @@ export class DeviceSyncService {
   }
 
   /**
+   * Asks now, and says whether the answer brought anything -- or false after
+   * `withinMs`, answered or not. For a page about to offer where to go on
+   * from: a television left open asks only once a minute, and offered the
+   * old place to somebody coming straight from the tablet (1 January).
+   */
+  async catchUp(withinMs: number): Promise<boolean> {
+    if (!this.timer) {
+      return false;
+    }
+    const before = this.remoteChanges();
+    const until = Date.now() + withinMs;
+    const synced = this.lastSyncedAt();
+    // Again when it did not get through: a television's network is not up yet as it wakes.
+    for (;;) {
+      const done = firstValueFrom(race(this.finished, timer(Math.max(0, until - Date.now()))));
+      this.syncNow();
+      await done;
+      if (this.lastSyncedAt() !== synced || Date.now() + CATCH_UP_AGAIN_MS >= until) {
+        return this.remoteChanges() !== before;
+      }
+      await new Promise(resolve => setTimeout(resolve, CATCH_UP_AGAIN_MS));
+    }
+  }
+
+  /**
    * The cursor and the offered mark of the account being synced, named when
    * syncing starts: by the time it stops the account is gone, and the names
    * read then were nobody's -- a device signed out and back in kept a cursor
@@ -247,6 +283,7 @@ export class DeviceSyncService {
     }, POLL_INTERVAL_MS);
 
     document.addEventListener('visibilitychange', this.onVisible);
+    window.addEventListener('online', this.onVisible);
     this.syncNow();
   }
 
@@ -256,6 +293,7 @@ export class DeviceSyncService {
       this.timer = null;
     }
     document.removeEventListener('visibilitychange', this.onVisible);
+    window.removeEventListener('online', this.onVisible);
     this.firstSync.set(false);
     // Signed out, whether keeping what the device has or not: the next
     // sign-in reads the account from the start and offers it everything
@@ -270,9 +308,13 @@ export class DeviceSyncService {
     this.keysInUse = [];
   }
 
-  /** Coming back to the tab is the moment a stale screen is about to be read. */
+  /**
+   * Coming back to the tab is the moment a stale screen is about to be read,
+   * and so is the network coming back: a television's is not up yet when it
+   * wakes. Going out of sight is the last moment to send what is waiting.
+   */
   private readonly onVisible = () => {
-    if (document.visibilityState === 'visible') {
+    if (document.visibilityState === 'visible' || this.local.hasPending()) {
       this.syncNow();
     }
   };

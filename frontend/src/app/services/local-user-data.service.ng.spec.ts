@@ -372,6 +372,56 @@ describe('LocalUserDataService', () => {
 
       expect(saved.positionSeconds).toBe(3000);
     });
+
+    it('does not bring back what was taken out of the history since', () => {
+      const service = build();
+      service.removeProgress('vod', '5');
+
+      service.saveProgress(film(1200), '2026-01-01T00:00:00.000Z');
+
+      expect(service.recent('vod', 10)).toEqual([]);
+      expect(service.pending().deletions).toHaveLength(1);
+    });
+
+    describe('with the tracks the late result also names', () => {
+      const english = { audioLanguage: 'eng', subtitleLanguage: '', audioTitle: '', subtitleTitle: '', subtitlesEnabled: false };
+      const T = (time: string) => `2026-11-28T${time}:00.000Z`;
+
+      it("leaves another device's newer position alone", () => {
+        const service = build();
+        service.saveProgress(film(60), T('20:01'));
+        service.applyIncoming({ progress: [{ ...service.pending().progress[0], positionSeconds: 3000, updatedAt: T('21:00') }] });
+
+        // The player's answer is read tracks first, then the position.
+        service.rememberTracks('vod', '5', english, T('20:25'));
+        service.saveProgress(film(1500), T('20:25'));
+
+        expect(service.progressFor('vod', ['5'])['5']).toMatchObject({ positionSeconds: 3000, updatedAt: T('21:00') });
+      });
+
+      it('keeps both when nothing newer was watched', () => {
+        const service = build();
+        service.saveProgress(film(60), T('20:01'));
+
+        service.rememberTracks('vod', '5', english, T('20:25'));
+        service.saveProgress(film(1500), T('20:25'));
+
+        expect(service.progressFor('vod', ['5'])['5']).toMatchObject({ positionSeconds: 1500, updatedAt: T('20:25') });
+        expect(service.tracksFor('vod', '5')).toEqual(english);
+      });
+
+      it('adds them to the position the player sent as it closed', () => {
+        const service = build();
+        service.saveProgress(film(1500), T('20:25'));
+
+        service.rememberTracks('vod', '5', english, T('20:25'));
+        service.saveProgress(film(1500), T('20:25'));
+
+        expect(service.progressFor('vod', ['5'])['5'].positionSeconds).toBe(1500);
+        expect(service.tracksFor('vod', '5')).toEqual(english);
+        expect(service.pending().progress[0].updatedAt > T('20:25')).toBe(true);
+      });
+    });
   });
 
   describe('a report from a player closed before its stream loaded', () => {

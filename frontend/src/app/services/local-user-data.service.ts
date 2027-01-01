@@ -356,6 +356,9 @@ export class LocalUserDataService {
     if (reachedAt && already && !this.isNewer(reachedAt, already.updatedAt)) {
       return this.toWatchProgress(already);
     }
+    // Taken out of the history since: watched before that, it stays out.
+    const removed = this.load().tombstones[`progress:${progressKey(entry.type, String(entry.itemId))}`];
+    const keepOut = !!reachedAt && !!removed && !this.isNewer(reachedAt, removed.deletedAt);
     const at = reachedAt ?? this.now();
     const change: ProgressChange = {
       type: entry.type,
@@ -372,6 +375,9 @@ export class LocalUserDataService {
       completed: !!entry.completed,
       updatedAt: at
     };
+    if (keepOut) {
+      return this.toWatchProgress(change);
+    }
 
     this.mutate(state => {
       const key = progressKey(change.type, change.itemId);
@@ -486,12 +492,20 @@ export class LocalUserDataService {
   /** Tracks reported for an item with no position yet, by key; see `rememberTracks`. */
   private readonly tracksWaiting = new Map<string, TrackChoice>();
 
-  rememberTracks(type: StreamType, itemId: string, chosen: TrackChoice): void {
+  /**
+   * `reachedAt` dates a choice from a viewing whose result came late, as for
+   * `saveProgress`: stamped now, it carried this device's old position over
+   * a newer one from another.
+   */
+  rememberTracks(type: StreamType, itemId: string, chosen: TrackChoice, reachedAt?: string): void {
     const key = progressKey(type, String(itemId));
 
     this.mutate(state => {
       const held = state.progress[key];
-      if (!held) {
+      if (held && reachedAt && this.isNewer(held.updatedAt, reachedAt)) {
+        return;
+      }
+      if (!held || (reachedAt && this.isNewer(reachedAt, held.updatedAt))) {
         // Nothing to hang it on yet. The comment here said a position is
         // always written first; it is not -- the player's answer is read,
         // tracks and all, before the page writes where it got to, so the
@@ -510,7 +524,8 @@ export class LocalUserDataService {
         subtitlesEnabled: chosen.subtitlesEnabled,
         // The stamp moves, because this is a new thing said about the item and
         // the servers reconcile on stamps.
-        updatedAt: this.now()
+        // A dated one only just does: the position it goes with is already saved.
+        updatedAt: reachedAt ? new Date(Date.parse(reachedAt) + 1).toISOString() : this.now()
       };
 
       state.progress[key] = change;
